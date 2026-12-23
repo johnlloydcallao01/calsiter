@@ -1,0 +1,18 @@
+[Unit]
+Description=Calsiter CMS
+After=network.target
+
+[Service]
+Type=simple
+User=opc
+Group=opc
+WorkingDirectory=__APP_DIR__
+Environment=NODE_ENV=production
+Environment=PORT=3001
+Environment=HOSTNAME=127.0.0.1
+ExecStart=/usr/local/bin/pnpm --filter @calsiter/cms start
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

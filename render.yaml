@@ -1,0 +1,60 @@
+services:
+  - type: web
+    name: calsiter-cms
+    runtime: node
+    plan: starter
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: corepack enable && corepack prepare pnpm@9.12.3 --activate && pnpm install --frozen-lockfile --prod=false && pnpm --filter @calsiter/cms build
+    startCommand: pnpm --filter @calsiter/cms start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CALSITER_DATABASE_URI
+        sync: false
+      - key: CALSITER_PAYLOAD_SECRET
+        generateValue: true
+      - key: CALSITER_GOOGLE_MAPS_API_KEY
+        sync: false
+      - key: NEXT_PUBLIC_CALSITER_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_CALSITER_SUPABASE_ANON_KEY
+        sync: false
+      - key: CALSITER_SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: CALSITER_CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CALSITER_CLOUDINARY_API_KEY
+        sync: false
+      - key: CALSITER_CLOUDINARY_API_SECRET
+        sync: false
+      - key: CALSITER_ADMIN_PROD_URL
+        sync: false
+      - key: CALSITER_WEB_PROD_URL
+        sync: false
+      - key: CALSITER_CMS_PROD_URL
+        sync: false
+      - key: CALSITER_COOKIE_DOMAIN
+        sync: false
+      - key: CALSITER_PAYMONGO_PUBLIC_KEY_LIVE
+        sync: false
+      - key: CALSITER_PAYMONGO_SECRET_KEY_LIVE
+        sync: false
+      - key: CALSITER_PAYMONGO_WEBHOOK_SECRET
+        sync: false
+      - key: CALSITER_LALAMOVE_WEBHOOK_SECRET
+        sync: false
+      - key: CALSITER_LALAMOVE_API_KEY
+        sync: false
+      - key: CALSITER_LALAMOVE_API_SECRET
+        sync: false
+      - key: CALSITER_LALAMOVE_MARKET
+        value: PH
+      - key: CALSITER_LALAMOVE_PRIORITY_FEE
+        value: "25"
+      - key: CALSITER_VERCEL_API_TOKEN
+        sync: false
+      - key: CALSITER_VERCEL_EDGE_CONFIG_ID
+        sync: false

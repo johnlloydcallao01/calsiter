@@ -1,0 +1,261 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: calsiter-cms
+spec:
+  template:
+    metadata:
+      annotations:
+        # PayloadCMS + Next.js cold start compiles/imports ~50 collections.
+        # Defaults (1 CPU / 512Mi, CPU throttled) OOM or boot so slowly that
+        # Cloud Run reports "failed to start and listen on PORT=8080".
+        # Always allocate CPU during boot + give the revision room + a
+        # startup probe window against the static /api/health endpoint.
+        run.googleapis.com/cpu-throttling: "false"
+        run.googleapis.com/execution-environment: gen2
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "10"
+        # Payload jobs/run is invoked by Cloud Scheduler; do not enable the
+        # in-process CALSITER_PAYLOAD_JOBS_AUTO_RUN on this scale-to-zero web service.
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 300
+      # Per Google docs, grant this account roles/secretmanager.secretAccessor
+      # on every secret below, otherwise the revision fails to start:
+      #   gcloud projects describe YOUR_CALSITER_GCP_PROJECT_ID --format='value(projectNumber)'
+      #   # then for each secret:
+      #   gcloud secrets add-iam-policy-binding SECRET \
+      #     --member="serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com" \
+      #     --role="roles/secretmanager.secretAccessor"
+      # serviceAccountName: PROJECT_NUMBER-compute@developer.gserviceaccount.com
+      containers:
+        - image: YOUR_REGION-docker.pkg.dev/YOUR_CALSITER_GCP_PROJECT_ID/YOUR_ARTIFACT_REPOSITORY/calsiter-cms:latest
+          ports:
+            - containerPort: 8080
+          resources:
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8080
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          env:
+            # -----------------------------------------------------------------
+            # Plain (non-sensitive) config.
+            # Google docs: run/docs/configuring/services/environment-variables.
+            # - Max 1000 vars, max 32 KiB each. Never set PORT (Cloud Run
+            #   injects it) or GOOGLE_APPLICATION_CREDENTIALS.
+            # - Any change creates a new revision.
+            # - NEXT_PUBLIC_CALSITER_* are inlined by Next.js at BUILD time, so changing
+            #   them here alone does NOT update the browser bundle. Trigger a
+            #   rebuild (git push / redeploy) after changing them. See
+            #   docs/cloud-run-cms-deployment.md and run/docs/configuring/
+            #   services/build-environment-variables.
+            # -----------------------------------------------------------------
+            - name: NODE_ENV
+              value: production
+            - name: CALSITER_DATABASE_POOL_MAX
+              value: '20'
+            - name: CALSITER_DATABASE_POOL_MIN
+              value: '5'
+            - name: CALSITER_DATABASE_IDLE_TIMEOUT
+              value: '30000'
+            - name: CALSITER_DATABASE_CONNECTION_TIMEOUT
+              value: '10000'
+            - name: CALSITER_DATABASE_ACQUIRE_TIMEOUT
+              value: '60000'
+            - name: CALSITER_DATABASE_MAX_USES
+              value: '7500'
+            - name: CALSITER_DATABASE_STATEMENT_TIMEOUT
+              value: '20000'
+            - name: CALSITER_UPSTASH_REDIS_REST_URL
+              value: REPLACE_WITH_UPSTASH_REDIS_REST_URL
+            - name: CALSITER_SUPABASE_URL
+              value: REPLACE_WITH_CALSITER_SUPABASE_URL
+            - name: CALSITER_SUPABASE_ANON_KEY
+              value: REPLACE_WITH_CALSITER_SUPABASE_ANON_KEY
+            # Public Cloudinary identifier, read at RUNTIME (server-only; NOT
+            # NEXT_PUBLIC_CALSITER_, so no rebuild is needed when this changes).
+            # Set this to Calsiter's own Cloudinary account identifier.
+            - name: CALSITER_CLOUDINARY_CLOUD_NAME
+              value: REPLACE_WITH_CALSITER_CLOUDINARY_CLOUD_NAME
+            - name: CALSITER_ADMIN_LOCAL_URL
+              value: http://localhost:3002
+            - name: CALSITER_WEB_LOCAL_URL
+              value: http://localhost:3000
+            - name: CALSITER_CMS_LOCAL_URL
+              value: http://localhost:3001
+            - name: CALSITER_MOBILE_CUSTOMER_LOCAL_URL
+              value: REPLACE_WITH_MOBILE_CUSTOMER_LOCAL_URL
+            - name: CALSITER_ADMIN_PROD_URL
+              value: https://admin.yourdomain.com
+            - name: CALSITER_WEB_PROD_URL
+              value: https://app.yourdomain.com
+            - name: CALSITER_CMS_PROD_URL
+              value: https://cms.yourdomain.com
+            - name: CALSITER_COOKIE_DOMAIN
+              value: .yourdomain.com
+            - name: CALSITER_RESEND_FROM_EMAIL
+              value: REPLACE_WITH_RESEND_FROM_EMAIL
+            - name: CALSITER_EMAIL_FROM_NAME
+              value: Calsiter
+            - name: CALSITER_EMAIL_REPLY_TO
+              value: REPLACE_WITH_EMAIL_REPLY_TO
+            - name: CALSITER_CONTACT_TO_EMAIL
+              value: REPLACE_WITH_CALSITER_CONTACT_EMAIL
+            - name: CALSITER_ORDER_HELP_TO_EMAIL
+              value: REPLACE_WITH_CALSITER_ORDER_HELP_EMAIL
+            - name: CALSITER_ENABLE_EMAIL_NOTIFICATIONS
+              value: 'false'
+            - name: CALSITER_PAYMONGO_SANDBOX
+              value: 'false'
+            - name: CALSITER_PAYMONGO_PUBLIC_KEY_LIVE
+              value: REPLACE_WITH_PAYMONGO_PUBLIC_KEY_LIVE
+            - name: CALSITER_LALAMOVE_SANDBOX
+              value: 'false'
+            - name: CALSITER_LALAMOVE_MARKET
+              value: PH
+            - name: CALSITER_LALAMOVE_PRIORITY_FEE
+              value: '20'
+            - name: CALSITER_RESET_PASSWORD_BASE_URL
+              value: https://app.yourdomain.com
+            - name: CALSITER_RESET_PASSWORD_TTL_MINUTES
+              value: '20'
+            - name: CALSITER_PAYLOAD_API_URL
+              value: https://cms.yourdomain.com/api
+            # -----------------------------------------------------------------
+            # Secrets (sensitive). Google docs:
+            # run/docs/configuring/services/secrets. Values are resolved at
+            # instance startup; if retrieval fails the instance does not start.
+            # `key: latest` tracks the newest version (simple); pin to a number
+            # (e.g. key: "1") for reproducible production releases.
+            # Create/update each secret from apps/cms/.env WITHOUT committing:
+            #   printf '%s' "$VALUE" | gcloud secrets create SECRET --data-file=-
+            #   printf '%s' "$VALUE" | gcloud secrets versions add SECRET --data-file=-
+            # Or run scripts/cloud-run-sync-env.sh (Cloud Shell) which does all
+            # of this from apps/cms/.env automatically.
+            # -----------------------------------------------------------------
+            - name: CALSITER_DATABASE_URI
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-database-uri
+                  key: latest
+            - name: CALSITER_PAYLOAD_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-payload-secret
+                  key: latest
+            - name: CALSITER_PAYLOAD_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-payload-api-key
+                  key: latest
+            - name: CALSITER_PAYLOAD_JOBS_RUN_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-payload-jobs-run-secret
+                  key: latest
+            - name: CALSITER_PAYLOAD_JOBS_AUTO_RUN
+              value: "false"
+            - name: CALSITER_UPSTASH_REDIS_REST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-upstash-redis-rest-token
+                  key: latest
+            - name: CALSITER_LOGGING_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-logging-webhook-url
+                  key: latest
+            - name: CALSITER_SUPABASE_SERVICE_ROLE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-supabase-service-role-key
+                  key: latest
+            - name: CALSITER_CLOUDINARY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-cloudinary-api-key
+                  key: latest
+            - name: CALSITER_CLOUDINARY_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-cloudinary-api-secret
+                  key: latest
+            - name: CALSITER_GOOGLE_MAPS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-google-maps-api-key
+                  key: latest
+            - name: CALSITER_GOOGLE_MAPS_SERVER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-google-maps-server-api-key
+                  key: latest
+            - name: CALSITER_LOGGING_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-logging-api-key
+                  key: latest
+            - name: CALSITER_RESEND_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-resend-api-key
+                  key: latest
+            - name: CALSITER_PAYMONGO_SECRET_KEY_LIVE
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-paymongo-secret-key-live
+                  key: latest
+            - name: CALSITER_PAYMONGO_SANDBOX_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-paymongo-sandbox-api-key
+                  key: latest
+            - name: CALSITER_PAYMONGO_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-paymongo-webhook-secret
+                  key: latest
+            - name: CALSITER_PAYMONGO_SANDBOX_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-paymongo-sandbox-webhook-secret
+                  key: latest
+            - name: CALSITER_LALAMOVE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-lalamove-api-key
+                  key: latest
+            - name: CALSITER_LALAMOVE_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-lalamove-api-secret
+                  key: latest
+            - name: CALSITER_LALAMOVE_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-lalamove-webhook-secret
+                  key: latest
+            - name: CALSITER_LALAMOVE_SANDBOX_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-lalamove-sandbox-api-key
+                  key: latest
+            - name: CALSITER_LALAMOVE_SANDBOX_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: calsiter-lalamove-sandbox-api-secret
+                  key: latest
