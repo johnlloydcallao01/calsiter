@@ -82,10 +82,7 @@ async function getCompletedOrderRatingContext(
   if (!order) return null
 
   const active = !['cancelled', 'canceled'].includes(String(order.status).toLowerCase())
-  const completed = active && (
-    order.status === 'delivered' ||
-    (order.fulfillment_type === 'delivery' && order.delivery_status === 'completed')
-  )
+  const completed = active && order.status === 'delivered'
 
   return { order, completed }
 }

@@ -59,7 +59,6 @@ function sanitizeAddressDoc(raw: Record<string, any>): Record<string, any> {
     subpremise: optionalString(raw.subpremise),
     street: optionalString(raw.street),
     floor_unit_room: optionalString(raw.floor_unit_room),
-    delivery_instructions: optionalString(raw.delivery_instructions),
     label: optionalString(raw.label),
     barangay: optionalString(raw.barangay),
     locality: optionalString(raw.locality),
@@ -73,7 +72,7 @@ function sanitizeAddressDoc(raw: Record<string, any>): Record<string, any> {
     altitude: typeof raw.altitude === 'number' ? raw.altitude : null,
     address_quality_score: typeof raw.address_quality_score === 'number' ? raw.address_quality_score : null,
     geocoding_accuracy: optionalString(raw.geocoding_accuracy),
-    coordinate_source: optionalString(raw.coordinate_source) || 'GOOGLE_GEOCODING',
+    coordinate_source: optionalString(raw.coordinate_source) || 'MANUAL',
     last_geocoded_at: raw.last_geocoded_at ? String(raw.last_geocoded_at) : null,
     verification_method: optionalString(raw.verification_method) || 'UNVERIFIED',
     address_boundary: raw.address_boundary ?? null,
@@ -108,7 +107,7 @@ function sanitizeAddressBrief(value: unknown): Record<string, any> | null {
   }
 }
 
-const ADDRESS_TYPES = new Set(['home', 'work', 'partner', 'billing', 'shipping', 'pickup', 'delivery'])
+const ADDRESS_TYPES = new Set(['home', 'work', 'partner', 'billing', 'shipping', 'pickup'])
 const VERIFICATION_METHODS = new Set(['GPS_CONFIRMED', 'DELIVERY_CONFIRMED', 'USER_CONFIRMED', 'UNVERIFIED'])
 const GEOCODING_ACCURACIES = new Set(['ROOFTOP', 'RANGE_INTERPOLATED', 'GEOMETRIC_CENTER', 'APPROXIMATE'])
 const COORDINATE_SOURCES = new Set(['GPS', 'GOOGLE_GEOCODING', 'MANUAL', 'ESTIMATED'])
@@ -219,7 +218,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (body.subpremise !== undefined) patch.subpremise = body.subpremise === null || body.subpremise === '' ? null : String(body.subpremise).trim() || null
     if (body.street !== undefined) patch.street = body.street === null || body.street === '' ? null : String(body.street).trim() || null
     if (body.floor_unit_room !== undefined) patch.floor_unit_room = body.floor_unit_room === null || body.floor_unit_room === '' ? null : String(body.floor_unit_room).trim() || null
-    if (body.delivery_instructions !== undefined) patch.delivery_instructions = body.delivery_instructions === null || body.delivery_instructions === '' ? null : String(body.delivery_instructions).trim() || null
     if (body.label !== undefined) patch.label = body.label === null || body.label === '' ? null : String(body.label).trim() || null
     if (body.barangay !== undefined) patch.barangay = body.barangay === null || body.barangay === '' ? null : String(body.barangay).trim() || null
     if (body.locality !== undefined) patch.locality = body.locality === null || body.locality === '' ? null : String(body.locality).trim() || null

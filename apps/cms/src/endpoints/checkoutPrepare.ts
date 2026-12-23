@@ -1,15 +1,9 @@
 import crypto from 'crypto'
 import type { PayloadRequest } from 'payload'
-import { getCheckoutDeliveryQuote } from '../services/checkoutDeliveryQuote'
 import { CheckoutValidationError, priceCheckoutCart } from '../services/checkoutPricing'
 import { PAYMONGO_STATEMENT_DESCRIPTOR } from '../services/paymongo'
-import {
-  FIRST_ORDER_FREE_DELIVERY_CODE,
-  getFirstOrderFreeDeliveryPromotion,
-} from '../services/firstOrderDeliveryPromotion'
-import { ensureDeliveryFulfillment } from '../services/deliveryFulfillmentOutbox'
-import { isE164PhoneNumber } from '../services/lalamoveClient'
 import { CouponService } from '../services/CouponService'
+import { isE164PhoneNumber } from '../utils/phoneNumber'
 import {
   debitWalletForOrder,
   findOrCreateCustomerWallet,
@@ -24,6 +18,7 @@ const IDEMPOTENCY_KEY_PATTERN = /^[a-zA-Z0-9_-]{16,100}$/
 type CheckoutBody = {
   merchantId?: unknown
   addressId?: unknown
+  fulfillmentType?: unknown
   cartItemIds?: unknown
   contactPhone?: unknown
   paymentMethod?: unknown
@@ -45,33 +40,10 @@ function amount(value: unknown): number | null {
 
 export function calculateCheckoutAmounts(args: {
   subtotal: number
-  deliveryFee: number
-  priorityFee: number
-  deliveryDiscount: number
 }) {
   const platformFee = CHECKOUT_PLATFORM_FEE
-  const total = Math.round(
-    (args.subtotal + args.deliveryFee + platformFee + args.priorityFee - args.deliveryDiscount) * 100,
-  ) / 100
+  const total = Math.round((args.subtotal + platformFee) * 100) / 100
   return { platformFee, total }
-}
-
-function deliveryLabel(value: unknown): 'home' | 'office' | 'other' {
-  const label = String(value || '').toLowerCase()
-  if (label === 'home') return 'home'
-  if (label === 'office' || label === 'work') return 'office'
-  return 'other'
-}
-
-function normalizeDeliveryPhone(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  const trimmed = value.trim()
-  const digits = value.replace(/\D/g, '')
-  if (/^09\d{9}$/.test(digits)) return `+63${digits.slice(1)}`
-  if (/^9\d{9}$/.test(digits)) return `+63${digits}`
-  if (/^639\d{9}$/.test(digits)) return `+${digits}`
-  const international = trimmed.replace(/[\s().-]/g, '')
-  return /^\+[1-9]\d{7,14}$/.test(international) ? international : null
 }
 
 export function checkoutContextHash(
@@ -98,9 +70,6 @@ export function checkoutContextHash(
     longitude: address.longitude ?? coordinates?.lng,
     street: address.street,
     floorUnitRoom: address.floor_unit_room,
-    deliveryInstructions: address.delivery_instructions,
-    notes: address.notes ?? address.accessibility_notes,
-    label: address.label ?? address.address_type,
     recipientPhone,
   }
   return crypto
@@ -275,17 +244,14 @@ export async function ensureCheckoutPayment(args: {
 }) {
   const { req, order, transaction, idempotencyKey, paymentMethod, requestId } = args
   if (transaction.status === 'paid') {
-    if (order.fulfillment_type === 'delivery') {
-      if (order.status === 'pending') {
-        await req.payload.update({
-          collection: 'orders',
-          id: order.id,
-          data: { status: 'accepted' } as never,
-          overrideAccess: true,
-          req,
-        })
-      }
-      await ensureDeliveryFulfillment(req, Number(order.id))
+    if (order.status === 'pending') {
+      await req.payload.update({
+        collection: 'orders',
+        id: order.id,
+        data: { status: 'accepted' } as never,
+        overrideAccess: true,
+        req,
+      })
     }
     return {
       sandbox: process.env.CALSITER_PAYMONGO_SANDBOX === 'true',
@@ -307,17 +273,14 @@ export async function ensureCheckoutPayment(args: {
         paid_at: new Date().toISOString(),
       }, requestId)
     }
-    if (order.fulfillment_type === 'delivery') {
-      if (order.status === 'pending') {
-        await req.payload.update({
-          collection: 'orders',
-          id: order.id,
-          data: { status: 'accepted' } as never,
-          overrideAccess: true,
-          req,
-        })
-      }
-      await ensureDeliveryFulfillment(req, Number(order.id))
+    if (order.status === 'pending') {
+      await req.payload.update({
+        collection: 'orders',
+        id: order.id,
+        data: { status: 'accepted' } as never,
+        overrideAccess: true,
+        req,
+      })
     }
     return { sandbox: true, paid: true }
   }
@@ -404,7 +367,7 @@ export const checkoutPrepareHandler = async (req: PayloadRequest) => {
       merchantId < 1 ||
       addressId < 1
     ) {
-      return Response.json({ error: 'Customer profile, merchant, and delivery address are required.', code: 'CHECKOUT_INPUT_INVALID', requestId }, { status: 400 })
+      return Response.json({ error: 'Customer profile, merchant, and address are required.', code: 'CHECKOUT_INPUT_INVALID', requestId }, { status: 400 })
     }
     if (!IDEMPOTENCY_KEY_PATTERN.test(idempotencyKey)) {
       return Response.json({ error: 'A valid checkout idempotency key is required.', code: 'IDEMPOTENCY_KEY_INVALID', requestId }, { status: 400 })
@@ -433,9 +396,8 @@ export const checkoutPrepareHandler = async (req: PayloadRequest) => {
       overrideAccess: true,
     }))
     if (idOf(address.user) !== Number(user.id)) {
-      return Response.json({ error: 'The selected delivery address does not belong to your account.', code: 'ADDRESS_NOT_OWNED', requestId }, { status: 403 })
+      return Response.json({ error: 'The selected address does not belong to your account.', code: 'ADDRESS_NOT_OWNED', requestId }, { status: 403 })
     }
-    const addressCoordinates = address.coordinates as { lat?: unknown; lng?: unknown } | null | undefined
 
     const existing = await timed(requestId, 'payload.idempotency_lookup', () => findExistingCheckout(req, customerId, idempotencyKey))
     if (existing) {
@@ -468,20 +430,6 @@ export const checkoutPrepareHandler = async (req: PayloadRequest) => {
       }))
       let sameContext = currentCart.docs.length === cartItemIds.length &&
         checkoutContextHash(currentCart.docs, address, recipientPhone) === String(existing.checkout_context_hash || '')
-      if (
-        !sameContext &&
-        currentCart.docs.length === cartItemIds.length &&
-        checkoutContextHash(currentCart.docs, address) === String(existing.checkout_context_hash || '')
-      ) {
-        const savedDeliveryLocation = await timed(requestId, 'payload.idempotency_delivery_lookup', () => req.payload.find({
-          collection: 'delivery-locations',
-          where: { order: { equals: existing.id } },
-          limit: 1,
-          depth: 0,
-          overrideAccess: true,
-        }))
-        sameContext = normalizeDeliveryPhone(savedDeliveryLocation.docs[0]?.contact_phone) === recipientPhone
-      }
       if (!sameCart || !sameAddress || !sameContext) {
         return Response.json({
           error: 'A previous checkout attempt for a different cart or address is still saved. Recover or resolve it before starting another checkout.',
@@ -522,11 +470,7 @@ export const checkoutPrepareHandler = async (req: PayloadRequest) => {
           orderId: existing.id,
           transactionId: transaction.id,
           subtotal: Number(existing.subtotal),
-          deliveryFee: Number(existing.delivery_fee),
           platformFee: Number(existing.platform_fee) || 0,
-          priorityFee: Number(existing.priority_fee),
-          deliveryDiscount: Number(existing.discount_total) || 0,
-          freeDeliveryApplied: existing.free_delivery_applied === true,
           total: Number(existing.total),
           paidAt: transaction.paid_at || null,
           lines: savedLines.docs.map((line) => ({
@@ -540,72 +484,34 @@ export const checkoutPrepareHandler = async (req: PayloadRequest) => {
       })
     }
 
+    if (body.fulfillmentType !== 'pickup') {
+      return Response.json({
+        error: 'Delivery orders are not supported. Select pickup to continue.',
+        code: 'DELIVERY_UNAVAILABLE',
+        requestId,
+      }, { status: 422 })
+    }
+
     if (!paymentMethod || !PAYMENT_METHODS.has(paymentMethod)) {
       return Response.json({ error: 'Checkout needs a valid payment method.', code: 'CHECKOUT_INPUT_INVALID', requestId }, { status: 400 })
     }
 
-    const merchant = await timed(requestId, 'payload.merchant_lookup', () => req.payload.findByID({
-      collection: 'merchants',
-      id: merchantId,
-      depth: 0,
-      overrideAccess: true,
-    }))
-    const merchantAddressId = idOf(merchant.activeAddress)
-    const merchantAddress = merchantAddressId
-      ? await timed(requestId, 'payload.merchant_address_lookup', () => req.payload.findByID({
-          collection: 'addresses',
-          id: merchantAddressId,
-          depth: 0,
-          overrideAccess: true,
-        }))
-      : null
     const pricedCart = await timed(requestId, 'checkout.catalog_price_and_validate', () => priceCheckoutCart({
       payload: req.payload,
       customerId,
       merchantId,
       cartItemIds: cartItemIds as number[],
     }))
-    const quote = await timed(requestId, 'provider.delivery_quote', () => getCheckoutDeliveryQuote({
-      payload: req.payload,
-      merchant,
-      merchantAddress,
-      customerAddress: address,
-    }))
-    if (!quote.available) {
-      throw new CheckoutValidationError(
-        'Lalamove delivery is currently unavailable for this order. Please try again later.',
-        'DELIVERY_UNAVAILABLE',
-        503,
-      )
-    }
-    if (quote.currency !== 'PHP') {
-      throw new CheckoutValidationError('The delivery quote currency is not supported for this checkout.', 'DELIVERY_CURRENCY_UNSUPPORTED', 503)
-    }
-    const deliveryFee = quote.available ? quote.deliveryFee : 0
-    const priorityFee = quote.available ? quote.priorityFee : 0
-    const promotion = quote.available
-      ? await timed(requestId, 'checkout.first_order_promotion', () => getFirstOrderFreeDeliveryPromotion({
-          payload: req.payload,
-          customerId,
-          distance: quote.distance,
-          deliveryFee,
-          priorityFee,
-        }))
-      : { eligible: false, discount: 0, distanceMeters: null }
-    const deliveryDiscount = promotion.discount
-    const discountTotal = deliveryDiscount
+    const discountTotal = 0
     const { platformFee, total } = calculateCheckoutAmounts({
       subtotal: pricedCart.subtotal,
-      deliveryFee,
-      priorityFee,
-      deliveryDiscount: discountTotal,
     })
     const contextHash = checkoutContextHash(pricedCart.cartItems, address, recipientPhone)
 
     if (Math.round(expectedTotal * 100) !== Math.round(total * 100)) {
       logSpan(requestId, 'endpoint.total', endpointStartedAt)
       return Response.json({
-        error: 'Checkout prices or delivery fees changed. Review the updated total and confirm again before paying.',
+        error: 'Checkout prices changed. Review the updated total and confirm again before paying.',
         code: 'CHECKOUT_REVIEW_REQUIRED',
         requestId,
         data: {
@@ -615,15 +521,10 @@ export const checkoutPrepareHandler = async (req: PayloadRequest) => {
             unitPrice: line.unitPrice,
             totalPrice: line.totalPrice,
           })),
-          deliveryFee,
           platformFee,
-          priorityFee,
-          deliveryDiscount,
-          freeDeliveryApplied: promotion.eligible,
           total,
-          currency: quote.currency,
-          deliveryAvailable: quote.available,
-          distance: quote.distance,
+          currency: 'PHP',
+          fulfillmentType: 'pickup',
         },
       }, { status: 409 })
     }
@@ -652,19 +553,11 @@ export const checkoutPrepareHandler = async (req: PayloadRequest) => {
           customer: customerId,
           merchant: merchantId,
           status: 'pending',
-          fulfillment_type: 'delivery',
+          fulfillment_type: 'pickup',
           total,
           subtotal: pricedCart.subtotal,
-          delivery_fee: deliveryFee,
           platform_fee: platformFee,
-          priority_fee: priorityFee,
           discount_total: discountTotal,
-          ...(promotion.eligible
-            ? {
-                coupon_code: FIRST_ORDER_FREE_DELIVERY_CODE,
-                free_delivery_applied: true,
-              }
-            : {}),
           placed_at: new Date().toISOString(),
           checkout_idempotency_key: idempotencyKey,
           checkout_address_id: String(addressId),
@@ -674,35 +567,6 @@ export const checkoutPrepareHandler = async (req: PayloadRequest) => {
         overrideAccess: true,
         req,
       }))
-
-      if (promotion.eligible) {
-        await timed(requestId, 'payload.delivery_promotion_create', () => req.payload.create({
-          collection: 'order-discounts',
-          data: {
-            order: order.id,
-            code: FIRST_ORDER_FREE_DELIVERY_CODE,
-            amount_off: deliveryDiscount,
-            type: 'fixed',
-            coupon_snapshot: {
-              campaign: 'first_order_free_delivery',
-              maxDistanceMeters: 5000,
-              distanceMeters: promotion.distanceMeters,
-              deliveryFee,
-              priorityFee,
-            },
-            food_discount: 0,
-            delivery_discount: deliveryDiscount,
-            funded_by: 'platform',
-            vendor_share_pct: 0,
-            platform_share: deliveryDiscount,
-            vendor_share: 0,
-            source: 'auto_campaign',
-          } as never,
-          depth: 0,
-          overrideAccess: true,
-          req,
-        }))
-      }
 
       for (const line of pricedCart.lines) {
         await timed(requestId, 'payload.order_item_create', () => req.payload.create({
@@ -723,40 +587,6 @@ export const checkoutPrepareHandler = async (req: PayloadRequest) => {
           req,
         }))
       }
-
-      await timed(requestId, 'payload.delivery_snapshot_create', () => req.payload.create({
-        collection: 'delivery-locations',
-        data: {
-          order: order.id,
-          formatted_address: address.formatted_address || 'Delivery Address',
-          coordinates: {
-            lat: Number(address.latitude ?? addressCoordinates?.lat),
-            lng: Number(address.longitude ?? addressCoordinates?.lng),
-          },
-          street: address.street || [address.street_number, address.route].filter(Boolean).join(' ') || null,
-          floor_unit_room: address.floor_unit_room || null,
-          delivery_instructions: address.delivery_instructions || null,
-          notes: address.notes || address.accessibility_notes || null,
-          contact_name: [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Customer',
-          contact_phone: recipientPhone,
-          label: deliveryLabel(address.address_type || address.label),
-          merchant_formatted_address: merchant.activeAddress && typeof merchant.activeAddress === 'object'
-            ? merchant.activeAddress.formatted_address || null
-            : merchantAddress?.formatted_address || null,
-          merchant_coordinates: merchantAddress
-            ? { lat: merchantAddress.latitude, lng: merchantAddress.longitude }
-            : merchant.activeAddress && typeof merchant.activeAddress === 'object'
-              ? { lat: merchant.activeAddress.latitude, lng: merchant.activeAddress.longitude }
-              : null,
-          merchant_street: merchantAddress?.street || null,
-          merchant_floor_unit_room: merchantAddress?.floor_unit_room || null,
-          merchant_delivery_instructions: merchantAddress?.delivery_instructions || null,
-          merchant_label: deliveryLabel(merchantAddress?.address_type || merchantAddress?.label),
-        } as never,
-        depth: 0,
-        overrideAccess: true,
-        req,
-      }))
 
       for (const line of pricedCart.lines) {
         await timed(requestId, 'payload.cart_link', () => req.payload.update({
@@ -801,7 +631,6 @@ export const checkoutPrepareHandler = async (req: PayloadRequest) => {
           overrideAccess: true,
           req,
         })
-        await ensureDeliveryFulfillment(req, Number(order.id))
       }
       await timed(requestId, 'database.commit_transaction', () => req.payload.db.commitTransaction(transactionID))
       req.transactionID = undefined
@@ -843,15 +672,10 @@ export const checkoutPrepareHandler = async (req: PayloadRequest) => {
           unitPrice: line.unitPrice,
           totalPrice: line.totalPrice,
         })),
-        deliveryFee,
         platformFee,
-        priorityFee,
-        deliveryDiscount,
-        freeDeliveryApplied: promotion.eligible,
         total,
-        currency: quote.currency,
-        deliveryAvailable: quote.available,
-        distance: quote.distance,
+        currency: 'PHP',
+        fulfillmentType: 'pickup',
         payment,
         reused: false,
       },

@@ -159,9 +159,8 @@ export type StoreOpenResult = {
 }
 
 export function isStoreOpen(
-  merchant: { operatingHours?: unknown; specialHours?: unknown; delivery_hours?: unknown; delivery_zones?: unknown; timezone?: unknown },
+  merchant: { operatingHours?: unknown; specialHours?: unknown; timezone?: unknown },
   now: Date = new Date(),
-  zoneId?: string,
 ): StoreOpenResult {
   if (Number.isNaN(now.getTime())) throw new Error('now must be a valid Date')
   const timezone = validateTimezone(merchant.timezone)
@@ -176,10 +175,7 @@ export function isStoreOpen(
       : { isOpen: false, reason: 'outside-hours', exception }
   }
 
-  const zoneHours = zoneId ? getZoneHours(merchant.delivery_zones, zoneId) : null
-  const delivery = zoneHours || normalizeWeeklyHours(merchant.delivery_hours)
-  const regular = normalizeWeeklyHours(merchant.operatingHours)
-  const hours = delivery && Object.values(delivery).some((periods) => periods.length) ? delivery : regular
+  const hours = normalizeWeeklyHours(merchant.operatingHours)
   if (!hours) return { isOpen: false, reason: 'no-hours' }
 
   const currentMinutes = minutes(current.time)
@@ -189,22 +185,6 @@ export function isStoreOpen(
       .filter((candidate) => minutes(candidate.close) < minutes(candidate.open))
       .find((candidate) => periodContains(candidate, currentMinutes, true))
   return period ? { isOpen: true, reason: 'scheduled', period } : { isOpen: false, reason: 'outside-hours' }
-}
-
-function getZoneHours(value: unknown, zoneId: string): WeeklyStoreHours | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const zone = (value as Record<string, unknown>)[zoneId]
-  if (!zone || typeof zone !== 'object' || Array.isArray(zone)) return null
-  const config = zone as Record<string, unknown>
-  return normalizeWeeklyHours(config.hours ?? config.operatingHours ?? config.delivery_hours)
-}
-
-export function isStoreOpenForZone(
-  merchant: Parameters<typeof isStoreOpen>[0],
-  zoneId: string,
-  now: Date = new Date(),
-): StoreOpenResult {
-  return isStoreOpen(merchant, now, zoneId)
 }
 
 export function getStoreHoursStatus(
@@ -240,8 +220,6 @@ export function validateStoreHoursFields(data: Record<string, unknown>): Record<
   const next = { ...data }
   if (next.operatingHours !== undefined && next.operatingHours !== null) next.operatingHours = validateWeeklyHours(next.operatingHours)
   if (next.specialHours !== undefined) next.specialHours = validateSpecialHours(next.specialHours)
-  if (next.delivery_hours === undefined && next.deliveryHours !== undefined) next.delivery_hours = next.deliveryHours
-  if (next.delivery_hours !== undefined && next.delivery_hours !== null) next.delivery_hours = validateWeeklyHours(next.delivery_hours)
   if (next.timezone !== undefined) next.timezone = validateTimezone(next.timezone)
   return next
 }

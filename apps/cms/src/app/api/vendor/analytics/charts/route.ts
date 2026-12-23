@@ -53,7 +53,6 @@ export async function GET(request: NextRequest) {
         revenueTrend: [],
         orderStatusBreakdown: [],
         fulfillmentMix: [],
-        deliveryStatusBreakdown: [],
         paymentMethodBreakdown: [],
         revenueByOutlet: [],
         hourlyDistribution: [],
@@ -157,13 +156,6 @@ export async function GET(request: NextRequest) {
     })
     const fulfillmentMix = Array.from(fulfillMap.entries()).map(([type, count]) => ({ type, count }))
 
-    const deliveryMap = new Map<string, number>()
-    ordersCurrent.forEach((o) => {
-      const ds = getStr(o.delivery_status, 'none')
-      deliveryMap.set(ds, (deliveryMap.get(ds) || 0) + 1)
-    })
-    const deliveryStatusBreakdown = Array.from(deliveryMap.entries()).map(([status, count]) => ({ status, count }))
-
     const pmMap = new Map<string, number>()
     paidCurrent.forEach((t) => {
       const pm = getStr(t.payment_method, 'unknown')
@@ -199,7 +191,6 @@ export async function GET(request: NextRequest) {
       revenueTrend,
       orderStatusBreakdown,
       fulfillmentMix,
-      deliveryStatusBreakdown,
       paymentMethodBreakdown,
       revenueByOutlet,
       hourlyDistribution: hourly,

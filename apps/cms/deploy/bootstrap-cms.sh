@@ -46,8 +46,8 @@ sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
 sudo ufw --force enable
 
-log "Creating Postgres role and database from CALSITER_DATABASE_URI"
-DB_URI=$(grep -E '^CALSITER_DATABASE_URI=' "$ENV_FILE" | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'")
+log "Creating Postgres role and database from DATABASE_URI"
+DB_URI=$(grep -E '^DATABASE_URI=' "$ENV_FILE" | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'")
 DB_USER=$(echo "$DB_URI" | sed -E 's#^[a-z]+://([^:]+):.*#\1#')
 DB_PASS=$(echo "$DB_URI" | sed -E 's#^[a-z]+://[^:]+:([^@]+)@.*#\1#')
 DB_NAME=$(echo "$DB_URI" | sed -E 's#.*/([^/?]+)(\?.*)?$#\1#')

@@ -37,8 +37,8 @@ export async function GET(request: NextRequest) {
     const inactiveCount = (inactiveRes as any).totalDocs ?? inactiveDocs.length
     const activeCount = Math.max(0, totalUsers - inactiveCount)
 
-    const roleBreakdown: Record<string, number> = { admin: 0, customer: 0, vendor: 0, driver: 0, service: 0 }
-    const activeRole: Record<string, number> = { admin: 0, customer: 0, vendor: 0, driver: 0, service: 0 }
+    const roleBreakdown: Record<string, number> = { admin: 0, customer: 0, vendor: 0, service: 0 }
+    const activeRole: Record<string, number> = { admin: 0, customer: 0, vendor: 0, service: 0 }
     for (const u of usersDocs) {
       const r = String((u as any).role || 'customer').toLowerCase()
       if (r in roleBreakdown) roleBreakdown[r]++
@@ -117,7 +117,6 @@ export async function GET(request: NextRequest) {
     const sys = systemSettingsRes as any
     const systemSettings = {
       maintenanceMode: !!sys?.maintenanceMode,
-      deliveryProvider: sys?.deliveryProvider || 'lalamove',
       hasSystemSettings: !!sys,
     }
 

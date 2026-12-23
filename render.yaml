@@ -12,12 +12,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: CALSITER_DATABASE_URI
+      - key: DATABASE_URI
         sync: false
       - key: CALSITER_PAYLOAD_SECRET
         generateValue: true
-      - key: CALSITER_GOOGLE_MAPS_API_KEY
-        sync: false
       - key: NEXT_PUBLIC_CALSITER_SUPABASE_URL
         sync: false
       - key: NEXT_PUBLIC_CALSITER_SUPABASE_ANON_KEY

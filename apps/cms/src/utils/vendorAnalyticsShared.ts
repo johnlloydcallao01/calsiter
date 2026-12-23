@@ -86,7 +86,6 @@ export interface VendorAnalyticsParams {
   q: string
   statusFilter: string[]
   fulfillmentFilter: string[]
-  deliveryStatusFilter: string[]
   paymentMethodFilter: string[]
   outletFilter: string[]
   now: Date
@@ -104,7 +103,6 @@ export function parseVendorAnalyticsParams(searchParams: URLSearchParams): Vendo
     q: (searchParams.get('q') || '').trim().toLowerCase(),
     statusFilter: parseCsvParam(searchParams, 'status'),
     fulfillmentFilter: parseCsvParam(searchParams, 'fulfillment'),
-    deliveryStatusFilter: parseCsvParam(searchParams, 'deliveryStatus'),
     paymentMethodFilter: parseCsvParam(searchParams, 'paymentMethod'),
     outletFilter: parseCsvParam(searchParams, 'outlet'),
     now,
@@ -236,11 +234,6 @@ export function buildVendorAnalyticsCore(
       !params.fulfillmentFilter.includes(String(o.fulfillment_type || '').toLowerCase())
     )
       return false
-    if (
-      params.deliveryStatusFilter.length &&
-      !params.deliveryStatusFilter.includes(String(o.delivery_status || '').toLowerCase())
-    )
-      return false
     if (params.outletFilter.length) {
       const outlet = outletForOrder(o)
       const oid = outlet ? String(outlet.id ?? '').toLowerCase() : ''
@@ -279,7 +272,6 @@ export function buildVendorAnalyticsCore(
       allowedPrevOrderIds.size &&
       (params.statusFilter.length ||
         params.fulfillmentFilter.length ||
-        params.deliveryStatusFilter.length ||
         params.outletFilter.length ||
         params.q)
     ) {

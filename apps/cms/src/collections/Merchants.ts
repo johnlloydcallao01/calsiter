@@ -179,65 +179,6 @@ export const Merchants: CollectionConfig = {
       },
     },
 
-    // === DELIVERY SETTINGS ===
-    {
-      name: 'deliverySettings',
-      type: 'group',
-      fields: [
-        {
-          name: 'minimumOrderAmount',
-          type: 'number',
-          min: 0,
-          defaultValue: 0,
-          admin: {
-            description: 'Minimum order amount (PHP)',
-          },
-        },
-        {
-          name: 'deliveryFee',
-          type: 'number',
-          min: 0,
-          defaultValue: 0,
-          admin: {
-            description: 'Base delivery fee (PHP)',
-          },
-        },
-        {
-          name: 'freeDeliveryThreshold',
-          type: 'number',
-          min: 0,
-          admin: {
-            description: 'Order amount for free delivery (PHP)',
-          },
-        },
-        {
-          name: 'estimatedDeliveryTimeMinutes',
-          type: 'number',
-          min: 5,
-          max: 120,
-          defaultValue: 30,
-          admin: {
-            description: 'Estimated delivery time in minutes',
-          },
-        },
-        {
-          name: 'maxDeliveryTimeMinutes',
-          type: 'number',
-          min: 10,
-          max: 180,
-          defaultValue: 60,
-          admin: {
-            description: 'Maximum delivery time promise',
-          },
-        },
-      ],
-      admin: {
-        description: 'Delivery policies and settings',
-      },
-    },
-
-
-
     // === MEDIA AND BRANDING ===
     {
       name: 'media',
@@ -295,7 +236,7 @@ export const Merchants: CollectionConfig = {
       name: 'specialInstructions',
       type: 'textarea',
       admin: {
-        description: 'Special delivery or pickup instructions',
+        description: 'Special pickup instructions',
       },
     },
     {
@@ -367,7 +308,7 @@ export const Merchants: CollectionConfig = {
       // @ts-ignore - business-zones collection will be registered via migration; fallback to string to unblock build
       relationTo: 'business-zones' as any,
       admin: {
-        description: 'Platform Business Zone this outlet belongs to (for ops gating/kill-switch). Merchant service_area must be within this zone.',
+        description: 'Platform Business Zone this outlet belongs to for operational gating.',
         position: 'sidebar',
       },
       // Nullable for backfill - existing merchants have no zone yet
@@ -401,59 +342,6 @@ export const Merchants: CollectionConfig = {
       },
     },
 
-    // === DELIVERY CONFIGURATION ===
-    {
-      name: 'delivery_radius_meters',
-      type: 'number',
-      min: 0,
-      defaultValue: 5000,
-      admin: {
-        description: 'Current delivery radius in meters',
-      },
-    },
-    {
-      name: 'max_delivery_radius_meters',
-      type: 'number',
-      min: 0,
-      defaultValue: 10000,
-      admin: {
-        description: 'Maximum possible delivery radius in meters',
-      },
-    },
-    {
-      name: 'min_order_amount',
-      type: 'number',
-      min: 0,
-      admin: {
-        description: 'Minimum order amount for delivery (PHP)',
-      },
-    },
-    {
-      name: 'delivery_fee_base',
-      type: 'number',
-      min: 0,
-      admin: {
-        description: 'Base delivery fee (PHP)',
-      },
-    },
-    {
-      name: 'delivery_fee_per_km',
-      type: 'number',
-      min: 0,
-      admin: {
-        description: 'Per-kilometer delivery fee (PHP)',
-      },
-    },
-    {
-      name: 'free_delivery_threshold',
-      type: 'number',
-      min: 0,
-      admin: {
-        description: 'Order amount for free delivery (PHP)',
-      },
-    },
-
-    // === POSTGIS GEOMETRY FIELDS ===
     {
       name: 'merchant_coordinates',
       type: 'json',
@@ -463,130 +351,6 @@ export const Merchants: CollectionConfig = {
         readOnly: true,
       },
     },
-    {
-      name: 'service_area_geometry',
-      type: 'json',
-      label: 'Service Area Geometry',
-      admin: {
-        description: 'PostGIS GEOMETRY(POLYGON, 4326) for delivery coverage area - for spatial queries',
-        readOnly: true,
-      },
-    },
-    {
-      name: 'priority_zones_geometry',
-      type: 'json',
-      label: 'Priority Zones Geometry',
-      admin: {
-        description: 'PostGIS GEOMETRY(MULTIPOLYGON, 4326) for premium delivery areas - for spatial queries',
-        readOnly: true,
-      },
-    },
-    {
-      name: 'restricted_areas_geometry',
-      type: 'json',
-      label: 'Restricted Areas Geometry',
-      admin: {
-        description: 'PostGIS GEOMETRY(MULTIPOLYGON, 4326) for no-delivery zones - for spatial queries',
-        readOnly: true,
-      },
-    },
-    {
-      name: 'delivery_zones_geometry',
-      type: 'json',
-      label: 'Delivery Zones Geometry',
-      admin: {
-        description: 'PostGIS GEOMETRY(MULTIPOLYGON, 4326) for zone-specific delivery areas - for spatial queries',
-        readOnly: true,
-      },
-    },
-
-    // === SERVICE AREAS & ZONES (GEOJSON) ===
-    {
-      name: 'service_area',
-      type: 'json',
-      admin: {
-        description: 'PostGIS POLYGON for delivery coverage area - stored as GeoJSON (editable)',
-      },
-    },
-    {
-      name: 'priority_zones',
-      type: 'json',
-      admin: {
-        description: 'PostGIS MULTIPOLYGON for premium delivery areas - stored as GeoJSON (editable)',
-      },
-    },
-    {
-      name: 'restricted_areas',
-      type: 'json',
-      admin: {
-        description: 'PostGIS MULTIPOLYGON for no-delivery zones - stored as GeoJSON (editable)',
-      },
-    },
-    {
-      name: 'delivery_zones',
-      type: 'json',
-      admin: {
-        description: 'Zone-specific pricing configuration (JSONB format)',
-      },
-    },
-
-
-    {
-      name: 'avg_delivery_time_minutes',
-      type: 'number',
-      min: 0,
-      admin: {
-        description: 'Average delivery time in minutes',
-      },
-    },
-    {
-      name: 'delivery_success_rate',
-      type: 'number',
-      min: 0,
-      max: 1,
-      admin: {
-        description: 'Delivery success rate (0.0 to 1.0)',
-        step: 0.0001,
-      },
-    },
-    {
-      name: 'peak_hours_multiplier',
-      type: 'number',
-      min: 1,
-      defaultValue: 1,
-      admin: {
-        description: 'Surge pricing multiplier during peak hours',
-        step: 0.1,
-      },
-    },
-
-    // === BUSINESS HOURS & AVAILABILITY ===
-    {
-      name: 'delivery_hours',
-      type: 'json',
-      admin: {
-        description: 'Delivery-specific operating hours (JSONB format)',
-      },
-    },
-    {
-      name: 'is_currently_delivering',
-      type: 'checkbox',
-      defaultValue: true,
-      admin: {
-        description: 'Real-time delivery availability status',
-      },
-    },
-    {
-      name: 'next_available_slot',
-      type: 'date',
-      admin: {
-        description: 'Next available delivery time slot',
-        date: {
-          pickerAppearance: 'dayAndTime',
-        },
-      },
-    },
-
     // === TIMEZONE CONFIGURATION ===
     {
       name: 'timezone',
@@ -624,19 +388,6 @@ export const Merchants: CollectionConfig = {
     },
     {
       fields: ['operationalStatus'],
-    },
-    // Enhanced geospatial indexes
-    {
-      fields: ['delivery_radius_meters'],
-    },
-    {
-      fields: ['is_currently_delivering'],
-    },
-    {
-      fields: ['avg_delivery_time_minutes'],
-    },
-    {
-      fields: ['delivery_success_rate'],
     },
   ],
   hooks: {

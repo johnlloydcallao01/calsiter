@@ -32,7 +32,7 @@ TEMPLATE_FILE="apps/cms/.env.example"
 # API keys, tokens, DB URIs). Everything else in .env becomes a plain var.
 # Existing names calsiter-database-uri / calsiter-payload-secret are kept stable.
 declare -A SECRETS=(
-  [CALSITER_DATABASE_URI]="calsiter-database-uri"
+  [DATABASE_URI]="calsiter-database-uri"
   [CALSITER_PAYLOAD_SECRET]="calsiter-payload-secret"
   [CALSITER_PAYLOAD_API_KEY]="calsiter-payload-api-key"
   [CALSITER_PAYLOAD_JOBS_RUN_SECRET]="calsiter-payload-jobs-run-secret"

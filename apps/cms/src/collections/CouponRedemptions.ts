@@ -98,19 +98,12 @@ export const CouponRedemptions: CollectionConfig = {
       min: 0,
     },
     {
-      name: 'delivery_discount',
-      type: 'number',
-      required: true,
-      defaultValue: 0,
-      min: 0,
-    },
-    {
       name: 'total_discount',
       type: 'number',
       required: true,
       min: 0,
       admin: {
-        description: 'food_discount + delivery_discount',
+        description: 'Total coupon discount applied to the order',
       },
     },
     {

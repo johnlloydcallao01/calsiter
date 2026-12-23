@@ -80,7 +80,6 @@ export async function GET(request: NextRequest) {
     const q = (searchParams.get('q') || '').trim().toLowerCase()
     const statusFilter = parseCsvParam(searchParams, 'status')
     const fulfillmentFilter = parseCsvParam(searchParams, 'fulfillment')
-    const deliveryStatusFilter = parseCsvParam(searchParams, 'deliveryStatus')
     const paymentMethodFilter = parseCsvParam(searchParams, 'paymentMethod')
     const outletFilter = parseCsvParam(searchParams, 'outlet') // outletId or outletName lowercased
 
@@ -129,7 +128,6 @@ export async function GET(request: NextRequest) {
         revenueTrend: [],
         orderStatusBreakdown: [],
         fulfillmentMix: [],
-        deliveryStatusBreakdown: [],
         paymentMethodBreakdown: [],
         revenueByOutlet: [],
         revenueByCategory: [],
@@ -189,16 +187,6 @@ export async function GET(request: NextRequest) {
       overrideAccess: true,
     })
     const reviewsDocs = reviewsRes.docs as unknown as Record<string, unknown>[]
-
-    // 7. Delivery bookings for logistics
-    const deliveryBookingsRes = orderIds.length ? await payload.find({
-      collection: 'delivery-bookings',
-      where: { order: { in: orderIds } },
-      limit: 1000,
-      depth: 0,
-      overrideAccess: true,
-    }) : { docs: [] as unknown[] }
-    const deliveryBookingsDocs = deliveryBookingsRes.docs as unknown as Record<string, unknown>[]
 
     // Product/category maps for product performance
     const productsRes = await payload.find({ collection: 'products', limit: 2000, depth: 0, overrideAccess: true })
@@ -270,7 +258,6 @@ export async function GET(request: NextRequest) {
     let ordersCurrent = ordersPeriodCurrent.filter((o) => {
       if (statusFilter.length && !statusFilter.includes(String(o.status || '').toLowerCase())) return false
       if (fulfillmentFilter.length && !fulfillmentFilter.includes(String(o.fulfillment_type || '').toLowerCase())) return false
-      if (deliveryStatusFilter.length && !deliveryStatusFilter.includes(String(o.delivery_status || '').toLowerCase())) return false
       if (outletFilter.length) {
         const outlet = outletForOrder(o as Record<string, unknown>)
         const oid = outlet ? String(outlet.id ?? '').toLowerCase() : ''
@@ -295,7 +282,6 @@ export async function GET(request: NextRequest) {
     const ordersPrevFiltered = ordersPrev.filter((o) => {
       if (statusFilter.length && !statusFilter.includes(String(o.status || '').toLowerCase())) return false
       if (fulfillmentFilter.length && !fulfillmentFilter.includes(String(o.fulfillment_type || '').toLowerCase())) return false
-      if (deliveryStatusFilter.length && !deliveryStatusFilter.includes(String(o.delivery_status || '').toLowerCase())) return false
       if (outletFilter.length) {
         const outlet = outletForOrder(o as Record<string, unknown>)
         const oid = outlet ? String(outlet.id ?? '').toLowerCase() : ''
@@ -308,7 +294,7 @@ export async function GET(request: NextRequest) {
     const allowedPrevOrderIds = new Set(ordersPrevFiltered.map((o) => String((o as any).id)))
     const paidPrevFiltered = paidPrev.filter((t) => {
       const oid = resolveId(t.order)
-      if (oid && allowedPrevOrderIds.size && (statusFilter.length || fulfillmentFilter.length || deliveryStatusFilter.length || outletFilter.length || q)) {
+      if (oid && allowedPrevOrderIds.size && (statusFilter.length || fulfillmentFilter.length || outletFilter.length || q)) {
         if (!allowedPrevOrderIds.has(oid)) return false
       }
       if (paymentMethodFilter.length) {
@@ -337,7 +323,7 @@ export async function GET(request: NextRequest) {
     const todayStr = daysAgo(0)
     const todayRevenue = paidCurrent.filter((t) => String(t.paid_at ?? '').startsWith(todayStr)).reduce((s, t) => s + getNum(t.amount), 0)
     const pendingOrders = ordersCurrent.filter((o) => String(o.status) === 'pending').length
-    const activeOrders = ordersCurrent.filter((o) => ['accepted','preparing','ready_for_pickup','on_delivery'].includes(String(o.status))).length
+    const activeOrders = ordersCurrent.filter((o) => ['accepted','preparing','ready_for_pickup'].includes(String(o.status))).length
     const totalOutlets = merchantsDocs.length
     const openOutlets = merchantsDocs.filter((m) => getStr(m.operationalStatus) === 'open').length
     const acceptingOrders = merchantsDocs.filter((m) => (m as any).isAcceptingOrders === true).length
@@ -392,14 +378,6 @@ export async function GET(request: NextRequest) {
     })
     const fulfillmentMix = Array.from(fulfillMap.entries()).map(([type, count]) => ({ type, count }))
 
-    // Delivery status
-    const deliveryMap = new Map<string, number>()
-    ordersCurrent.forEach((o) => {
-      const ds = getStr(o.delivery_status, 'none')
-      deliveryMap.set(ds, (deliveryMap.get(ds) || 0) + 1)
-    })
-    const deliveryStatusBreakdown = Array.from(deliveryMap.entries()).map(([status, count]) => ({ status, count }))
-
     // Payment method
     const pmMap = new Map<string, number>()
     paidCurrent.forEach((t) => {
@@ -450,7 +428,6 @@ export async function GET(request: NextRequest) {
       isAcceptingOrders: !!m.isAcceptingOrders,
       todayOrders: todayOrderMap.get(String(m.id)) || 0,
       todayRevenue: todayRevenueMap.get(String(m.id)) || 0,
-      avgDeliveryTime: getNum(m.avg_delivery_time_minutes),
     }))
 
     // Revenue by category (verified) — reuse categoryMap built earlier
@@ -549,7 +526,6 @@ export async function GET(request: NextRequest) {
       revenueTrend,
       orderStatusBreakdown,
       fulfillmentMix,
-      deliveryStatusBreakdown,
       paymentMethodBreakdown,
       revenueByOutlet,
       revenueByCategory,

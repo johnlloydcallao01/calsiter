@@ -56,28 +56,11 @@ export const Reviews: CollectionConfig = {
       },
     },
     {
-      name: 'driver',
-      type: 'relationship',
-      relationTo: 'drivers',
-      admin: {
-        description: 'Reviewed entity (optional)',
-      },
-    },
-    {
       name: 'merchant_rating',
       type: 'number',
       min: 1,
       max: 5,
       required: true,
-      admin: {
-        description: '1-5 stars',
-      },
-    },
-    {
-      name: 'driver_rating',
-      type: 'number',
-      min: 1,
-      max: 5,
       admin: {
         description: '1-5 stars',
       },

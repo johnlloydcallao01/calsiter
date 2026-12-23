@@ -6,7 +6,7 @@ import { getRelationshipId } from '@/utils/vendorAddressOwnership'
 
 export const dynamic = 'force-dynamic'
 
-const ADDRESS_TYPES = ['home', 'work', 'partner', 'billing', 'shipping', 'pickup', 'delivery'] as const
+const ADDRESS_TYPES = ['home', 'work', 'partner', 'billing', 'shipping', 'pickup'] as const
 type AddressType = typeof ADDRESS_TYPES[number]
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

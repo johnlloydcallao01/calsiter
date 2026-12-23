@@ -36,13 +36,7 @@ export const enum_users_civil_status = pgEnum('enum_users_civil_status', [
   'widowed',
   'separated',
 ])
-export const enum_users_role = pgEnum('enum_users_role', [
-  'admin',
-  'customer',
-  'service',
-  'vendor',
-  'driver',
-])
+export const enum_users_role = pgEnum('enum_users_role', ['admin', 'customer', 'service', 'vendor'])
 export const enum_customers_current_level = pgEnum('enum_customers_current_level', [
   'beginner',
   'intermediate',
@@ -108,7 +102,6 @@ export const enum_addresses_address_type = pgEnum('enum_addresses_address_type',
   'billing',
   'shipping',
   'pickup',
-  'delivery',
 ])
 export const enum_posts_status = pgEnum('enum_posts_status', ['draft', 'published'])
 export const enum__posts_v_version_status = pgEnum('enum__posts_v_version_status', [
@@ -182,18 +175,6 @@ export const enum_merchants_operational_status = pgEnum('enum_merchants_operatio
   'temp_closed',
   'maintenance',
 ])
-export const enum_drivers_status = pgEnum('enum_drivers_status', [
-  'offline',
-  'online',
-  'on_delivery',
-  'paused',
-])
-export const enum_drivers_vehicle_type = pgEnum('enum_drivers_vehicle_type', [
-  'bicycle',
-  'motorcycle',
-  'scooter',
-  'car',
-])
 export const enum_prod_categories_attributes_category_type = pgEnum(
   'enum_prod_categories_attributes_category_type',
   [
@@ -246,29 +227,10 @@ export const enum_orders_status = pgEnum('enum_orders_status', [
   'accepted',
   'preparing',
   'ready_for_pickup',
-  'on_delivery',
   'delivered',
   'cancelled',
 ])
-export const enum_orders_fulfillment_type = pgEnum('enum_orders_fulfillment_type', [
-  'delivery',
-  'pickup',
-])
-export const enum_orders_delivery_status = pgEnum('enum_orders_delivery_status', [
-  'none',
-  'pending',
-  'assigning_driver',
-  'driver_assigned',
-  'picked_up',
-  'completed',
-  'canceled',
-  'expired',
-])
-export const enum_delivery_locations_label = pgEnum('enum_delivery_locations_label', [
-  'home',
-  'office',
-  'other',
-])
+export const enum_orders_fulfillment_type = pgEnum('enum_orders_fulfillment_type', ['pickup'])
 export const enum_transactions_status = pgEnum('enum_transactions_status', [
   'pending',
   'paid',
@@ -305,34 +267,9 @@ export const enum_order_tracking_status = pgEnum('enum_order_tracking_status', [
   'accepted',
   'preparing',
   'ready_for_pickup',
-  'on_delivery',
   'delivered',
   'cancelled',
 ])
-export const enum_driver_assignments_status = pgEnum('enum_driver_assignments_status', [
-  'offered',
-  'accepted',
-  'rejected',
-  'completed',
-])
-export const enum_delivery_bookings_status = pgEnum('enum_delivery_bookings_status', [
-  'pending',
-  'assigning_driver',
-  'driver_assigned',
-  'picked_up',
-  'completed',
-  'canceled',
-  'rejected',
-  'expired',
-])
-export const enum_delivery_fulfillment_outbox_status = pgEnum(
-  'enum_delivery_fulfillment_outbox_status',
-  ['pending', 'submitting', 'booked', 'retryable', 'unknown', 'reconciliation_required', 'failed'],
-)
-export const enum_delivery_fulfillment_attempts_status = pgEnum(
-  'enum_delivery_fulfillment_attempts_status',
-  ['started', 'booked', 'retryable', 'unknown', 'failed'],
-)
 export const enum_order_discounts_type = pgEnum('enum_order_discounts_type', [
   'percentage',
   'fixed',
@@ -353,7 +290,6 @@ export const enum_coupons_allowed_payment_methods = pgEnum('enum_coupons_allowed
   'grab_pay',
   'paymaya',
   'billease',
-  'dob',
   'brankas',
   'qrph',
 ])
@@ -377,11 +313,6 @@ export const enum_coupons_discount_type = pgEnum('enum_coupons_discount_type', [
   'percent',
   'fixed_cart',
   'fixed_product',
-])
-export const enum_coupons_applies_to = pgEnum('enum_coupons_applies_to', [
-  'food_subtotal',
-  'delivery_fee',
-  'both',
 ])
 export const enum_coupons_merchant_scope = pgEnum('enum_coupons_merchant_scope', [
   'all_vendor_branches',
@@ -507,7 +438,7 @@ export const enum_wishlists_item_type = pgEnum('enum_wishlists_item_type', [
 ])
 export const enum_payload_jobs_log_task_slug = pgEnum('enum_payload_jobs_log_task_slug', [
   'inline',
-  'delivery-fulfillment',
+  'payment-reconciliation',
   'notification-fanout',
 ])
 export const enum_payload_jobs_log_state = pgEnum('enum_payload_jobs_log_state', [
@@ -516,13 +447,9 @@ export const enum_payload_jobs_log_state = pgEnum('enum_payload_jobs_log_state',
 ])
 export const enum_payload_jobs_task_slug = pgEnum('enum_payload_jobs_task_slug', [
   'inline',
-  'delivery-fulfillment',
+  'payment-reconciliation',
   'notification-fanout',
 ])
-export const enum_system_settings_delivery_provider = pgEnum(
-  'enum_system_settings_delivery_provider',
-  ['lalamove', 'native'],
-)
 
 export const users_reset_password_tokens = pgTable(
   'users_reset_password_tokens',
@@ -807,7 +734,6 @@ export const addresses = pgTable(
     subpremise: varchar('subpremise'),
     street: varchar('street'),
     floor_unit_room: varchar('floor_unit_room'),
-    delivery_instructions: varchar('delivery_instructions'),
     label: varchar('label'),
     barangay: varchar('barangay'),
     locality: varchar('locality'),
@@ -821,8 +747,7 @@ export const addresses = pgTable(
     altitude: numeric('altitude'),
     address_quality_score: numeric('address_quality_score'),
     geocoding_accuracy: enum_addresses_geocoding_accuracy('geocoding_accuracy'),
-    coordinate_source:
-      enum_addresses_coordinate_source('coordinate_source').default('GOOGLE_GEOCODING'),
+    coordinate_source: enum_addresses_coordinate_source('coordinate_source').default('MANUAL'),
     last_geocoded_at: timestamp('last_geocoded_at', {
       mode: 'string',
       withTimezone: true,
@@ -831,7 +756,6 @@ export const addresses = pgTable(
     verification_method:
       enum_addresses_verification_method('verification_method').default('UNVERIFIED'),
     address_boundary: jsonb('address_boundary'),
-    service_radius_meters: numeric('service_radius_meters'),
     accessibility_notes: varchar('accessibility_notes'),
     landmark_description: varchar('landmark_description'),
     address_type: enum_addresses_address_type('address_type').notNull().default('home'),
@@ -1318,17 +1242,6 @@ export const merchants = pgTable(
     operationalStatus: enum_merchants_operational_status('operational_status').default('open'),
     operatingHours: jsonb('operating_hours'),
     specialHours: jsonb('special_hours'),
-    deliverySettings_minimumOrderAmount: numeric('delivery_settings_minimum_order_amount').default(
-      '0',
-    ),
-    deliverySettings_deliveryFee: numeric('delivery_settings_delivery_fee').default('0'),
-    deliverySettings_freeDeliveryThreshold: numeric('delivery_settings_free_delivery_threshold'),
-    deliverySettings_estimatedDeliveryTimeMinutes: numeric(
-      'delivery_settings_estimated_delivery_time_minutes',
-    ).default('30'),
-    deliverySettings_maxDeliveryTimeMinutes: numeric(
-      'delivery_settings_max_delivery_time_minutes',
-    ).default('60'),
     media_thumbnail: integer('media_thumbnail_id').references(() => media.id, {
       onDelete: 'set null',
     }),
@@ -1349,31 +1262,7 @@ export const merchants = pgTable(
     merchant_latitude: numeric('merchant_latitude'),
     merchant_longitude: numeric('merchant_longitude'),
     location_accuracy_radius: numeric('location_accuracy_radius'),
-    delivery_radius_meters: numeric('delivery_radius_meters').default('5000'),
-    max_delivery_radius_meters: numeric('max_delivery_radius_meters').default('10000'),
-    min_order_amount: numeric('min_order_amount'),
-    delivery_fee_base: numeric('delivery_fee_base'),
-    delivery_fee_per_km: numeric('delivery_fee_per_km'),
-    free_delivery_threshold: numeric('free_delivery_threshold'),
     merchant_coordinates: jsonb('merchant_coordinates'),
-    service_area_geometry: jsonb('service_area_geometry'),
-    priority_zones_geometry: jsonb('priority_zones_geometry'),
-    restricted_areas_geometry: jsonb('restricted_areas_geometry'),
-    delivery_zones_geometry: jsonb('delivery_zones_geometry'),
-    service_area: jsonb('service_area'),
-    priority_zones: jsonb('priority_zones'),
-    restricted_areas: jsonb('restricted_areas'),
-    delivery_zones: jsonb('delivery_zones'),
-    avg_delivery_time_minutes: numeric('avg_delivery_time_minutes'),
-    delivery_success_rate: numeric('delivery_success_rate'),
-    peak_hours_multiplier: numeric('peak_hours_multiplier').default('1'),
-    delivery_hours: jsonb('delivery_hours'),
-    is_currently_delivering: boolean('is_currently_delivering').default(true),
-    next_available_slot: timestamp('next_available_slot', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }),
     timezone: varchar('timezone').notNull().default('Asia/Manila'),
     updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
       .defaultNow()
@@ -1413,16 +1302,6 @@ export const merchants = pgTable(
     ),
     outletName_idx: index('outletName_idx').on(columns.outletName),
     operationalStatus_idx: index('operationalStatus_idx').on(columns.operationalStatus),
-    delivery_radius_meters_idx: index('delivery_radius_meters_idx').on(
-      columns.delivery_radius_meters,
-    ),
-    is_currently_delivering_idx: index('is_currently_delivering_idx').on(
-      columns.is_currently_delivering,
-    ),
-    avg_delivery_time_minutes_idx: index('avg_delivery_time_minutes_idx').on(
-      columns.avg_delivery_time_minutes,
-    ),
-    delivery_success_rate_idx: index('delivery_success_rate_idx').on(columns.delivery_success_rate),
   }),
 )
 
@@ -1452,84 +1331,6 @@ export const merchants_rels = pgTable(
       foreignColumns: [merchant_categories.id],
       name: 'merchants_rels_merchant_categories_fk',
     }).onDelete('cascade'),
-  }),
-)
-
-export const drivers = pgTable(
-  'drivers',
-  {
-    id: serial('id').primaryKey(),
-    user: integer('user_id')
-      .notNull()
-      .references(() => users.id, {
-        onDelete: 'set null',
-      }),
-    status: enum_drivers_status('status').default('offline'),
-    isActive: boolean('is_active').default(true),
-    onboardingDate: timestamp('onboarding_date', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }),
-    licenseNumber: varchar('license_number').notNull(),
-    licenseExpiry: timestamp('license_expiry', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }),
-    vehicleType: enum_drivers_vehicle_type('vehicle_type'),
-    vehicleModel: varchar('vehicle_model'),
-    vehiclePlateNumber: varchar('vehicle_plate_number'),
-    vehicleColor: varchar('vehicle_color'),
-    ratingAverage: numeric('rating_average').default('0'),
-    totalDeliveries: numeric('total_deliveries').default('0'),
-    current_latitude: numeric('current_latitude'),
-    current_longitude: numeric('current_longitude'),
-    current_coordinates: jsonb('current_coordinates'),
-    preferred_service_radius_meters: numeric('preferred_service_radius_meters'),
-    service_area: jsonb('service_area'),
-    activeAddress: integer('active_address_id').references(() => addresses.id, {
-      onDelete: 'set null',
-    }),
-    driving_license_image: integer('driving_license_image_id').references(() => media.id, {
-      onDelete: 'set null',
-    }),
-    vehicle_registration_image: integer('vehicle_registration_image_id').references(
-      () => media.id,
-      {
-        onDelete: 'set null',
-      },
-    ),
-    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-  },
-  (columns) => ({
-    drivers_user_idx: uniqueIndex('drivers_user_idx').on(columns.user),
-    drivers_license_number_idx: uniqueIndex('drivers_license_number_idx').on(columns.licenseNumber),
-    drivers_vehicle_plate_number_idx: uniqueIndex('drivers_vehicle_plate_number_idx').on(
-      columns.vehiclePlateNumber,
-    ),
-    drivers_active_address_idx: index('drivers_active_address_idx').on(columns.activeAddress),
-    drivers_driving_license_image_idx: index('drivers_driving_license_image_idx').on(
-      columns.driving_license_image,
-    ),
-    drivers_vehicle_registration_image_idx: index('drivers_vehicle_registration_image_idx').on(
-      columns.vehicle_registration_image,
-    ),
-    drivers_updated_at_idx: index('drivers_updated_at_idx').on(columns.updatedAt),
-    drivers_created_at_idx: index('drivers_created_at_idx').on(columns.createdAt),
-    user_1_idx: index('user_1_idx').on(columns.user),
-    status_idx: index('status_idx').on(columns.status),
-    isActive_4_idx: index('isActive_4_idx').on(columns.isActive),
-    current_latitude_current_longitude_idx: index('current_latitude_current_longitude_idx').on(
-      columns.current_latitude,
-      columns.current_longitude,
-    ),
-    vehiclePlateNumber_idx: index('vehiclePlateNumber_idx').on(columns.vehiclePlateNumber),
   }),
 )
 
@@ -1710,7 +1511,7 @@ export const products = pgTable(
       columns.media_primaryImage,
     ),
     productType_idx: index('productType_idx').on(columns.productType),
-    isActive_5_idx: index('isActive_5_idx').on(columns.isActive),
+    isActive_4_idx: index('isActive_4_idx').on(columns.isActive),
     catalogVisibility_idx: index('catalogVisibility_idx').on(columns.catalogVisibility),
   }),
 )
@@ -1798,7 +1599,6 @@ export const cart_items = pgTable(
     selectedModifiers: jsonb('selected_modifiers'),
     selectedAddons: jsonb('selected_addons'),
     specialInstructions: varchar('special_instructions'),
-    notesForRider: varchar('notes_for_rider'),
     itemHash: varchar('item_hash'),
     isAvailable: boolean('is_available').default(true),
     unavailableReason: varchar('unavailable_reason'),
@@ -1850,15 +1650,12 @@ export const orders = pgTable(
         onDelete: 'set null',
       }),
     status: enum_orders_status('status').notNull().default('pending'),
-    fulfillment_type: enum_orders_fulfillment_type('fulfillment_type').notNull(),
+    fulfillment_type: enum_orders_fulfillment_type('fulfillment_type').notNull().default('pickup'),
     total: numeric('total').notNull(),
     subtotal: numeric('subtotal').notNull(),
-    delivery_fee: numeric('delivery_fee').notNull().default('0'),
     platform_fee: numeric('platform_fee').notNull().default('0'),
-    priority_fee: numeric('priority_fee').notNull().default('0'),
     discount_total: numeric('discount_total').notNull().default('0'),
     coupon_code: varchar('coupon_code'),
-    free_delivery_applied: boolean('free_delivery_applied').default(false),
     notes: varchar('notes'),
     placed_at: timestamp('placed_at', {
       mode: 'string',
@@ -1868,10 +1665,6 @@ export const orders = pgTable(
     checkout_idempotency_key: varchar('checkout_idempotency_key'),
     checkout_address_id: varchar('checkout_address_id'),
     checkout_context_hash: varchar('checkout_context_hash'),
-    lalamove_order_id: varchar('lalamove_order_id'),
-    delivery_service_type: varchar('delivery_service_type').default('MOTORCYCLE'),
-    delivery_status: enum_orders_delivery_status('delivery_status').default('none'),
-    delivery_tracking_link: varchar('delivery_tracking_link'),
     updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
       .defaultNow()
       .notNull(),
@@ -1926,48 +1719,6 @@ export const order_items = pgTable(
   }),
 )
 
-export const delivery_locations = pgTable(
-  'delivery_locations',
-  {
-    id: serial('id').primaryKey(),
-    order: integer('order_id')
-      .notNull()
-      .references(() => orders.id, {
-        onDelete: 'set null',
-      }),
-    formatted_address: varchar('formatted_address').notNull(),
-    coordinates: jsonb('coordinates'),
-    street: varchar('street'),
-    floor_unit_room: varchar('floor_unit_room'),
-    delivery_instructions: varchar('delivery_instructions'),
-    notes: varchar('notes'),
-    contact_name: varchar('contact_name'),
-    contact_phone: varchar('contact_phone'),
-    label: enum_delivery_locations_label('label'),
-    merchant_formatted_address: varchar('merchant_formatted_address'),
-    merchant_coordinates: jsonb('merchant_coordinates'),
-    merchant_street: varchar('merchant_street'),
-    merchant_floor_unit_room: varchar('merchant_floor_unit_room'),
-    merchant_delivery_instructions: varchar('merchant_delivery_instructions'),
-    merchant_label: varchar('merchant_label'),
-    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-  },
-  (columns) => ({
-    delivery_locations_order_idx: uniqueIndex('delivery_locations_order_idx').on(columns.order),
-    delivery_locations_updated_at_idx: index('delivery_locations_updated_at_idx').on(
-      columns.updatedAt,
-    ),
-    delivery_locations_created_at_idx: index('delivery_locations_created_at_idx').on(
-      columns.createdAt,
-    ),
-  }),
-)
-
 export const transactions = pgTable(
   'transactions',
   {
@@ -1982,10 +1733,6 @@ export const transactions = pgTable(
     refund_id: varchar('refund_id'),
     payment_method: varchar('payment_method'),
     transaction_type: varchar('transaction_type').default('order'),
-    priority_fee_total: numeric('priority_fee_total'),
-    priority_fee_fulfillment_status: varchar('priority_fee_fulfillment_status').default(
-      'not_applicable',
-    ),
     amount: numeric('amount').notNull(),
     currency: varchar('currency').default('PHP'),
     status: enum_transactions_status('status').notNull().default('pending'),
@@ -2242,283 +1989,6 @@ export const order_tracking = pgTable(
   }),
 )
 
-export const driver_assignments = pgTable(
-  'driver_assignments',
-  {
-    id: serial('id').primaryKey(),
-    order: integer('order_id')
-      .notNull()
-      .references(() => orders.id, {
-        onDelete: 'set null',
-      }),
-    driver: integer('driver_id')
-      .notNull()
-      .references(() => drivers.id, {
-        onDelete: 'set null',
-      }),
-    status: enum_driver_assignments_status('status').notNull().default('offered'),
-    assigned_at: timestamp('assigned_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }).notNull(),
-    accepted_at: timestamp('accepted_at', { mode: 'string', withTimezone: true, precision: 3 }),
-    completed_at: timestamp('completed_at', { mode: 'string', withTimezone: true, precision: 3 }),
-    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-  },
-  (columns) => ({
-    driver_assignments_order_idx: index('driver_assignments_order_idx').on(columns.order),
-    driver_assignments_driver_idx: index('driver_assignments_driver_idx').on(columns.driver),
-    driver_assignments_updated_at_idx: index('driver_assignments_updated_at_idx').on(
-      columns.updatedAt,
-    ),
-    driver_assignments_created_at_idx: index('driver_assignments_created_at_idx').on(
-      columns.createdAt,
-    ),
-  }),
-)
-
-export const delivery_bookings = pgTable(
-  'delivery_bookings',
-  {
-    id: serial('id').primaryKey(),
-    order: integer('order_id')
-      .notNull()
-      .references(() => orders.id, {
-        onDelete: 'set null',
-      }),
-    lalamove_order_id: varchar('lalamove_order_id'),
-    rider_remarks: varchar('rider_remarks'),
-    lalamove_quotation_id: varchar('lalamove_quotation_id'),
-    share_link: varchar('share_link'),
-    service_type: varchar('service_type').default('MOTORCYCLE'),
-    scheduled_at: timestamp('scheduled_at', { mode: 'string', withTimezone: true, precision: 3 }),
-    expires_at: timestamp('expires_at', { mode: 'string', withTimezone: true, precision: 3 }),
-    status: enum_delivery_bookings_status('status').notNull().default('pending'),
-    lalamove_raw_status: varchar('lalamove_raw_status'),
-    last_reconciled_at: timestamp('last_reconciled_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }),
-    last_reconciliation_error: varchar('last_reconciliation_error'),
-    delivery_fee: numeric('delivery_fee'),
-    currency: varchar('currency').default('PHP'),
-    priority_fee: numeric('priority_fee').default('0'),
-    driver_name: varchar('driver_name'),
-    driver_phone: varchar('driver_phone'),
-    driver_plate_number: varchar('driver_plate_number'),
-    driver_photo_url: varchar('driver_photo_url'),
-    driver_lat: numeric('driver_lat'),
-    driver_lng: numeric('driver_lng'),
-    driver_location_updated_at: timestamp('driver_location_updated_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }),
-    pickup_address: varchar('pickup_address'),
-    pickup_lat: numeric('pickup_lat'),
-    pickup_lng: numeric('pickup_lng'),
-    dropoff_address: varchar('dropoff_address'),
-    dropoff_lat: numeric('dropoff_lat'),
-    dropoff_lng: numeric('dropoff_lng'),
-    distance_meters: numeric('distance_meters'),
-    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-  },
-  (columns) => ({
-    delivery_bookings_order_idx: uniqueIndex('delivery_bookings_order_idx').on(columns.order),
-    delivery_bookings_updated_at_idx: index('delivery_bookings_updated_at_idx').on(
-      columns.updatedAt,
-    ),
-    delivery_bookings_created_at_idx: index('delivery_bookings_created_at_idx').on(
-      columns.createdAt,
-    ),
-    status_last_reconciled_at_idx: index('status_last_reconciled_at_idx').on(
-      columns.status,
-      columns.last_reconciled_at,
-    ),
-  }),
-)
-
-export const delivery_location_history = pgTable(
-  'delivery_location_history',
-  {
-    id: serial('id').primaryKey(),
-    order: integer('order_id')
-      .notNull()
-      .references(() => orders.id, {
-        onDelete: 'set null',
-      }),
-    driver_id: varchar('driver_id').notNull(),
-    latitude: numeric('latitude').notNull(),
-    longitude: numeric('longitude').notNull(),
-    provider_updated_at: varchar('provider_updated_at'),
-    observed_at: timestamp('observed_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }).notNull(),
-    dedupe_key: varchar('dedupe_key').notNull(),
-    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-  },
-  (columns) => ({
-    delivery_location_history_order_idx: index('delivery_location_history_order_idx').on(
-      columns.order,
-    ),
-    delivery_location_history_dedupe_key_idx: uniqueIndex(
-      'delivery_location_history_dedupe_key_idx',
-    ).on(columns.dedupe_key),
-    delivery_location_history_updated_at_idx: index('delivery_location_history_updated_at_idx').on(
-      columns.updatedAt,
-    ),
-    delivery_location_history_created_at_idx: index('delivery_location_history_created_at_idx').on(
-      columns.createdAt,
-    ),
-    order_driver_id_observed_at_idx: index('order_driver_id_observed_at_idx').on(
-      columns.order,
-      columns.driver_id,
-      columns.observed_at,
-    ),
-  }),
-)
-
-export const delivery_fulfillment_outbox = pgTable(
-  'delivery_fulfillment_outbox',
-  {
-    id: serial('id').primaryKey(),
-    order: integer('order_id')
-      .notNull()
-      .references(() => orders.id, {
-        onDelete: 'set null',
-      }),
-    status: enum_delivery_fulfillment_outbox_status('status').notNull().default('pending'),
-    attempt_count: numeric('attempt_count').notNull().default('0'),
-    next_attempt_at: timestamp('next_attempt_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }),
-    lease_expires_at: timestamp('lease_expires_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }),
-    last_attempt_at: timestamp('last_attempt_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }),
-    submission_started_at: timestamp('submission_started_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }),
-    lalamove_order_id: varchar('lalamove_order_id'),
-    rider_remarks: varchar('rider_remarks'),
-    last_request_id: varchar('last_request_id'),
-    last_error: varchar('last_error'),
-    manual_intervention_required: boolean('manual_intervention_required').default(false),
-    manual_alerted_at: timestamp('manual_alerted_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }),
-    reconciliation_note: varchar('reconciliation_note'),
-    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-  },
-  (columns) => ({
-    delivery_fulfillment_outbox_order_idx: uniqueIndex('delivery_fulfillment_outbox_order_idx').on(
-      columns.order,
-    ),
-    delivery_fulfillment_outbox_updated_at_idx: index(
-      'delivery_fulfillment_outbox_updated_at_idx',
-    ).on(columns.updatedAt),
-    delivery_fulfillment_outbox_created_at_idx: index(
-      'delivery_fulfillment_outbox_created_at_idx',
-    ).on(columns.createdAt),
-    status_next_attempt_at_idx: index('status_next_attempt_at_idx').on(
-      columns.status,
-      columns.next_attempt_at,
-    ),
-    status_lease_expires_at_idx: index('status_lease_expires_at_idx').on(
-      columns.status,
-      columns.lease_expires_at,
-    ),
-    lalamove_order_id_idx: index('lalamove_order_id_idx').on(columns.lalamove_order_id),
-    status_manual_intervention_required_idx: index('status_manual_intervention_required_idx').on(
-      columns.status,
-      columns.manual_intervention_required,
-    ),
-    manual_alerted_at_idx: index('manual_alerted_at_idx').on(columns.manual_alerted_at),
-  }),
-)
-
-export const delivery_fulfillment_attempts = pgTable(
-  'delivery_fulfillment_attempts',
-  {
-    id: serial('id').primaryKey(),
-    outbox: integer('outbox_id')
-      .notNull()
-      .references(() => delivery_fulfillment_outbox.id, {
-        onDelete: 'set null',
-      }),
-    attempt_number: numeric('attempt_number').notNull(),
-    status: enum_delivery_fulfillment_attempts_status('status').notNull().default('started'),
-    request_id: varchar('request_id').notNull(),
-    lalamove_order_id: varchar('lalamove_order_id'),
-    http_status: numeric('http_status'),
-    error: varchar('error'),
-    started_at: timestamp('started_at', {
-      mode: 'string',
-      withTimezone: true,
-      precision: 3,
-    }).notNull(),
-    completed_at: timestamp('completed_at', { mode: 'string', withTimezone: true, precision: 3 }),
-    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
-      .defaultNow()
-      .notNull(),
-  },
-  (columns) => ({
-    delivery_fulfillment_attempts_outbox_idx: index('delivery_fulfillment_attempts_outbox_idx').on(
-      columns.outbox,
-    ),
-    delivery_fulfillment_attempts_updated_at_idx: index(
-      'delivery_fulfillment_attempts_updated_at_idx',
-    ).on(columns.updatedAt),
-    delivery_fulfillment_attempts_created_at_idx: index(
-      'delivery_fulfillment_attempts_created_at_idx',
-    ).on(columns.createdAt),
-    outbox_attempt_number_idx: index('outbox_attempt_number_idx').on(
-      columns.outbox,
-      columns.attempt_number,
-    ),
-    request_id_idx: uniqueIndex('request_id_idx').on(columns.request_id),
-  }),
-)
-
 export const order_discounts = pgTable(
   'order_discounts',
   {
@@ -2536,7 +2006,6 @@ export const order_discounts = pgTable(
     }),
     coupon_snapshot: jsonb('coupon_snapshot'),
     food_discount: numeric('food_discount').default('0'),
-    delivery_discount: numeric('delivery_discount').default('0'),
     funded_by: enum_order_discounts_funded_by('funded_by').default('platform'),
     vendor_share_pct: numeric('vendor_share_pct').default('0'),
     platform_share: numeric('platform_share').default('0'),
@@ -2627,9 +2096,6 @@ export const coupons = pgTable(
     discount_type: enum_coupons_discount_type('discount_type').notNull().default('fixed_cart'),
     amount: numeric('amount').notNull(),
     max_discount_amount: numeric('max_discount_amount'),
-    applies_to: enum_coupons_applies_to('applies_to').notNull().default('food_subtotal'),
-    free_delivery: boolean('free_delivery').default(false),
-    delivery_discount_cap: numeric('delivery_discount_cap'),
     vendor: integer('vendor_id').references(() => vendors.id, {
       onDelete: 'set null',
     }),
@@ -2754,7 +2220,6 @@ export const coupon_redemptions = pgTable(
     code_snapshot: varchar('code_snapshot').notNull(),
     coupon_snapshot: jsonb('coupon_snapshot'),
     food_discount: numeric('food_discount').notNull().default('0'),
-    delivery_discount: numeric('delivery_discount').notNull().default('0'),
     total_discount: numeric('total_discount').notNull(),
     funded_by: enum_coupon_redemptions_funded_by('funded_by').notNull().default('platform'),
     vendor_share_pct: numeric('vendor_share_pct').default('0'),
@@ -2808,11 +2273,7 @@ export const reviews = pgTable(
       .references(() => merchants.id, {
         onDelete: 'set null',
       }),
-    driver: integer('driver_id').references(() => drivers.id, {
-      onDelete: 'set null',
-    }),
     merchant_rating: numeric('merchant_rating').notNull(),
-    driver_rating: numeric('driver_rating'),
     comment: varchar('comment'),
     is_public: boolean('is_public').default(false),
     updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
@@ -2826,7 +2287,6 @@ export const reviews = pgTable(
     reviews_order_idx: index('reviews_order_idx').on(columns.order),
     reviews_customer_idx: index('reviews_customer_idx').on(columns.customer),
     reviews_merchant_idx: index('reviews_merchant_idx').on(columns.merchant),
-    reviews_driver_idx: index('reviews_driver_idx').on(columns.driver),
     reviews_updated_at_idx: index('reviews_updated_at_idx').on(columns.updatedAt),
     reviews_created_at_idx: index('reviews_created_at_idx').on(columns.createdAt),
   }),
@@ -3946,25 +3406,18 @@ export const payload_locked_documents_rels = pgTable(
     'business-zonesID': integer('business_zones_id'),
     vendorsID: integer('vendors_id'),
     merchantsID: integer('merchants_id'),
-    driversID: integer('drivers_id'),
     'merchant-categoriesID': integer('merchant_categories_id'),
     'product-categoriesID': integer('prod_categories_id'),
     productsID: integer('products_id'),
     'cart-itemsID': integer('cart_items_id'),
     ordersID: integer('orders_id'),
     'order-itemsID': integer('order_items_id'),
-    'delivery-locationsID': integer('delivery_locations_id'),
     transactionsID: integer('transactions_id'),
     refundsID: integer('refunds_id'),
     'customer-walletsID': integer('customer_wallets_id'),
     'wallet-topupsID': integer('wallet_topups_id'),
     'wallet-ledger-entriesID': integer('wallet_ledger_entries_id'),
     'order-trackingID': integer('order_tracking_id'),
-    'driver-assignmentsID': integer('driver_assignments_id'),
-    'delivery-bookingsID': integer('delivery_bookings_id'),
-    'delivery-location-historyID': integer('delivery_location_history_id'),
-    'delivery-fulfillment-outboxID': integer('delivery_fulfillment_outbox_id'),
-    'delivery-fulfillment-attemptsID': integer('delivery_fulfillment_attempts_id'),
     'order-discountsID': integer('order_discounts_id'),
     couponsID: integer('coupons_id'),
     'coupon-redemptionsID': integer('coupon_redemptions_id'),
@@ -4051,9 +3504,6 @@ export const payload_locked_documents_rels = pgTable(
     payload_locked_documents_rels_merchants_id_idx: index(
       'payload_locked_documents_rels_merchants_id_idx',
     ).on(columns.merchantsID),
-    payload_locked_documents_rels_drivers_id_idx: index(
-      'payload_locked_documents_rels_drivers_id_idx',
-    ).on(columns.driversID),
     payload_locked_documents_rels_merchant_categories_id_idx: index(
       'payload_locked_documents_rels_merchant_categories_id_idx',
     ).on(columns['merchant-categoriesID']),
@@ -4072,9 +3522,6 @@ export const payload_locked_documents_rels = pgTable(
     payload_locked_documents_rels_order_items_id_idx: index(
       'payload_locked_documents_rels_order_items_id_idx',
     ).on(columns['order-itemsID']),
-    payload_locked_documents_rels_delivery_locations_id_idx: index(
-      'payload_locked_documents_rels_delivery_locations_id_idx',
-    ).on(columns['delivery-locationsID']),
     payload_locked_documents_rels_transactions_id_idx: index(
       'payload_locked_documents_rels_transactions_id_idx',
     ).on(columns.transactionsID),
@@ -4093,21 +3540,6 @@ export const payload_locked_documents_rels = pgTable(
     payload_locked_documents_rels_order_tracking_id_idx: index(
       'payload_locked_documents_rels_order_tracking_id_idx',
     ).on(columns['order-trackingID']),
-    payload_locked_documents_rels_driver_assignments_id_idx: index(
-      'payload_locked_documents_rels_driver_assignments_id_idx',
-    ).on(columns['driver-assignmentsID']),
-    payload_locked_documents_rels_delivery_bookings_id_idx: index(
-      'payload_locked_documents_rels_delivery_bookings_id_idx',
-    ).on(columns['delivery-bookingsID']),
-    payload_locked_documents_rels_delivery_location_history_id_idx: index(
-      'payload_locked_documents_rels_delivery_location_history_id_idx',
-    ).on(columns['delivery-location-historyID']),
-    payload_locked_documents_rels_delivery_fulfillment_outbox_id_idx: index(
-      'payload_locked_documents_rels_delivery_fulfillment_outbox_id_idx',
-    ).on(columns['delivery-fulfillment-outboxID']),
-    payload_locked_documents_rels_delivery_fulfillment_attempts_id_idx: index(
-      'payload_locked_documents_rels_delivery_fulfillment_attempts_id_idx',
-    ).on(columns['delivery-fulfillment-attemptsID']),
     payload_locked_documents_rels_order_discounts_id_idx: index(
       'payload_locked_documents_rels_order_discounts_id_idx',
     ).on(columns['order-discountsID']),
@@ -4272,11 +3704,6 @@ export const payload_locked_documents_rels = pgTable(
       foreignColumns: [merchants.id],
       name: 'payload_locked_documents_rels_merchants_fk',
     }).onDelete('cascade'),
-    driversIdFk: foreignKey({
-      columns: [columns['driversID']],
-      foreignColumns: [drivers.id],
-      name: 'payload_locked_documents_rels_drivers_fk',
-    }).onDelete('cascade'),
     'merchant-categoriesIdFk': foreignKey({
       columns: [columns['merchant-categoriesID']],
       foreignColumns: [merchant_categories.id],
@@ -4307,11 +3734,6 @@ export const payload_locked_documents_rels = pgTable(
       foreignColumns: [order_items.id],
       name: 'payload_locked_documents_rels_order_items_fk',
     }).onDelete('cascade'),
-    'delivery-locationsIdFk': foreignKey({
-      columns: [columns['delivery-locationsID']],
-      foreignColumns: [delivery_locations.id],
-      name: 'payload_locked_documents_rels_delivery_locations_fk',
-    }).onDelete('cascade'),
     transactionsIdFk: foreignKey({
       columns: [columns['transactionsID']],
       foreignColumns: [transactions.id],
@@ -4341,31 +3763,6 @@ export const payload_locked_documents_rels = pgTable(
       columns: [columns['order-trackingID']],
       foreignColumns: [order_tracking.id],
       name: 'payload_locked_documents_rels_order_tracking_fk',
-    }).onDelete('cascade'),
-    'driver-assignmentsIdFk': foreignKey({
-      columns: [columns['driver-assignmentsID']],
-      foreignColumns: [driver_assignments.id],
-      name: 'payload_locked_documents_rels_driver_assignments_fk',
-    }).onDelete('cascade'),
-    'delivery-bookingsIdFk': foreignKey({
-      columns: [columns['delivery-bookingsID']],
-      foreignColumns: [delivery_bookings.id],
-      name: 'payload_locked_documents_rels_delivery_bookings_fk',
-    }).onDelete('cascade'),
-    'delivery-location-historyIdFk': foreignKey({
-      columns: [columns['delivery-location-historyID']],
-      foreignColumns: [delivery_location_history.id],
-      name: 'payload_locked_documents_rels_delivery_location_history_fk',
-    }).onDelete('cascade'),
-    'delivery-fulfillment-outboxIdFk': foreignKey({
-      columns: [columns['delivery-fulfillment-outboxID']],
-      foreignColumns: [delivery_fulfillment_outbox.id],
-      name: 'payload_locked_documents_rels_delivery_fulfillment_outbox_fk',
-    }).onDelete('cascade'),
-    'delivery-fulfillment-attemptsIdFk': foreignKey({
-      columns: [columns['delivery-fulfillment-attemptsID']],
-      foreignColumns: [delivery_fulfillment_attempts.id],
-      name: 'payload_locked_documents_rels_delivery_fulfillment_attempts_fk',
     }).onDelete('cascade'),
     'order-discountsIdFk': foreignKey({
       columns: [columns['order-discountsID']],
@@ -4590,14 +3987,6 @@ export const system_settings = pgTable('system_settings', {
   id: serial('id').primaryKey(),
   maintenanceMode: boolean('maintenance_mode').default(false),
   couponsEnabled: boolean('coupons_enabled').default(true),
-  deliveryProvider: enum_system_settings_delivery_provider('delivery_provider')
-    .notNull()
-    .default('lalamove'),
-  lalamove_apiKey: varchar('lalamove_api_key'),
-  lalamove_apiSecret: varchar('lalamove_api_secret'),
-  lalamove_market: varchar('lalamove_market').default('PH'),
-  lalamove_sandbox: boolean('lalamove_sandbox').default(true),
-  native_riderAppUrl: varchar('native_rider_app_url'),
   updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }),
   createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }),
 })
@@ -4858,28 +4247,6 @@ export const relations_merchants = relations(merchants, ({ one, many }) => ({
     relationName: '_rels',
   }),
 }))
-export const relations_drivers = relations(drivers, ({ one }) => ({
-  user: one(users, {
-    fields: [drivers.user],
-    references: [users.id],
-    relationName: 'user',
-  }),
-  activeAddress: one(addresses, {
-    fields: [drivers.activeAddress],
-    references: [addresses.id],
-    relationName: 'activeAddress',
-  }),
-  driving_license_image: one(media, {
-    fields: [drivers.driving_license_image],
-    references: [media.id],
-    relationName: 'driving_license_image',
-  }),
-  vehicle_registration_image: one(media, {
-    fields: [drivers.vehicle_registration_image],
-    references: [media.id],
-    relationName: 'vehicle_registration_image',
-  }),
-}))
 export const relations_merchant_categories = relations(merchant_categories, ({ one }) => ({
   icon: one(media, {
     fields: [merchant_categories.icon],
@@ -5032,13 +4399,6 @@ export const relations_order_items = relations(order_items, ({ one }) => ({
     relationName: 'merchant_product',
   }),
 }))
-export const relations_delivery_locations = relations(delivery_locations, ({ one }) => ({
-  order: one(orders, {
-    fields: [delivery_locations.order],
-    references: [orders.id],
-    relationName: 'order',
-  }),
-}))
 export const relations_transactions = relations(transactions, ({ one }) => ({
   order: one(orders, {
     fields: [transactions.order],
@@ -5106,55 +4466,6 @@ export const relations_order_tracking = relations(order_tracking, ({ one }) => (
     relationName: 'actor',
   }),
 }))
-export const relations_driver_assignments = relations(driver_assignments, ({ one }) => ({
-  order: one(orders, {
-    fields: [driver_assignments.order],
-    references: [orders.id],
-    relationName: 'order',
-  }),
-  driver: one(drivers, {
-    fields: [driver_assignments.driver],
-    references: [drivers.id],
-    relationName: 'driver',
-  }),
-}))
-export const relations_delivery_bookings = relations(delivery_bookings, ({ one }) => ({
-  order: one(orders, {
-    fields: [delivery_bookings.order],
-    references: [orders.id],
-    relationName: 'order',
-  }),
-}))
-export const relations_delivery_location_history = relations(
-  delivery_location_history,
-  ({ one }) => ({
-    order: one(orders, {
-      fields: [delivery_location_history.order],
-      references: [orders.id],
-      relationName: 'order',
-    }),
-  }),
-)
-export const relations_delivery_fulfillment_outbox = relations(
-  delivery_fulfillment_outbox,
-  ({ one }) => ({
-    order: one(orders, {
-      fields: [delivery_fulfillment_outbox.order],
-      references: [orders.id],
-      relationName: 'order',
-    }),
-  }),
-)
-export const relations_delivery_fulfillment_attempts = relations(
-  delivery_fulfillment_attempts,
-  ({ one }) => ({
-    outbox: one(delivery_fulfillment_outbox, {
-      fields: [delivery_fulfillment_attempts.outbox],
-      references: [delivery_fulfillment_outbox.id],
-      relationName: 'outbox',
-    }),
-  }),
-)
 export const relations_order_discounts = relations(order_discounts, ({ one }) => ({
   order: one(orders, {
     fields: [order_discounts.order],
@@ -5277,11 +4588,6 @@ export const relations_reviews = relations(reviews, ({ one }) => ({
     fields: [reviews.merchant],
     references: [merchants.id],
     relationName: 'merchant',
-  }),
-  driver: one(drivers, {
-    fields: [reviews.driver],
-    references: [drivers.id],
-    relationName: 'driver',
   }),
 }))
 export const relations_app_ratings = relations(app_ratings, ({ one }) => ({
@@ -5667,11 +4973,6 @@ export const relations_payload_locked_documents_rels = relations(
       references: [merchants.id],
       relationName: 'merchants',
     }),
-    driversID: one(drivers, {
-      fields: [payload_locked_documents_rels.driversID],
-      references: [drivers.id],
-      relationName: 'drivers',
-    }),
     'merchant-categoriesID': one(merchant_categories, {
       fields: [payload_locked_documents_rels['merchant-categoriesID']],
       references: [merchant_categories.id],
@@ -5702,11 +5003,6 @@ export const relations_payload_locked_documents_rels = relations(
       references: [order_items.id],
       relationName: 'order-items',
     }),
-    'delivery-locationsID': one(delivery_locations, {
-      fields: [payload_locked_documents_rels['delivery-locationsID']],
-      references: [delivery_locations.id],
-      relationName: 'delivery-locations',
-    }),
     transactionsID: one(transactions, {
       fields: [payload_locked_documents_rels.transactionsID],
       references: [transactions.id],
@@ -5736,31 +5032,6 @@ export const relations_payload_locked_documents_rels = relations(
       fields: [payload_locked_documents_rels['order-trackingID']],
       references: [order_tracking.id],
       relationName: 'order-tracking',
-    }),
-    'driver-assignmentsID': one(driver_assignments, {
-      fields: [payload_locked_documents_rels['driver-assignmentsID']],
-      references: [driver_assignments.id],
-      relationName: 'driver-assignments',
-    }),
-    'delivery-bookingsID': one(delivery_bookings, {
-      fields: [payload_locked_documents_rels['delivery-bookingsID']],
-      references: [delivery_bookings.id],
-      relationName: 'delivery-bookings',
-    }),
-    'delivery-location-historyID': one(delivery_location_history, {
-      fields: [payload_locked_documents_rels['delivery-location-historyID']],
-      references: [delivery_location_history.id],
-      relationName: 'delivery-location-history',
-    }),
-    'delivery-fulfillment-outboxID': one(delivery_fulfillment_outbox, {
-      fields: [payload_locked_documents_rels['delivery-fulfillment-outboxID']],
-      references: [delivery_fulfillment_outbox.id],
-      relationName: 'delivery-fulfillment-outbox',
-    }),
-    'delivery-fulfillment-attemptsID': one(delivery_fulfillment_attempts, {
-      fields: [payload_locked_documents_rels['delivery-fulfillment-attemptsID']],
-      references: [delivery_fulfillment_attempts.id],
-      relationName: 'delivery-fulfillment-attempts',
     }),
     'order-discountsID': one(order_discounts, {
       fields: [payload_locked_documents_rels['order-discountsID']],
@@ -5972,8 +5243,6 @@ type DatabaseSchema = {
   enum_vendors_business_type: typeof enum_vendors_business_type
   enum_vendors_verification_status: typeof enum_vendors_verification_status
   enum_merchants_operational_status: typeof enum_merchants_operational_status
-  enum_drivers_status: typeof enum_drivers_status
-  enum_drivers_vehicle_type: typeof enum_drivers_vehicle_type
   enum_prod_categories_attributes_category_type: typeof enum_prod_categories_attributes_category_type
   enum_prod_categories_attributes_age_restriction: typeof enum_prod_categories_attributes_age_restriction
   enum_products_product_type: typeof enum_products_product_type
@@ -5983,8 +5252,6 @@ type DatabaseSchema = {
   enum_cart_items_product_size: typeof enum_cart_items_product_size
   enum_orders_status: typeof enum_orders_status
   enum_orders_fulfillment_type: typeof enum_orders_fulfillment_type
-  enum_orders_delivery_status: typeof enum_orders_delivery_status
-  enum_delivery_locations_label: typeof enum_delivery_locations_label
   enum_transactions_status: typeof enum_transactions_status
   enum_refunds_provider: typeof enum_refunds_provider
   enum_refunds_reason_code: typeof enum_refunds_reason_code
@@ -5993,10 +5260,6 @@ type DatabaseSchema = {
   enum_wallet_ledger_entries_entry_type: typeof enum_wallet_ledger_entries_entry_type
   enum_wallet_ledger_entries_source_type: typeof enum_wallet_ledger_entries_source_type
   enum_order_tracking_status: typeof enum_order_tracking_status
-  enum_driver_assignments_status: typeof enum_driver_assignments_status
-  enum_delivery_bookings_status: typeof enum_delivery_bookings_status
-  enum_delivery_fulfillment_outbox_status: typeof enum_delivery_fulfillment_outbox_status
-  enum_delivery_fulfillment_attempts_status: typeof enum_delivery_fulfillment_attempts_status
   enum_order_discounts_type: typeof enum_order_discounts_type
   enum_order_discounts_funded_by: typeof enum_order_discounts_funded_by
   enum_order_discounts_source: typeof enum_order_discounts_source
@@ -6004,7 +5267,6 @@ type DatabaseSchema = {
   enum_coupons_time_windows_days: typeof enum_coupons_time_windows_days
   enum_coupons_status: typeof enum_coupons_status
   enum_coupons_discount_type: typeof enum_coupons_discount_type
-  enum_coupons_applies_to: typeof enum_coupons_applies_to
   enum_coupons_merchant_scope: typeof enum_coupons_merchant_scope
   enum_coupons_funded_by: typeof enum_coupons_funded_by
   enum_coupon_redemptions_funded_by: typeof enum_coupon_redemptions_funded_by
@@ -6035,7 +5297,6 @@ type DatabaseSchema = {
   enum_payload_jobs_log_task_slug: typeof enum_payload_jobs_log_task_slug
   enum_payload_jobs_log_state: typeof enum_payload_jobs_log_state
   enum_payload_jobs_task_slug: typeof enum_payload_jobs_task_slug
-  enum_system_settings_delivery_provider: typeof enum_system_settings_delivery_provider
   users_reset_password_tokens: typeof users_reset_password_tokens
   users_sessions: typeof users_sessions
   users: typeof users
@@ -6058,7 +5319,6 @@ type DatabaseSchema = {
   vendors: typeof vendors
   merchants: typeof merchants
   merchants_rels: typeof merchants_rels
-  drivers: typeof drivers
   merchant_categories: typeof merchant_categories
   prod_categories: typeof prod_categories
   products_media_images: typeof products_media_images
@@ -6067,18 +5327,12 @@ type DatabaseSchema = {
   cart_items: typeof cart_items
   orders: typeof orders
   order_items: typeof order_items
-  delivery_locations: typeof delivery_locations
   transactions: typeof transactions
   refunds: typeof refunds
   customer_wallets: typeof customer_wallets
   wallet_topups: typeof wallet_topups
   wallet_ledger_entries: typeof wallet_ledger_entries
   order_tracking: typeof order_tracking
-  driver_assignments: typeof driver_assignments
-  delivery_bookings: typeof delivery_bookings
-  delivery_location_history: typeof delivery_location_history
-  delivery_fulfillment_outbox: typeof delivery_fulfillment_outbox
-  delivery_fulfillment_attempts: typeof delivery_fulfillment_attempts
   order_discounts: typeof order_discounts
   coupons_allowed_payment_methods: typeof coupons_allowed_payment_methods
   coupons_time_windows_days: typeof coupons_time_windows_days
@@ -6142,7 +5396,6 @@ type DatabaseSchema = {
   relations_vendors: typeof relations_vendors
   relations_merchants_rels: typeof relations_merchants_rels
   relations_merchants: typeof relations_merchants
-  relations_drivers: typeof relations_drivers
   relations_merchant_categories: typeof relations_merchant_categories
   relations_prod_categories: typeof relations_prod_categories
   relations_products_media_images: typeof relations_products_media_images
@@ -6151,18 +5404,12 @@ type DatabaseSchema = {
   relations_cart_items: typeof relations_cart_items
   relations_orders: typeof relations_orders
   relations_order_items: typeof relations_order_items
-  relations_delivery_locations: typeof relations_delivery_locations
   relations_transactions: typeof relations_transactions
   relations_refunds: typeof relations_refunds
   relations_customer_wallets: typeof relations_customer_wallets
   relations_wallet_topups: typeof relations_wallet_topups
   relations_wallet_ledger_entries: typeof relations_wallet_ledger_entries
   relations_order_tracking: typeof relations_order_tracking
-  relations_driver_assignments: typeof relations_driver_assignments
-  relations_delivery_bookings: typeof relations_delivery_bookings
-  relations_delivery_location_history: typeof relations_delivery_location_history
-  relations_delivery_fulfillment_outbox: typeof relations_delivery_fulfillment_outbox
-  relations_delivery_fulfillment_attempts: typeof relations_delivery_fulfillment_attempts
   relations_order_discounts: typeof relations_order_discounts
   relations_coupons_allowed_payment_methods: typeof relations_coupons_allowed_payment_methods
   relations_coupons_time_windows_days: typeof relations_coupons_time_windows_days

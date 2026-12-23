@@ -90,14 +90,6 @@ export const OrderDiscounts: CollectionConfig = {
       },
     },
     {
-      name: 'delivery_discount',
-      type: 'number',
-      defaultValue: 0,
-      admin: {
-        description: 'Pesos discounted on the delivery and priority fee legs',
-      },
-    },
-    {
       name: 'funded_by',
       type: 'select',
       defaultValue: 'platform',

@@ -5,7 +5,6 @@ import {
   classifyPayMongoIntentStatus,
   isOrderOwnedByCustomer,
 } from '../services/orderPaymentRecovery'
-import { ensureDeliveryFulfillment } from '../services/deliveryFulfillmentOutbox'
 import { CouponService } from '../services/CouponService'
 import {
   debitWalletForOrder,
@@ -235,9 +234,6 @@ export async function checkoutPaymentResumeHandler(req: PayloadRequest) {
             req,
           })
         }
-        if (order.fulfillment_type === 'delivery') {
-          await ensureDeliveryFulfillment(req, orderId)
-        }
         await req.payload.db.commitTransaction(transactionID)
         req.transactionID = undefined
       } catch (error) {
@@ -403,9 +399,6 @@ export async function checkoutPaymentResumeHandler(req: PayloadRequest) {
           overrideAccess: true,
           req,
         })
-        if (order.fulfillment_type === 'delivery') {
-          await ensureDeliveryFulfillment(req, orderId)
-        }
         await req.payload.db.commitTransaction(transactionID)
         req.transactionID = undefined
       } catch (error) {

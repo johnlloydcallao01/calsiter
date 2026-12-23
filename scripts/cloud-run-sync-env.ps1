@@ -26,7 +26,7 @@ $EnvFile = 'apps/cms/.env'
 $TemplateFile = 'apps/cms/.env.example'
 
 $Secrets = [ordered]@{
-  'CALSITER_DATABASE_URI' = 'calsiter-database-uri'
+  'DATABASE_URI' = 'calsiter-database-uri'
   'CALSITER_PAYLOAD_SECRET' = 'calsiter-payload-secret'
   'CALSITER_PAYLOAD_API_KEY' = 'calsiter-payload-api-key'
   'CALSITER_PAYLOAD_JOBS_RUN_SECRET' = 'calsiter-payload-jobs-run-secret'

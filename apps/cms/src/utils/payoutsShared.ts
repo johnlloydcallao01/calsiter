@@ -192,7 +192,6 @@ export interface PayoutVendorRef {
   order: PayoutDoc
   amount: number
   platformFee: number
-  deliveryFee: number
 }
 
 /** Shared transaction→order→merchant→vendor join (respects vendor filters). */
@@ -217,7 +216,6 @@ export function resolvePayoutVendor(core: PayoutsCore, t: PayoutDoc): PayoutVend
     order,
     amount: getNum(t.amount),
     platformFee: getNum(order.platform_fee),
-    deliveryFee: getNum(order.delivery_fee),
   }
 }
 
@@ -233,7 +231,6 @@ export interface VendorAggEntry {
   orders: number
   gross: number
   platformFees: number
-  deliveryFees: number
   net: number
   refunded: number
 }
@@ -254,7 +251,6 @@ export function buildVendorAgg(core: PayoutsCore): Map<string, VendorAggEntry> {
       orders: 0,
       gross: 0,
       platformFees: 0,
-      deliveryFees: 0,
       net: 0,
       refunded: 0,
     })
@@ -267,8 +263,7 @@ export function buildVendorAgg(core: PayoutsCore): Map<string, VendorAggEntry> {
     agg.orders += 1
     agg.gross += ref.amount
     agg.platformFees += ref.platformFee
-    agg.deliveryFees += ref.deliveryFee
-    agg.net += Math.max(0, ref.amount - ref.platformFee - ref.deliveryFee)
+    agg.net += Math.max(0, ref.amount - ref.platformFee)
   }
   for (const t of core.refundedTxPeriod) {
     const ref = resolvePayoutVendor(core, t)
@@ -323,7 +318,6 @@ export function toPayoutSummary(rows: PayoutRow[]) {
     totalGross,
     totalNet,
     totalPlatformFees: rows.reduce((s, r) => s + r.platformFees, 0),
-    totalDeliveryFees: rows.reduce((s, r) => s + r.deliveryFees, 0),
     totalRefunded: rows.reduce((s, r) => s + r.refunded, 0),
     totalOrders,
     totalVendors,
@@ -342,7 +336,7 @@ export function buildDaily(core: PayoutsCore): { date: string; gross: number; ne
     if (d) {
       const e = dailyMap.get(d) || { date: d, gross: 0, net: 0, orders: 0 }
       e.gross += ref.amount
-      e.net += Math.max(0, ref.amount - ref.platformFee - ref.deliveryFee)
+      e.net += Math.max(0, ref.amount - ref.platformFee)
       e.orders += 1
       dailyMap.set(d, e)
     }

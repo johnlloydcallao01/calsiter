@@ -157,7 +157,7 @@ export async function GET(request: NextRequest) {
     const pendingOrdersCount = ordersDocs.filter((o) => getStr(o.status) === 'pending').length
     const activeOrdersCount = ordersDocs.filter((o) => {
       const s = getStr(o.status)
-      return s === 'accepted' || s === 'preparing' || s === 'ready_for_pickup' || s === 'on_delivery'
+      return s === 'accepted' || s === 'preparing' || s === 'ready_for_pickup'
     }).length
 
     const totalReviewsCount = reviewsDocs.length
@@ -217,7 +217,6 @@ export async function GET(request: NextRequest) {
         isAcceptingOrders: m.isAcceptingOrders === true,
         todayOrders: todayOrderMap.get(mId) || 0,
         todayRevenue: todayRevenueMap.get(mId) || 0,
-        avgDeliveryTime: getNum(m.avg_delivery_time_minutes),
       }
     })
 

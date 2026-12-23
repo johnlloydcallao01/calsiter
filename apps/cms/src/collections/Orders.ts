@@ -62,11 +62,7 @@ export const Orders: CollectionConfig = {
         const dependentCollections = [
           'order-items',
           'transactions',
-          'delivery-bookings',
-          'delivery-location-history',
-          'delivery-locations',
           'order-tracking',
-          'driver-assignments',
           'order-discounts',
           'reviews',
           'coupon-redemptions',
@@ -116,18 +112,16 @@ export const Orders: CollectionConfig = {
           }
         }
         // Guard the totals invariant on full writes (create, or updates that set every leg).
-        // Partial PATCH updates (e.g. delivery book/cancel re-totals) skip this check.
+        // Validate totals for newly-created pickup orders.
         if (
           operation === 'create' &&
           d.total !== undefined &&
           d.subtotal !== undefined
         ) {
           const subtotal = Number(d.subtotal) || 0
-          const deliveryFee = Number(d.delivery_fee ?? 0) || 0
           const platformFee = Number(d.platform_fee ?? 0) || 0
-          const priorityFee = Number(d.priority_fee ?? 0) || 0
           const discountTotal = Number(d.discount_total ?? 0) || 0
-          const expected = subtotal + deliveryFee + platformFee + priorityFee - discountTotal
+          const expected = subtotal + platformFee - discountTotal
           if (Math.abs(Number(d.total) - expected) > 0.01) {
             throw new Error(
               `Order total mismatch: expected ${expected.toFixed(2)} (subtotal + fees - discounts) but got ${Number(d.total).toFixed(2)}`,
@@ -155,8 +149,6 @@ export const Orders: CollectionConfig = {
           const merchantId = resolveId(doc?.merchant)
           const status = doc?.status ?? null
           const previousStatus = previousDoc?.status ?? null
-          const deliveryStatus = doc?.delivery_status ?? null
-          const previousDeliveryStatus = previousDoc?.delivery_status ?? null
 
           if (
             operation === 'create' ||
@@ -172,8 +164,7 @@ export const Orders: CollectionConfig = {
 
           if (
             operation === 'create' ||
-            status !== previousStatus ||
-            deliveryStatus !== previousDeliveryStatus
+            status !== previousStatus
           ) {
             await bustOrdersCache().catch((error) =>
               console.error('[orders] admin orders cache invalidation failed:', error),
@@ -195,7 +186,7 @@ export const Orders: CollectionConfig = {
               metadata: { orderId, status, merchantId, customerId: resolveId(doc?.customer) },
             }).catch((error) => console.error('[orders] merchant notification fanout error:', error))
           } else if (operation === 'update' && previousStatus && status && previousStatus !== status) {
-            const label = getOrderStatusLabel(status, doc?.delivery_status)
+            const label = getOrderStatusLabel(status)
             void createAdminNotificationFanout(req.payload, {
               typeKey: 'order.status_changed',
               domain: 'order',
@@ -260,7 +251,7 @@ export const Orders: CollectionConfig = {
               return
             }
 
-            const label = getOrderStatusLabel(status, doc?.delivery_status)
+            const label = getOrderStatusLabel(status)
             await createNotificationFanout({
               payload: req.payload,
               userId,
@@ -354,7 +345,6 @@ export const Orders: CollectionConfig = {
         { label: 'Accepted', value: 'accepted' },
         { label: 'Preparing', value: 'preparing' },
         { label: 'Ready for Pickup', value: 'ready_for_pickup' },
-        { label: 'On Delivery', value: 'on_delivery' },
         { label: 'Delivered', value: 'delivered' },
         { label: 'Cancelled', value: 'cancelled' },
       ],
@@ -364,12 +354,10 @@ export const Orders: CollectionConfig = {
       name: 'fulfillment_type',
       type: 'select',
       required: true,
-      options: [
-        { label: 'Delivery', value: 'delivery' },
-        { label: 'Pickup', value: 'pickup' },
-      ],
+      options: [{ label: 'Pickup', value: 'pickup' }],
+      defaultValue: 'pickup',
       admin: {
-        description: 'Critical for logistics logic',
+        description: 'Pickup fulfillment',
       },
     },
     {
@@ -389,15 +377,6 @@ export const Orders: CollectionConfig = {
       },
     },
     {
-      name: 'delivery_fee',
-      type: 'number',
-      required: true,
-      defaultValue: 0,
-      admin: {
-        description: 'Calculated delivery fee (0 for Pickup)',
-      },
-    },
-    {
       name: 'platform_fee',
       type: 'number',
       required: true,
@@ -407,21 +386,12 @@ export const Orders: CollectionConfig = {
       },
     },
     {
-      name: 'priority_fee',
-      type: 'number',
-      required: true,
-      defaultValue: 0,
-      admin: {
-        description: 'Lalamove priority fee to speed up rider matching (set at delivery booking)',
-      },
-    },
-    {
       name: 'discount_total',
       type: 'number',
       required: true,
       defaultValue: 0,
       admin: {
-        description: 'Total coupon or campaign discount applied (food + delivery and priority legs)',
+        description: 'Total coupon or campaign discount applied to the order',
       },
     },
     {
@@ -429,14 +399,6 @@ export const Orders: CollectionConfig = {
       type: 'text',
       admin: {
         description: 'Coupon code applied to this order (denormalized for ops search)',
-      },
-    },
-    {
-      name: 'free_delivery_applied',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        description: 'A free-delivery promotion waived customer delivery and priority charges',
       },
     },
     {
@@ -471,50 +433,5 @@ export const Orders: CollectionConfig = {
       admin: { hidden: true },
     },
 
-    // ─── Lalamove delivery fields ─────────────────────────────────────────────
-    {
-      name: 'lalamove_order_id',
-      type: 'text',
-      admin: {
-        description: 'Lalamove delivery order ID (denormalized for quick lookups)',
-        position: 'sidebar',
-      },
-    },
-    {
-      name: 'delivery_service_type',
-      type: 'text',
-      defaultValue: 'MOTORCYCLE',
-      admin: {
-        description: 'Lalamove vehicle type for this delivery',
-        position: 'sidebar',
-      },
-    },
-    {
-      name: 'delivery_status',
-      type: 'select',
-      options: [
-        { label: 'No Delivery', value: 'none' },
-        { label: 'Pending', value: 'pending' },
-        { label: 'Assigning Driver', value: 'assigning_driver' },
-        { label: 'Driver Assigned', value: 'driver_assigned' },
-        { label: 'Picked Up', value: 'picked_up' },
-        { label: 'Delivered', value: 'completed' },
-        { label: 'Canceled', value: 'canceled' },
-        { label: 'Expired', value: 'expired' },
-      ],
-      defaultValue: 'none',
-      admin: {
-        description: 'Denormalized delivery status from Lalamove',
-        position: 'sidebar',
-      },
-    },
-    {
-      name: 'delivery_tracking_link',
-      type: 'text',
-      admin: {
-        description: 'Lalamove public share link for tracking',
-        position: 'sidebar',
-      },
-    },
   ],
 }

@@ -1,7 +1,7 @@
 /**
  * @file apps/cms/src/app/api/admin/business-zones/overview/route.ts
  * @description BFF aggregation for centralized Business Zones + Merchant Zones overview.
- * Returns platform zones with merchant assignment + merchant zones (service_area) in one payload.
+ * Returns platform zones with merchant assignments.
  * GET /api/admin/business-zones/overview?zoneId= optional filter
  */
 
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
           const zones = ((zonesRes as any).docs || []) as any[]
           const stats = await getBusinessZoneStats(payload)
 
-          // Merchant zones (service_area view). Projected select drops every
+          // Projected select drops every
           // unread merchant blob; skipStoreHours guards the afterRead hook.
           // vendor/media stay populated at depth:2 for logo/thumbnail.
           let merchants: any[] = []
@@ -81,10 +81,6 @@ export async function GET(request: NextRequest) {
                 merchant_latitude: true,
                 merchant_longitude: true,
                 merchant_coordinates: true,
-                service_area: true,
-                priority_zones: true,
-                restricted_areas: true,
-                delivery_radius_meters: true,
                 timezone: true,
               },
               context: { skipStoreHours: true },
@@ -108,7 +104,7 @@ export async function GET(request: NextRequest) {
             merchantCount: stats.merchantCountByZone[String(z.id)] || 0,
           }))
 
-          // Sanitize Merchant Zones (service_area view)
+          // Sanitize merchant assignments to platform zones.
           const merchantZones = merchants.slice(0, 1000).map((m: any) => {
             const vendor = m.vendor && typeof m.vendor === 'object' ? m.vendor as any : null
             const zoneVal = m.businessZone ?? m.business_zone ?? null
@@ -131,10 +127,6 @@ export async function GET(request: NextRequest) {
               merchant_latitude: m.merchant_latitude ?? null,
               merchant_longitude: m.merchant_longitude ?? null,
               merchant_coordinates: m.merchant_coordinates ?? null,
-              service_area: m.service_area ?? null,
-              priority_zones: m.priority_zones ?? null,
-              restricted_areas: m.restricted_areas ?? null,
-              delivery_radius_meters: m.delivery_radius_meters ?? null,
               timezone: str(m.timezone, 'Asia/Manila'),
             }
           })

@@ -102,7 +102,6 @@ export async function GET(request: NextRequest) {
         revenueChart: [],
         orderStatusChart: [],
         topProducts: [],
-        activeDeliveries: [],
         pendingOrders: [],
         recentOrders: [],
       }
@@ -147,34 +146,6 @@ export async function GET(request: NextRequest) {
     })
     const orderItemsDocs = orderItemsRes.docs as unknown as Record<string, unknown>[]
 
-    // 5. Fetch delivery bookings for active deliveries
-    const activeDeliveryOrders = ordersDocs.filter(
-      (o) => getStr(o.status) === 'on_delivery'
-    )
-    const activeDeliveryOrderIds = activeDeliveryOrders.map((o) => String(o.id))
-    const deliveryBookingsRes = activeDeliveryOrderIds.length > 0
-      ? await payload.find({
-          collection: 'delivery-bookings',
-          where: { order: { in: activeDeliveryOrderIds } },
-          limit: 50,
-          depth: 0,
-          overrideAccess: true,
-        })
-      : { docs: [] as unknown[] }
-    const deliveryBookingsDocs = deliveryBookingsRes.docs as unknown as Record<string, unknown>[]
-
-    // 6. Fetch delivery locations for active deliveries
-    const deliveryLocationsRes = activeDeliveryOrderIds.length > 0
-      ? await payload.find({
-          collection: 'delivery-locations',
-          where: { order: { in: activeDeliveryOrderIds } },
-          limit: 50,
-          depth: 0,
-          overrideAccess: true,
-        })
-      : { docs: [] as unknown[] }
-    const deliveryLocationsDocs = deliveryLocationsRes.docs as unknown as Record<string, unknown>[]
-
     // 7. Fetch reviews for this vendor's merchants
     const reviewsRes = await payload.find({
       collection: 'reviews',
@@ -217,7 +188,7 @@ export async function GET(request: NextRequest) {
     const pendingOrdersCount = ordersDocs.filter((o) => getStr(o.status) === 'pending').length
     const activeOrdersCount = ordersDocs.filter((o) => {
       const s = getStr(o.status)
-      return s === 'accepted' || s === 'preparing' || s === 'ready_for_pickup' || s === 'on_delivery'
+      return s === 'accepted' || s === 'preparing' || s === 'ready_for_pickup'
     }).length
 
     const totalReviewsCount = reviewsDocs.length
@@ -274,7 +245,6 @@ export async function GET(request: NextRequest) {
         isAcceptingOrders: m.isAcceptingOrders === true,
         todayOrders: todayOrderMap.get(mId) || 0,
         todayRevenue: todayRevenueMap.get(mId) || 0,
-        avgDeliveryTime: getNum(m.avg_delivery_time_minutes),
       }
     })
 
@@ -320,36 +290,6 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => b.totalSold - a.totalSold)
       .slice(0, 5)
 
-    // === ACTIVE DELIVERIES ===
-
-    const bookingMap = new Map<string, Record<string, unknown>>()
-    deliveryBookingsDocs.forEach((b) => {
-      const orderId = resolveId(b.order)
-      if (orderId) bookingMap.set(orderId, b)
-    })
-    const locationMap = new Map<string, Record<string, unknown>>()
-    deliveryLocationsDocs.forEach((l) => {
-      const orderId = resolveId(l.order)
-      if (orderId) locationMap.set(orderId, l)
-    })
-
-    const activeDeliveries = activeDeliveryOrders.map((o) => {
-      const orderId = String(o.id)
-      const booking = bookingMap.get(orderId)
-      const location = locationMap.get(orderId)
-      const merchantRaw = o.merchant
-      const merchantObj = (merchantRaw && typeof merchantRaw === 'object') ? merchantRaw as Record<string, unknown> : null
-
-      return {
-        orderId,
-        outletName: getStr(merchantObj?.outletName, 'N/A'),
-        status: getStr(booking?.status, getStr(o.delivery_status, 'unknown')),
-        customerAddress: getStr(location?.formatted_address, 'N/A'),
-        driverName: getStr(booking?.driver_name, ''),
-        placedAt: String(o.placed_at ?? o.createdAt ?? ''),
-      }
-    })
-
     // === PENDING ORDERS ===
 
     const pendingOrdersList = ordersDocs
@@ -370,7 +310,7 @@ export async function GET(request: NextRequest) {
           total: getNum(o.total),
           itemCount: orderItemsDocs.filter((item) => resolveId(item.order) === String(o.id)).length,
           placedAt: String(o.placed_at ?? o.createdAt ?? ''),
-          fulfillmentType: getStr(o.fulfillment_type, 'delivery'),
+          fulfillmentType: getStr(o.fulfillment_type, 'pickup'),
         }
       })
 
@@ -400,7 +340,6 @@ export async function GET(request: NextRequest) {
       revenueChart,
       orderStatusChart,
       topProducts,
-      activeDeliveries,
       pendingOrders: pendingOrdersList,
       recentOrders: recentOrdersList,
     }

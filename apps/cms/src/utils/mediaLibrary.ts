@@ -31,8 +31,6 @@ export const MEDIA_REFERENCE_SPECS: Array<{
   { collection: 'products', field: 'primaryImage', label: 'Products' },
   { collection: 'products', field: 'images.image', label: 'Products' },
   { collection: 'prod-variations', field: 'image', label: 'Product Variations' },
-  { collection: 'drivers', field: 'driving_license_image', label: 'Drivers' },
-  { collection: 'drivers', field: 'vehicle_registration_image', label: 'Drivers' },
 ]
 
 /**

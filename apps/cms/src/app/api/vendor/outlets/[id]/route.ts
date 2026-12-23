@@ -53,8 +53,6 @@ function sanitizeAddress(addr: unknown): Record<string, any> | null {
     barangay: getStr(obj.barangay),
     floor_unit_room: getStr(obj.floor_unit_room),
     floorUnitRoom: getStr(obj.floor_unit_room),
-    delivery_instructions: getStr(obj.delivery_instructions),
-    deliveryInstructions: getStr(obj.delivery_instructions),
     landmark_description: getStr(obj.landmark_description),
     landmarkDescription: getStr(obj.landmark_description),
   }
@@ -75,7 +73,6 @@ function sanitizeMedia(mediaObj: unknown): Record<string, any> | null {
 
 function sanitizeMerchant(m: Record<string, any>): Record<string, any> {
   const contactInfo = m.contactInfo && typeof m.contactInfo === 'object' ? m.contactInfo : {}
-  const delSettings = m.deliverySettings && typeof m.deliverySettings === 'object' ? m.deliverySettings : {}
   const media = m.media && typeof m.media === 'object' ? m.media : {}
   // Expose the CMS `merchants.activeAddress` relationship id explicitly so
   // web-merchant can render the same "Active Address" field as Payload admin.
@@ -114,8 +111,6 @@ function sanitizeMerchant(m: Record<string, any>): Record<string, any> {
     tags: Array.isArray(m.tags) ? m.tags : [],
     isActive: m.isActive !== false,
     isAcceptingOrders: m.isAcceptingOrders !== false,
-    is_currently_delivering: m.is_currently_delivering !== false,
-    isCurrentlyDelivering: m.is_currently_delivering !== false,
     operationalStatus: getStr(m.operationalStatus, 'open'),
     isOpenNow: storeHoursStatus.isOpen,
     storeHoursStatus,
@@ -123,34 +118,13 @@ function sanitizeMerchant(m: Record<string, any>): Record<string, any> {
     timezone: getStr(m.timezone, 'Asia/Manila'),
     operatingHours: m.operatingHours ?? null,
     specialHours: m.specialHours ?? null,
-    delivery_hours: m.delivery_hours ?? null,
-    deliveryHours: m.delivery_hours ?? null,
-    next_available_slot: m.next_available_slot ?? null,
-    nextAvailableSlot: m.next_available_slot ?? null,
-    service_area: m.service_area ?? null,
-    serviceArea: m.service_area ?? null,
-    priority_zones: m.priority_zones ?? null,
-    restricted_areas: m.restricted_areas ?? null,
-    delivery_zones: m.delivery_zones ?? null,
     location_accuracy_radius: m.location_accuracy_radius ?? null,
-    peak_hours_multiplier: m.peak_hours_multiplier ?? null,
-    avg_delivery_time_minutes: m.avg_delivery_time_minutes ?? null,
     merchant_categories,
     contactInfo: {
       phone: getStr(contactInfo.phone),
       email: getStr(contactInfo.email),
       managerName: getStr(contactInfo.managerName),
       managerPhone: getStr(contactInfo.managerPhone),
-    },
-    deliverySettings: {
-      minimumOrderAmount: getNum(delSettings.minimumOrderAmount ?? m.min_order_amount, 0),
-      deliveryFee: getNum(delSettings.deliveryFee ?? m.delivery_fee_base, 0),
-      freeDeliveryThreshold: getNum(delSettings.freeDeliveryThreshold ?? m.free_delivery_threshold, 0),
-      estimatedDeliveryTimeMinutes: getNum(delSettings.estimatedDeliveryTimeMinutes ?? m.avg_delivery_time_minutes, 30),
-      maxDeliveryTimeMinutes: getNum(delSettings.maxDeliveryTimeMinutes, 60),
-      deliveryRadiusMeters: getNum(m.delivery_radius_meters, 5000),
-      maxDeliveryRadiusMeters: getNum(m.max_delivery_radius_meters, 10000),
-      deliveryFeePerKm: getNum(m.delivery_fee_per_km, 0),
     },
     address: sanitizeAddress(m.activeAddress),
     activeAddress: sanitizeAddress(m.activeAddress),
@@ -288,31 +262,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
     }
 
-    // Delivery settings — map both group and denormalized top-level
-    if (body.deliverySettings && typeof body.deliverySettings === 'object') {
-      const d = body.deliverySettings as Record<string, unknown>
-      const curGroup = (merchant.deliverySettings && typeof merchant.deliverySettings === 'object' ? merchant.deliverySettings : {}) as Record<string, unknown>
-      const toNum = (v: unknown, fb: number) => {
-        if (typeof v === 'number' && Number.isFinite(v)) return v
-        if (typeof v === 'string' && v.trim() !== '') { const n = Number(v); return Number.isFinite(n) ? n : fb }
-        if (v === null || v === undefined) return fb
-        return fb
-      }
-      patch.deliverySettings = {
-        minimumOrderAmount: d.minimumOrderAmount !== undefined ? toNum(d.minimumOrderAmount, 0) : toNum(curGroup.minimumOrderAmount, 0),
-        deliveryFee: d.deliveryFee !== undefined ? toNum(d.deliveryFee, 0) : toNum(curGroup.deliveryFee, 0),
-        freeDeliveryThreshold: d.freeDeliveryThreshold !== undefined ? toNum(d.freeDeliveryThreshold, 0) : toNum(curGroup.freeDeliveryThreshold, 0),
-        estimatedDeliveryTimeMinutes: d.estimatedDeliveryTimeMinutes !== undefined ? Math.max(5, Math.min(120, toNum(d.estimatedDeliveryTimeMinutes, 30))) : Math.max(5, Math.min(120, toNum(curGroup.estimatedDeliveryTimeMinutes, 30))),
-        maxDeliveryTimeMinutes: d.maxDeliveryTimeMinutes !== undefined ? Math.max(10, Math.min(180, toNum(d.maxDeliveryTimeMinutes, 60))) : Math.max(10, Math.min(180, toNum(curGroup.maxDeliveryTimeMinutes, 60))),
-      }
-      if (d.deliveryRadiusMeters !== undefined) patch.delivery_radius_meters = Math.max(0, toNum(d.deliveryRadiusMeters, 5000))
-      if (d.maxDeliveryRadiusMeters !== undefined) patch.max_delivery_radius_meters = Math.max(0, toNum(d.maxDeliveryRadiusMeters, 10000))
-      if (d.minimumOrderAmount !== undefined) patch.min_order_amount = toNum(d.minimumOrderAmount, 0)
-      if (d.deliveryFee !== undefined) patch.delivery_fee_base = toNum(d.deliveryFee, 0)
-      if (d.deliveryFeePerKm !== undefined) patch.delivery_fee_per_km = toNum(d.deliveryFeePerKm, 0)
-      if (d.freeDeliveryThreshold !== undefined) patch.free_delivery_threshold = toNum(d.freeDeliveryThreshold, 0)
-    }
-
     if (body.operatingHours !== undefined) {
       if (body.operatingHours === null) patch.operatingHours = null
       else if (typeof body.operatingHours === 'object' && !Array.isArray(body.operatingHours)) patch.operatingHours = body.operatingHours
@@ -337,59 +286,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
     }
 
-    // is_currently_delivering quick pause toggle — support both snake and camel aliases
-    const deliveringRaw = body.is_currently_delivering ?? body.isCurrentlyDelivering
-    if (deliveringRaw !== undefined) {
-      if (typeof deliveringRaw !== 'boolean') return NextResponse.json({ error: 'is_currently_delivering must be boolean' }, { status: 400 })
-      patch.is_currently_delivering = deliveringRaw
-    }
-
-    // next_available_slot — ISO datetime or null
-    const slotRaw = body.next_available_slot ?? body.nextAvailableSlot ?? body.next_availableSlot
-    if (slotRaw !== undefined) {
-      if (slotRaw === null || slotRaw === '') patch.next_available_slot = null
-      else {
-        const d = new Date(String(slotRaw))
-        if (Number.isNaN(d.getTime())) return NextResponse.json({ error: 'next_available_slot must be a valid ISO datetime' }, { status: 400 })
-        patch.next_available_slot = d.toISOString()
-      }
-    }
-
-    // delivery_hours alias — separate from operatingHours
-    const deliveryHoursRaw = body.delivery_hours ?? body.deliveryHours
-    if (deliveryHoursRaw !== undefined) {
-      if (deliveryHoursRaw === null || deliveryHoursRaw === '') patch.delivery_hours = null
-      else if (typeof deliveryHoursRaw === 'object' && !Array.isArray(deliveryHoursRaw)) patch.delivery_hours = deliveryHoursRaw
-      else if (Array.isArray(deliveryHoursRaw)) patch.delivery_hours = deliveryHoursRaw
-      else return NextResponse.json({ error: 'delivery_hours must be an object, array, or null' }, { status: 400 })
-    }
-
-    // Service area & zones — GeoJSON (vendor editable polygon)
-    if (body.service_area !== undefined || body.serviceArea !== undefined) {
-      const v = body.service_area ?? body.serviceArea
-      if (v === null || v === '' || (typeof v === 'string' && v.trim() === '')) patch.service_area = null
-      else if (typeof v === 'object') patch.service_area = v
-      else return NextResponse.json({ error: 'service_area must be valid GeoJSON object or null' }, { status: 400 })
-    }
-    if (body.priority_zones !== undefined) {
-      const v = body.priority_zones
-      if (v === null || v === '') patch.priority_zones = null
-      else if (typeof v === 'object') patch.priority_zones = v
-      else return NextResponse.json({ error: 'priority_zones must be valid GeoJSON object or null' }, { status: 400 })
-    }
-    if (body.restricted_areas !== undefined) {
-      const v = body.restricted_areas
-      if (v === null || v === '') patch.restricted_areas = null
-      else if (typeof v === 'object') patch.restricted_areas = v
-      else return NextResponse.json({ error: 'restricted_areas must be valid GeoJSON object or null' }, { status: 400 })
-    }
-    if (body.delivery_zones !== undefined || body.deliveryZones !== undefined) {
-      const v = body.delivery_zones ?? body.deliveryZones
-      if (v === null || v === '') patch.delivery_zones = null
-      else if (typeof v === 'object') patch.delivery_zones = v
-      else return NextResponse.json({ error: 'delivery_zones must be valid JSON object/array or null' }, { status: 400 })
-    }
-
     // Vendor-editable numeric ops fields
     if (body.location_accuracy_radius !== undefined || body.locationAccuracyRadius !== undefined) {
       const raw = body.location_accuracy_radius ?? body.locationAccuracyRadius
@@ -400,25 +296,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         patch.location_accuracy_radius = n
       }
     }
-    if (body.peak_hours_multiplier !== undefined || body.peakHoursMultiplier !== undefined) {
-      const raw = body.peak_hours_multiplier ?? body.peakHoursMultiplier
-      if (raw === null || raw === '') patch.peak_hours_multiplier = null
-      else {
-        const n = Number(raw)
-        if (!Number.isFinite(n) || n < 1) return NextResponse.json({ error: 'peak_hours_multiplier must be >= 1' }, { status: 400 })
-        patch.peak_hours_multiplier = n
-      }
-    }
-    if (body.avg_delivery_time_minutes !== undefined || body.avgDeliveryTimeMinutes !== undefined) {
-      const raw = body.avg_delivery_time_minutes ?? body.avgDeliveryTimeMinutes
-      if (raw === null || raw === '') patch.avg_delivery_time_minutes = null
-      else {
-        const n = Number(raw)
-        if (!Number.isFinite(n) || n < 0 || n > 240) return NextResponse.json({ error: 'avg_delivery_time_minutes must be 0-240' }, { status: 400 })
-        patch.avg_delivery_time_minutes = Math.round(n)
-      }
-    }
-
     // Media (thumbnail / storeFrontImage / interiorImages / menuImages) — only patch when explicitly sent (prevents clearing on name-only edits)
     // Enterprise pattern (web-admin vendors): media ids are only sent when dirty. `undefined` => not touched,
     // `null` => explicit clear, `Number` => set. Never auto-preserve stale curMedia when body.media is absent.
@@ -547,7 +424,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       const latProvided = addrData.latitude !== undefined && addrData.latitude !== null && String(addrData.latitude).trim() !== ''
       const lngProvided = addrData.longitude !== undefined && addrData.longitude !== null && String(addrData.longitude).trim() !== ''
       const anyAddrFieldProvided =
-        ['street', 'locality', 'province', 'postalCode', 'country', 'formattedAddress', 'barangay', 'floor_unit_room', 'floorUnitRoom', 'delivery_instructions', 'deliveryInstructions', 'landmark_description', 'landmarkDescription'].some(isAddrFieldProvided) || latProvided || lngProvided
+        ['street', 'locality', 'province', 'postalCode', 'country', 'formattedAddress', 'barangay', 'floor_unit_room', 'floorUnitRoom', 'landmark_description', 'landmarkDescription'].some(isAddrFieldProvided) || latProvided || lngProvided
       if (anyAddrFieldProvided) {
         // When the caller just re-linked activeAddress, manual fields apply to the NEW address.
         let addressId: unknown = linkedActiveAddressId ?? (typeof merchant.activeAddress === 'object' ? (merchant.activeAddress as unknown as Record<string, unknown>)?.id : merchant.activeAddress)
@@ -567,11 +444,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         const postalVal = isAddrFieldProvided('postalCode') ? String(addrData.postalCode).trim() : null
         const barangayProvided = isAddrFieldProvided('barangay')
         const floorProvided = isAddrFieldProvided('floor_unit_room') || isAddrFieldProvided('floorUnitRoom')
-        const deliveryInstrProvided = isAddrFieldProvided('delivery_instructions') || isAddrFieldProvided('deliveryInstructions')
         const landmarkProvided = isAddrFieldProvided('landmark_description') || isAddrFieldProvided('landmarkDescription')
         const barangayVal = barangayProvided ? String((addrData.barangay ?? '')).trim() : null
         const floorVal = floorProvided ? String((addrData.floor_unit_room ?? addrData.floorUnitRoom ?? '')).trim() : null
-        const deliveryInstrVal = deliveryInstrProvided ? String((addrData.delivery_instructions ?? addrData.deliveryInstructions ?? '')).trim() : null
         const landmarkVal = landmarkProvided ? String((addrData.landmark_description ?? addrData.landmarkDescription ?? '')).trim() : null
         const formattedAddress =
           (isAddrFieldProvided('formattedAddress') && String(addrData.formattedAddress).trim()) ||
@@ -602,7 +477,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           if (isAddrFieldProvided('country')) addrPatch.country = String(addrData.country).trim() || 'Philippines'
           if (barangayProvided) addrPatch.barangay = barangayVal || null
           if (floorProvided) addrPatch.floor_unit_room = floorVal || null
-          if (deliveryInstrProvided) addrPatch.delivery_instructions = deliveryInstrVal || null
           if (landmarkProvided) addrPatch.landmark_description = landmarkVal || null
           if (latProvided) addrPatch.latitude = latVal
           if (lngProvided) addrPatch.longitude = lngVal
@@ -632,7 +506,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
                 country: isAddrFieldProvided('country') ? String(addrData.country).trim() : 'Philippines',
                 barangay: barangayVal ?? null,
                 floor_unit_room: floorVal ?? null,
-                delivery_instructions: deliveryInstrVal ?? null,
                 landmark_description: landmarkVal ?? null,
                 latitude: latProvided ? latVal : 14.5995,
                 longitude: lngProvided ? lngVal : 120.9842,
@@ -690,24 +563,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         if (sanitized.contactInfo.email !== exp) mismatches.push({ field: 'contactInfo.email', expected: exp, actual: sanitized.contactInfo.email })
       }
     }
-    // deliverySettings denormalized columns — verify via sanitized.deliverySettings which merges group + top-level
-    if (patch.delivery_radius_meters !== undefined && sanitized.deliverySettings.deliveryRadiusMeters !== patch.delivery_radius_meters) mismatches.push({ field: 'deliverySettings.deliveryRadiusMeters', expected: patch.delivery_radius_meters, actual: sanitized.deliverySettings.deliveryRadiusMeters })
-    if (patch.delivery_fee_per_km !== undefined && sanitized.deliverySettings.deliveryFeePerKm !== patch.delivery_fee_per_km) mismatches.push({ field: 'deliverySettings.deliveryFeePerKm', expected: patch.delivery_fee_per_km, actual: sanitized.deliverySettings.deliveryFeePerKm })
     if (patch.timezone !== undefined && sanitized.timezone !== patch.timezone) mismatches.push({ field: 'timezone', expected: patch.timezone, actual: sanitized.timezone })
-    if (patch.is_currently_delivering !== undefined && sanitized.is_currently_delivering !== patch.is_currently_delivering) mismatches.push({ field: 'is_currently_delivering', expected: patch.is_currently_delivering, actual: sanitized.is_currently_delivering })
     if (patch.location_accuracy_radius !== undefined && sanitized.location_accuracy_radius !== patch.location_accuracy_radius) mismatches.push({ field: 'location_accuracy_radius', expected: patch.location_accuracy_radius, actual: sanitized.location_accuracy_radius })
-    if (patch.peak_hours_multiplier !== undefined && sanitized.peak_hours_multiplier !== patch.peak_hours_multiplier) mismatches.push({ field: 'peak_hours_multiplier', expected: patch.peak_hours_multiplier, actual: sanitized.peak_hours_multiplier })
-    if (patch.avg_delivery_time_minutes !== undefined && sanitized.avg_delivery_time_minutes !== patch.avg_delivery_time_minutes) mismatches.push({ field: 'avg_delivery_time_minutes', expected: patch.avg_delivery_time_minutes, actual: sanitized.avg_delivery_time_minutes })
-    if (patch.service_area !== undefined) {
-      const expected = JSON.stringify(patch.service_area)
-      const actual = JSON.stringify(sanitized.service_area)
-      if (expected !== actual) mismatches.push({ field: 'service_area', expected: patch.service_area, actual: sanitized.service_area })
-    }
-    if (patch.delivery_hours !== undefined) {
-      const expected = JSON.stringify(patch.delivery_hours)
-      const actual = JSON.stringify(sanitized.delivery_hours)
-      if (expected !== actual) mismatches.push({ field: 'delivery_hours', expected: patch.delivery_hours, actual: sanitized.delivery_hours })
-    }
     if (patch.activeAddress !== undefined) {
       const expected = patch.activeAddress === null ? null : Number(patch.activeAddress)
       const actual = sanitized.activeAddressId

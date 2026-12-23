@@ -334,7 +334,7 @@ describe('wallet payment recovery', () => {
       customer: { id: 2, user: { id: 42 } },
       merchant: { id: 3 },
       status: 'pending',
-      fulfillment_type: 'delivery',
+      fulfillment_type: 'pickup',
       total: 125,
     }
     const wallet = { id: 5, balance_minor: 20000, currency: 'PHP' }
@@ -363,10 +363,7 @@ describe('wallet payment recovery', () => {
         return { docs: [] }
       }),
       update: vi.fn(async () => transaction),
-      create: vi.fn(async ({ collection, data }: { collection: string; data: object }) => ({
-        id: collection === 'delivery-fulfillment-outbox' ? 40 : 41,
-        ...data,
-      })),
+      create: vi.fn(async ({ data }: { data: object }) => ({ id: 41, ...data })),
       jobs: { queue: vi.fn(async () => undefined) },
       db: {
         beginTransaction: vi.fn(async () => 'wallet-payment-tx'),
@@ -410,8 +407,5 @@ describe('wallet payment recovery', () => {
       }),
     }))
     expect(payload.db.commitTransaction).toHaveBeenCalledWith('wallet-payment-tx')
-    expect(payload.jobs.queue).toHaveBeenCalledWith(expect.objectContaining({
-      task: 'delivery-fulfillment',
-    }))
   })
 })

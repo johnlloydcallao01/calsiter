@@ -46,7 +46,6 @@ export const OrderTracking: CollectionConfig = {
         { label: 'Accepted', value: 'accepted' },
         { label: 'Preparing', value: 'preparing' },
         { label: 'Ready for Pickup', value: 'ready_for_pickup' },
-        { label: 'On Delivery', value: 'on_delivery' },
         { label: 'Delivered', value: 'delivered' },
         { label: 'Cancelled', value: 'cancelled' },
       ],
@@ -68,7 +67,7 @@ export const OrderTracking: CollectionConfig = {
       type: 'relationship',
       relationTo: 'users',
       admin: {
-        description: 'Who triggered it? (Driver, Merchant Staff, System)',
+        description: 'Who triggered the status change?',
       },
     },
     {

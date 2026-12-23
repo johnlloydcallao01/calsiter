@@ -8,7 +8,7 @@ require('dotenv').config();
 
 // Database connection configuration
 const client = new Client({
-    connectionString: process.env.CALSITER_DATABASE_URI
+    connectionString: process.env.DATABASE_URI
 });
 
 async function restoreFromBackup() {

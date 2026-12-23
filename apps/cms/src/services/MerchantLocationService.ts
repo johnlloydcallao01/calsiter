@@ -176,8 +176,6 @@ export class MerchantLocationService {
             id: true,
             operatingHours: true,
             specialHours: true,
-            delivery_hours: true,
-            delivery_zones: true,
             timezone: true,
             vacationMode: true,
             vacationModeEndsAt: true,

@@ -89,7 +89,6 @@ export interface AnalyticsParams {
   businessTypeFilter: string[]
   paymentMethodFilter: string[]
   vendorStatusFilter: string[]
-  deliveryStatusFilter: string[]
   now: Date
   periodStart: Date | null
   prevPeriodStart: Date | null
@@ -109,7 +108,6 @@ export function parseAnalyticsParams(searchParams: URLSearchParams): AnalyticsPa
     businessTypeFilter: parseCsvParam(searchParams, 'businessType'),
     paymentMethodFilter: parseCsvParam(searchParams, 'paymentMethod'),
     vendorStatusFilter: parseCsvParam(searchParams, 'vendorStatus'),
-    deliveryStatusFilter: parseCsvParam(searchParams, 'deliveryStatus'),
     now,
     periodStart: days === 0 ? null : new Date(now.getTime() - days * 24 * 60 * 60 * 1000),
     prevPeriodStart: days === 0 ? null : new Date(now.getTime() - days * 2 * 24 * 60 * 60 * 1000),
@@ -254,11 +252,6 @@ export function buildAnalyticsCore(params: AnalyticsParams, docs: AnalyticsDocs)
       !params.fulfillmentFilter.includes(String(o.fulfillment_type || '').toLowerCase())
     )
       return false
-    if (
-      params.deliveryStatusFilter.length &&
-      !params.deliveryStatusFilter.includes(String(o.delivery_status || '').toLowerCase())
-    )
-      return false
     if (params.businessTypeFilter.length) {
       const merchant = merchantForOrder(o)
       const vendor = vendorForMerchant(merchant)
@@ -314,7 +307,6 @@ export function buildAnalyticsCore(params: AnalyticsParams, docs: AnalyticsDocs)
         params.vendorStatusFilter.length +
         params.statusFilter.length +
         params.fulfillmentFilter.length +
-        params.deliveryStatusFilter.length +
         (params.q ? 1 : 0) >
         0
     ) {

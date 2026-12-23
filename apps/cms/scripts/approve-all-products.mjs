@@ -9,12 +9,12 @@ const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 dotenv.config({ path: path.resolve(scriptDirectory, '../.env') })
 
 async function approveAllProducts() {
-  if (!process.env.CALSITER_DATABASE_URI) {
-    throw new Error('CALSITER_DATABASE_URI is required to approve all products')
+  if (!process.env.DATABASE_URI) {
+    throw new Error('DATABASE_URI is required to approve all products')
   }
 
   const pool = new Pool({
-    connectionString: process.env.CALSITER_DATABASE_URI,
+    connectionString: process.env.DATABASE_URI,
     max: 1,
     application_name: 'calsiter-approve-all-products',
   })

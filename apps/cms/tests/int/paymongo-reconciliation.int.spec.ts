@@ -10,12 +10,12 @@ vi.mock('../../src/utils/notificationFanout', () => ({
 
 import {
   paymongoReconcileDelayMinutes,
-  recoverStaleDeliveryPayments,
-} from '../../src/jobs/deliveryFulfillment'
+  recoverStalePayments,
+} from '../../src/jobs/paymentReconciliation'
 
 const BASE_TIME = new Date('2026-11-17T00:00:00.000Z')
 
-describe('background PayMongo delivery payment recovery', () => {
+describe('background PayMongo payment reconciliation', () => {
   beforeEach(() => {
     vi.stubEnv('CALSITER_PAYMONGO_SANDBOX', 'false')
     vi.stubEnv('CALSITER_PAYMONGO_SECRET_KEY_LIVE', 'test_secret')
@@ -27,15 +27,15 @@ describe('background PayMongo delivery payment recovery', () => {
     vi.unstubAllEnvs()
   })
 
-  it('atomically marks an exactly verified payment paid and ensures its delivery outbox', async () => {
-    const { req, transaction, order, outboxes } = createRecoveryRequest()
+  it('atomically marks an exactly verified payment paid and accepts the order', async () => {
+    const { req, transaction, order } = createRecoveryRequest()
     const fetch = vi.fn(async () => providerResponse({
       id: 'pi_stale',
       attributes: { status: 'succeeded', amount: 12500, currency: 'PHP' },
     }))
     vi.stubGlobal('fetch', fetch)
 
-    await expect(recoverStaleDeliveryPayments(req as any, BASE_TIME)).resolves.toEqual({
+    await expect(recoverStalePayments(req as any, BASE_TIME)).resolves.toEqual({
       checked: 1,
       paid: 1,
     })
@@ -44,98 +44,96 @@ describe('background PayMongo delivery payment recovery', () => {
     expect(fetch.mock.calls[0][0]).toBe('https://api.paymongo.com/v1/payment_intents/pi_stale')
     expect(transaction.status).toBe('paid')
     expect(order.status).toBe('accepted')
-    expect(outboxes).toHaveLength(1)
     expect(req.payload.db.commitTransaction).toHaveBeenCalledTimes(1)
     expect(req.payload.db.rollbackTransaction).not.toHaveBeenCalled()
   })
 
   it('reschedules an intent that has not succeeded without marking payment paid', async () => {
-    const { req, transaction, outboxes } = createRecoveryRequest()
+    const { req, transaction } = createRecoveryRequest()
     vi.stubGlobal('fetch', vi.fn(async () => providerResponse({
       id: 'pi_stale',
       attributes: { status: 'processing', amount: 12500, currency: 'PHP' },
     })))
 
-    await recoverStaleDeliveryPayments(req as any, BASE_TIME)
+    await recoverStalePayments(req as any, BASE_TIME)
 
     expect(transaction.status).toBe('pending')
     expect(transaction.paymongo_reconcile_next_check_at).toBeTruthy()
     expect(transaction.paymongo_reconcile_stopped).not.toBe(true)
     expect(req.payload.db.beginTransaction).not.toHaveBeenCalled()
-    expect(outboxes).toHaveLength(0)
   })
 
   it.each([
     ['amount mismatch', { status: 'succeeded', amount: 12499, currency: 'PHP' }],
     ['currency mismatch', { status: 'succeeded', amount: 12500, currency: 'USD' }],
   ])('stops and alerts on a terminal succeeded intent with %s', async (_label, attributes) => {
-    const { req, transaction, outboxes } = createRecoveryRequest()
+    const { req, transaction } = createRecoveryRequest()
     const fetch = vi.fn(async () => providerResponse({
       id: 'pi_stale',
       attributes,
     }))
     vi.stubGlobal('fetch', fetch)
 
-    await recoverStaleDeliveryPayments(req as any, BASE_TIME)
-    await recoverStaleDeliveryPayments(req as any, new Date(BASE_TIME.getTime() + 60 * 60_000))
+    await recoverStalePayments(req as any, BASE_TIME)
+    await recoverStalePayments(req as any, new Date(BASE_TIME.getTime() + 60 * 60_000))
 
     expect(transaction.status).toBe('pending')
     expect(transaction.paymongo_reconcile_stopped).toBe(true)
     expect(transaction.paymongo_reconcile_next_check_at).toBeNull()
     expect(transaction.paymongo_reconcile_alerted_at).toBeTruthy()
     expect(req.payload.db.beginTransaction).not.toHaveBeenCalled()
-    expect(outboxes).toHaveLength(0)
     expect(createAdminNotificationFanout).toHaveBeenCalledTimes(1)
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
   it('marks a terminal provider state failed and stops scheduling lookups', async () => {
-    const { req, transaction, outboxes } = createRecoveryRequest()
+    const { req, transaction } = createRecoveryRequest()
     vi.stubGlobal('fetch', vi.fn(async () => providerResponse({
       id: 'pi_stale',
       attributes: { status: 'canceled', amount: 12500, currency: 'PHP' },
     })))
 
-    await recoverStaleDeliveryPayments(req as any, BASE_TIME)
+    await recoverStalePayments(req as any, BASE_TIME)
 
     expect(transaction.status).toBe('failed')
     expect(transaction.paymongo_reconcile_next_check_at).toBeNull()
-    expect(outboxes).toHaveLength(0)
   })
 
-  it('rolls back paid state when the delivery outbox cannot be persisted', async () => {
-    const { req, transaction, outboxes } = createRecoveryRequest()
-    req.payload.create.mockRejectedValue(new Error('outbox unavailable'))
+  it('rolls back payment state if order acceptance cannot be persisted', async () => {
+    const { req, transaction } = createRecoveryRequest()
+    const update = req.payload.update.getMockImplementation()!
+    req.payload.update.mockImplementation(async (args: any) => {
+      if (args.collection === 'orders') throw new Error('order update unavailable')
+      return update(args)
+    })
     vi.stubGlobal('fetch', vi.fn(async () => providerResponse({
       id: 'pi_stale',
       attributes: { status: 'succeeded', amount: 12500, currency: 'PHP' },
     })))
 
-    await recoverStaleDeliveryPayments(req as any, BASE_TIME)
+    await recoverStalePayments(req as any, BASE_TIME)
 
     expect(req.payload.db.rollbackTransaction).toHaveBeenCalledTimes(1)
     expect(req.payload.db.commitTransaction).not.toHaveBeenCalled()
     expect(transaction.status).toBe('pending')
     expect(transaction.paymongo_reconcile_next_check_at).toBeTruthy()
-    expect(outboxes).toHaveLength(0)
   })
 
-  it('records a verified late payment on a cancelled order without enqueueing delivery', async () => {
-    const { req, transaction, order, outboxes } = createRecoveryRequest()
+  it('records a verified late payment on a cancelled order without changing its status', async () => {
+    const { req, transaction, order } = createRecoveryRequest()
     order.status = 'cancelled'
     vi.stubGlobal('fetch', vi.fn(async () => providerResponse({
       id: 'pi_stale',
       attributes: { status: 'succeeded', amount: 12500, currency: 'PHP' },
     })))
 
-    await recoverStaleDeliveryPayments(req as any, BASE_TIME)
+    await recoverStalePayments(req as any, BASE_TIME)
 
     expect(transaction.status).toBe('paid')
     expect(order.status).toBe('cancelled')
-    expect(outboxes).toHaveLength(0)
     expect(createAdminNotificationFanout).toHaveBeenCalledWith(
       req.payload,
-      expect.objectContaining({ typeKey: 'payment.delivery_payment_after_cancellation' }),
+      expect.objectContaining({ typeKey: 'payment.payment_after_cancellation' }),
     )
   })
 
@@ -151,7 +149,7 @@ describe('background PayMongo delivery payment recovery', () => {
     })
     vi.stubGlobal('fetch', fetch)
 
-    await recoverStaleDeliveryPayments(req as any, BASE_TIME)
+    await recoverStalePayments(req as any, BASE_TIME)
     expect(fetch).toHaveBeenCalledTimes(2)
     expect(req.payload.find).toHaveBeenCalledWith(expect.objectContaining({
       collection: 'transactions',
@@ -165,7 +163,7 @@ describe('background PayMongo delivery payment recovery', () => {
     })))
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const now = new Date(BASE_TIME.getTime() + attempt * 7 * 60 * 60_000)
-      await recoverStaleDeliveryPayments(oneTransactionReq.req as any, now)
+      await recoverStalePayments(oneTransactionReq.req as any, now)
     }
 
     expect(createAdminNotificationFanout).toHaveBeenCalledTimes(1)
@@ -180,7 +178,7 @@ describe('background PayMongo delivery payment recovery', () => {
     const fetch = vi.fn()
     vi.stubGlobal('fetch', fetch)
 
-    await expect(recoverStaleDeliveryPayments(req as any, BASE_TIME)).resolves.toEqual({
+    await expect(recoverStalePayments(req as any, BASE_TIME)).resolves.toEqual({
       checked: 0,
       paid: 0,
     })
@@ -208,10 +206,9 @@ function createRecoveryRequest(options: { transactions?: any[] } = {}) {
   const order = {
     id: 17,
     status: 'pending',
-    fulfillment_type: 'delivery',
+    fulfillment_type: 'pickup',
     total: 125,
   }
-  const outboxes: any[] = []
   let transactionSnapshot: any[] = []
   let orderSnapshot = { ...order }
   const payload = {
@@ -238,7 +235,6 @@ function createRecoveryRequest(options: { transactions?: any[] } = {}) {
           ),
         }
       }
-      if (args.collection === 'delivery-fulfillment-outbox') return { docs: [...outboxes] }
       return { docs: [] }
     }),
     findByID: vi.fn(async ({ collection, id }: any) => {
@@ -263,14 +259,7 @@ function createRecoveryRequest(options: { transactions?: any[] } = {}) {
       }
       return { docs: [] }
     }),
-    create: vi.fn(async ({ collection, data }: any) => {
-      if (collection === 'delivery-fulfillment-outbox') {
-        const outbox = { id: 40, ...data }
-        outboxes.push(outbox)
-        return outbox
-      }
-      return { id: 41, ...data }
-    }),
+    create: vi.fn(async ({ data }: any) => ({ id: 41, ...data })),
     jobs: {
       queue: vi.fn(async () => undefined),
     },
@@ -289,7 +278,7 @@ function createRecoveryRequest(options: { transactions?: any[] } = {}) {
       }),
     },
   }
-  return { req: { payload, transactionID: undefined }, payload, transaction, order, outboxes }
+  return { req: { payload, transactionID: undefined }, payload, transaction, order }
 }
 
 function providerResponse(data: unknown) {

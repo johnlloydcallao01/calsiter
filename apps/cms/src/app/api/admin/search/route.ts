@@ -3,7 +3,7 @@
  * @description Unified BFF for admin global search (typeahead + results page).
  * Replaces the 6-way direct-REST fan-out previously done in web-admin
  * (/api/search + /api/search/suggestions hit merchants/products/orders/
- * vendors/customers/drivers REST endpoints in parallel, each with its own
+ * vendors/customers REST endpoints in parallel, each with its own
  * auth + full-doc hydration incl. depth:2 merchant afterRead loops).
  *
  * GET /api/admin/search?q=<query>&limit=5&mode=results|suggestions
@@ -19,7 +19,7 @@ import { authenticateAdmin } from '@/utils/mediaLibrary'
 import { withAdminRequestSlot } from '@/utils/adminRequestGate'
 import { getOrBuildDashboard } from '@/utils/dashboardCache'
 
-type SearchCategory = 'merchants' | 'products' | 'orders' | 'customers' | 'drivers' | 'vendors'
+type SearchCategory = 'merchants' | 'products' | 'orders' | 'customers' | 'vendors'
 
 type PayloadDoc = {
   id: string | number
@@ -85,15 +85,6 @@ const COLLECTIONS: CollectionConfig[] = [
     subtitleFields: ['user'],
     hrefPrefix: '/customers',
     category: 'customers',
-    depth: 1,
-    select: { user: true },
-  },
-  {
-    slug: 'drivers',
-    titleField: 'id',
-    subtitleFields: ['user'],
-    hrefPrefix: '/drivers',
-    category: 'drivers',
     depth: 1,
     select: { user: true },
   },
@@ -183,7 +174,7 @@ function buildWhere(slug: string, titleField: string, query: string): Record<str
     if (/^\d+$/.test(query)) return { id: { equals: Number(query) } }
     return { status: { contains: query } }
   }
-  // customers/drivers search numeric id via contains (REST-parity semantics).
+  // Customer IDs follow the existing REST-parity search behavior.
   return { [titleField]: { contains: query } }
 }
 

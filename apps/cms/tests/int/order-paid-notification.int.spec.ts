@@ -37,7 +37,6 @@ describe('admin paid-order notifications', () => {
         metadata: {
           paymentStatus: 'paid',
           orderStatus: 'pending',
-          deliveryStatus: 'pending',
         },
       })
     })
@@ -75,7 +74,7 @@ function createPayload() {
       collection === 'users' ? { docs: [{ id: 1 }] } : { docs: [] }),
     findByID: vi.fn(async ({ collection }: { collection: string }) => {
       if (collection === 'orders') {
-        return { id: 17, merchant: 8, customer: 4, status: 'pending', delivery_status: 'pending' }
+        return { id: 17, merchant: 8, customer: 4, status: 'pending' }
       }
       if (collection === 'merchants') return { user: 2 }
       throw new Error(`Unexpected collection: ${collection}`)

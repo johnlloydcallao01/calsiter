@@ -101,7 +101,7 @@ function sanitizeOrderBrief(value: unknown): Record<string, any> | null {
   if (typeof value !== 'object') {
     const id = Number(value)
     if (Number.isNaN(id)) return null
-    return { id, status: '', total: 0, subtotal: 0, placed_at: null, fulfillment_type: '', merchant: null, customer: null }
+    return { id, status: '', total: 0, subtotal: 0, placed_at: null, fulfillment_type: 'pickup', merchant: null, customer: null }
   }
   const o = value as Record<string, any>
   const id = Number(o.id)
@@ -111,12 +111,9 @@ function sanitizeOrderBrief(value: unknown): Record<string, any> | null {
     status: str(o.status, 'pending'),
     total: num(o.total, 0),
     subtotal: num(o.subtotal, 0),
-    delivery_fee: num(o.delivery_fee, 0),
     platform_fee: num(o.platform_fee, 0),
-    fulfillment_type: str(o.fulfillment_type, ''),
+    fulfillment_type: str(o.fulfillment_type, 'pickup'),
     placed_at: o.placed_at ? String(o.placed_at) : null,
-    lalamove_order_id: optionalString(o.lalamove_order_id),
-    delivery_status: str(o.delivery_status, 'none'),
     merchant: sanitizeMerchantBrief(o.merchant),
     customer: sanitizeCustomerBrief(o.customer),
     createdAt: String(o.createdAt ?? ''),

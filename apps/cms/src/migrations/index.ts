@@ -1,3 +1,5 @@
+import * as migration_00000000_calsiter_empty_database_baseline from './00000000_calsiter_empty_database_baseline';
+import * as migration_00000001_calsiter_record_legacy_migration_history from './00000001_calsiter_record_legacy_migration_history';
 import * as migration_20250103_category_filtering_indexes from './20250103_category_filtering_indexes';
 import * as migration_20251017_040757 from './20251017_040757';
 import * as migration_20251017_042000 from './20251017_042000';
@@ -104,6 +106,16 @@ import * as migration_20261208_143520_reconcile_jobs_log_and_prod_tags from './2
 import * as migration_20261211_120000_resync_jobs_log_and_retire_prod_tags_junction from './20261211_120000_resync_jobs_log_and_retire_prod_tags_junction';
 
 export const migrations = [
+  {
+    up: migration_00000000_calsiter_empty_database_baseline.up,
+    down: migration_00000000_calsiter_empty_database_baseline.down,
+    name: '00000000_calsiter_empty_database_baseline',
+  },
+  {
+    up: migration_00000001_calsiter_record_legacy_migration_history.up,
+    down: migration_00000001_calsiter_record_legacy_migration_history.down,
+    name: '00000001_calsiter_record_legacy_migration_history',
+  },
   {
     up: migration_20250103_category_filtering_indexes.up,
     down: migration_20250103_category_filtering_indexes.down,

@@ -43,7 +43,7 @@ To restore a backup to your Supabase database:
 
    Or using environment variables:
    ```bash
-   psql $CALSITER_DATABASE_URI < supabase_backup_2025-01-17_14-30-00.sql
+   psql $DATABASE_URI < supabase_backup_2025-01-17_14-30-00.sql
    ```
 
 ## ⚠️ Important Notes

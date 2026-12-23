@@ -10,7 +10,6 @@ export const PAYMENT_METHOD_OPTIONS = [
   { label: 'GrabPay', value: 'grab_pay' },
   { label: 'PayMaya', value: 'paymaya' },
   { label: 'BillEase', value: 'billease' },
-  { label: 'Cash on Delivery', value: 'dob' },
   { label: 'Brankas', value: 'brankas' },
   { label: 'QR Ph', value: 'qrph' },
 ]
@@ -49,11 +48,6 @@ export function validateCouponFields(doc: Record<string, any>): string | null {
     const cap = Number(doc.max_discount_amount)
     if (!Number.isFinite(cap) || cap <= 0) return 'max_discount_amount must be greater than 0'
   }
-  if (doc.delivery_discount_cap !== undefined && doc.delivery_discount_cap !== null) {
-    const cap = Number(doc.delivery_discount_cap)
-    if (!Number.isFinite(cap) || cap <= 0) return 'delivery_discount_cap must be greater than 0'
-  }
-
   const min = doc.minimum_basket
   const max = doc.maximum_basket
   if (min !== undefined && min !== null && max !== undefined && max !== null) {
@@ -220,33 +214,6 @@ export const Coupons: CollectionConfig = {
       },
     },
     {
-      name: 'applies_to',
-      type: 'select',
-      required: true,
-      defaultValue: 'food_subtotal',
-      options: [
-        { label: 'Food subtotal', value: 'food_subtotal' },
-        { label: 'Delivery fee', value: 'delivery_fee' },
-        { label: 'Both', value: 'both' },
-      ],
-    },
-    {
-      name: 'free_delivery',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        description: 'Zero out the delivery fee leg (capped below when set).',
-      },
-    },
-    {
-      name: 'delivery_discount_cap',
-      type: 'number',
-      min: 0,
-      admin: {
-        description: 'Max pesos discounted on delivery, e.g. free delivery up to ₱80.',
-      },
-    },
-    {
       name: 'vendor',
       type: 'relationship',
       relationTo: 'vendors',
@@ -341,7 +308,7 @@ export const Coupons: CollectionConfig = {
       type: 'checkbox',
       defaultValue: true,
       admin: {
-        description: 'One coupon per order (recommended for food delivery).',
+        description: 'One coupon per order.',
       },
     },
     {

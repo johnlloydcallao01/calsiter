@@ -16,28 +16,14 @@ export const ORDER_STATUS_SET = new Set([
   'accepted',
   'preparing',
   'ready_for_pickup',
-  'on_delivery',
   'delivered',
   'cancelled',
 ])
-export const FULFILLMENT_SET = new Set(['delivery', 'pickup'])
-export const DELIVERY_STATUS_SET = new Set([
-  'none',
-  'pending',
-  'assigning_driver',
-  'driver_assigned',
-  'picked_up',
-  'completed',
-  'canceled',
-  'rejected',
-  'expired',
-])
+export const FULFILLMENT_SET = new Set(['pickup'])
 
 const MONEY_KEYS = [
   'subtotal',
-  'delivery_fee',
   'platform_fee',
-  'priority_fee',
   'discount_total',
 ] as const
 
@@ -49,13 +35,10 @@ const ALLOWED_INPUT_KEYS = new Set([
   'status',
   'fulfillment_type',
   'subtotal',
-  'delivery_fee',
   'platform_fee',
-  'priority_fee',
   'discount_total',
   'total',
   'coupon_code',
-  'free_delivery_applied',
   'notes',
   'placed_at',
   'description',
@@ -218,9 +201,7 @@ export function buildVendorOrderData(
   if (touchesMoney || suppliesTotal) {
     const legs: Record<(typeof MONEY_KEYS)[number], number> = {
       subtotal: 0,
-      delivery_fee: 0,
       platform_fee: 0,
-      priority_fee: 0,
       discount_total: 0,
     }
     for (const key of MONEY_KEYS) {
@@ -229,7 +210,7 @@ export function buildVendorOrderData(
       if (creating || has(input, key)) data[key] = legs[key]
     }
     const expectedTotal = Math.round(
-      (legs.subtotal + legs.delivery_fee + legs.platform_fee + legs.priority_fee - legs.discount_total) * 100,
+      (legs.subtotal + legs.platform_fee - legs.discount_total) * 100,
     ) / 100
     if (expectedTotal < 0) throw new VendorOrderError('discount_total cannot exceed the order charges')
     if (suppliesTotal && Math.abs(amount(input.total, 'total') - expectedTotal) > 0.01) {
@@ -240,12 +221,6 @@ export function buildVendorOrderData(
 
   if (creating || has(input, 'coupon_code')) {
     data.coupon_code = optionalText(input.coupon_code, 'coupon_code', 100)
-  }
-  if (creating || has(input, 'free_delivery_applied')) {
-    if (input.free_delivery_applied != null && typeof input.free_delivery_applied !== 'boolean') {
-      throw new VendorOrderError('free_delivery_applied must be a boolean')
-    }
-    data.free_delivery_applied = input.free_delivery_applied === true
   }
   if (creating || has(input, 'notes')) data.notes = optionalText(input.notes, 'notes')
   if (creating || has(input, 'placed_at')) {
@@ -327,49 +302,25 @@ function sanitizeCustomer(value: unknown): Record<string, unknown> | null {
 export function sanitizeVendorOrderDoc(
   raw: Record<string, any>,
   options: {
-    deliveryStatus?: string
-    lalamoveOrderId?: string | null
-    serviceType?: string
-    trackingLink?: string | null
     isPaid?: boolean
     paymentStatus?: string
   } = {},
 ): Record<string, unknown> {
   const id = raw.id
-  const deliveryStatus = options.deliveryStatus ?? str(raw.delivery_status, 'none')
-  const lalamoveOrderId = options.lalamoveOrderId !== undefined
-    ? options.lalamoveOrderId
-    : optionalString(raw.lalamove_order_id)
-  const serviceType = options.serviceType ?? str(raw.delivery_service_type, 'MOTORCYCLE')
-  const trackingLink = options.trackingLink !== undefined
-    ? options.trackingLink
-    : optionalString(raw.delivery_tracking_link)
   return {
     id,
     orderNumber: `#${String(id).padStart(5, '0')}`,
     status: str(raw.status, 'pending'),
-    fulfillment_type: str(raw.fulfillment_type, 'delivery'),
+    fulfillment_type: str(raw.fulfillment_type, 'pickup'),
     total: num(raw.total),
     subtotal: num(raw.subtotal),
-    delivery_fee: num(raw.delivery_fee),
     platform_fee: num(raw.platform_fee),
-    priority_fee: num(raw.priority_fee),
     discount_total: num(raw.discount_total),
     coupon_code: optionalString(raw.coupon_code),
-    free_delivery_applied: !!raw.free_delivery_applied,
     placed_at: raw.placed_at ? String(raw.placed_at) : null,
     notes: optionalString(raw.notes),
-    delivery_status: deliveryStatus,
-    delivery_service_type: serviceType,
-    delivery_tracking_link: trackingLink,
     isPaid: options.isPaid ?? false,
     payment_status: options.paymentStatus ?? 'unpaid',
-    lalamove: {
-      orderId: lalamoveOrderId,
-      serviceType,
-      status: deliveryStatus,
-      trackingLink,
-    },
     merchant: sanitizeMerchant(raw.merchant),
     customer: sanitizeCustomer(raw.customer),
     createdAt: String(raw.createdAt ?? ''),

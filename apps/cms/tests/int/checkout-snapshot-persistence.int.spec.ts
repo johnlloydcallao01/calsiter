@@ -17,7 +17,26 @@ afterEach(() => {
 function createPayload(rows: Array<Record<string, unknown>>) {
   const execute = vi.fn().mockResolvedValue({ rows })
   return {
-    payload: { db: { drizzle: { execute } } } as any,
+    payload: {
+      db: { drizzle: { execute } },
+      find: vi.fn(async ({ collection }: { collection: string }) => ({
+        docs: collection === 'cart-items'
+          ? [{
+              id: 21,
+              product: 31,
+              merchantProduct: 41,
+              quantity: 2,
+              priceAtAdd: 10,
+              subtotal: 20,
+              selectedVariation: null,
+              selectedModifiers: [],
+            }]
+          : [],
+      })),
+      findByID: vi.fn(async ({ collection, id }: { collection: string; id: number }) =>
+        collection === 'products' ? { id, name: 'Test product' } : null,
+      ),
+    } as any,
     execute,
   }
 }
@@ -37,18 +56,6 @@ const checkoutArgs = {
     selectedVariation: null,
     selectedModifiers: [],
   }],
-  delivery: {
-    formattedAddress: 'Test address',
-    latitude: 14.5,
-    longitude: 121,
-    street: null,
-    floorUnitRoom: null,
-    deliveryInstructions: null,
-    notes: null,
-    contactName: 'Test customer',
-    contactPhone: null,
-    label: 'home' as const,
-  },
 }
 
 describe('checkout snapshot persistence', () => {
@@ -64,9 +71,8 @@ describe('checkout snapshot persistence', () => {
     expect(execute).toHaveBeenCalledOnce()
   })
 
-  it('writes the delivery snapshot, order items, and cart links as one validated operation', async () => {
+  it('writes order items and cart links as one validated operation', async () => {
     const { payload, execute } = createPayload([{
-      delivery_count: 1,
       order_item_count: 1,
       cart_link_count: 1,
     }])
@@ -83,7 +89,6 @@ describe('checkout snapshot persistence', () => {
 
   it('rejects a checkout if every active cart item was not linked', async () => {
     const { payload } = createPayload([{
-      delivery_count: 0,
       order_item_count: 0,
       cart_link_count: 0,
     }])

@@ -1,7 +1,7 @@
 const { Client } = require('pg');
 require('dotenv').config();
 (async () => {
-  const c = new Client({ connectionString: process.env.CALSITER_DATABASE_URI });
+  const c = new Client({ connectionString: process.env.DATABASE_URI });
   await c.connect();
   const r = await c.query(
     `SELECT m.id, m.outlet_name, mc.name AS cat

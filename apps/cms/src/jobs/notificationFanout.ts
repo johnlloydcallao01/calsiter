@@ -61,7 +61,7 @@ export async function notificationFanoutTask({
     depth: 0,
     overrideAccess: true,
   })
-  const statusLabel = getOrderStatusLabel(event.status, order.delivery_status)
+  const statusLabel = getOrderStatusLabel(event.status)
   const isPayment = event.kind === 'payment.status'
   const isCreated = event.kind === 'order.created'
   const title = isPayment ? `Payment ${event.status}` : isCreated ? 'New order received' : `Order ${statusLabel}`

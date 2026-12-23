@@ -29,7 +29,7 @@ describe('website contact endpoint', () => {
       name: '<Calsiter User>',
       email: 'customer@example.com',
       topic: 'order',
-      message: 'Please help with my delivery order.',
+      message: 'Please help with my order.',
       website: '',
     }, '198.51.100.11'))
 

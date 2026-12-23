@@ -66,7 +66,7 @@ describe('customer app rating', () => {
 
   it('rejects ratings for incomplete orders', async () => {
     const { req, payload } = createRequest({
-      order: { id: 23, status: 'on_delivery', fulfillment_type: 'delivery', delivery_status: 'picked_up' },
+      order: { id: 23, status: 'preparing', fulfillment_type: 'pickup' },
     })
 
     const response = await customerAppRatingHandler(req as never)

@@ -46,12 +46,11 @@ export async function countLinkedRecords(payload: Payload, docId: number | strin
       return res.totalDocs ?? 0
     })
 
-  const [vendors, addresses, customers, admins, drivers, wishlists, recentSearches, recentViews, userEvents, userNotifications, posts, emergencyContacts, notificationEventsTriggered, notificationTemplatesCreated, notificationTemplatesUpdated, orderTrackingActor, userEventsTriggered] = await Promise.all([
+  const [vendors, addresses, customers, admins, wishlists, recentSearches, recentViews, userEvents, userNotifications, posts, emergencyContacts, notificationEventsTriggered, notificationTemplatesCreated, notificationTemplatesUpdated, orderTrackingActor, userEventsTriggered] = await Promise.all([
     count('vendors', 'vendors', 'user'),
     count('addresses', 'addresses', 'user'),
     count('customers', 'customers', 'user'),
     count('admins', 'admins', 'user'),
-    count('drivers', 'drivers', 'user'),
     count('wishlists', 'wishlists', 'user'),
     count('recent-searches', 'recent-searches', 'user'),
     count('recent-views', 'recent-views', 'user'),
@@ -71,7 +70,6 @@ export async function countLinkedRecords(payload: Payload, docId: number | strin
     addresses,
     customers,
     admins,
-    drivers,
     wishlists,
     recentSearches,
     recentViews,

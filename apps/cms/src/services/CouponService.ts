@@ -19,7 +19,6 @@ export type CouponValidateInput = {
   code: string
   customerId: number | string
   merchantId: number | string
-  deliveryFee?: number
   paymentMethod?: string
   foodSubtotal?: number
   lineItems?: CouponLineItem[]
@@ -35,13 +34,11 @@ export type CouponSuccess = {
   code: string
   discountType: DiscountType
   foodDiscount: number
-  deliveryDiscount: number
   totalDiscount: number
   platformShare: number
   vendorShare: number
   fundedBy: FundedBy
   vendorSharePct: number
-  freeDeliveryApplied: boolean
   foodSubtotal: number
   maxCouponsPerOrder: number
   couponSnapshot: Record<string, unknown>
@@ -452,7 +449,6 @@ export class CouponService {
       if (foodSubtotal === undefined) foodSubtotal = cart.subtotal
     }
     foodSubtotal = roundMoney(Number(foodSubtotal) || 0)
-    const deliveryFee = roundMoney(Number(input.deliveryFee) || 0)
 
     const contact = await this.customerContact(input.customerId)
     const email = contact.email
@@ -475,7 +471,6 @@ export class CouponService {
         merchantTimeZone,
         lines: lines ?? [],
         foodSubtotal,
-        deliveryFee,
         paymentMethod: input.paymentMethod,
         email,
         phone,
@@ -498,7 +493,6 @@ export class CouponService {
       merchantTimeZone: string
       lines: CouponLineItem[]
       foodSubtotal: number
-      deliveryFee: number
       paymentMethod?: string
       email?: string
       phone?: string
@@ -582,25 +576,19 @@ export class CouponService {
     }
 
     // 7-8. Menu scoping + excludes (Woo 109/113/114)
-    const appliesToFood = coupon.applies_to === 'food_subtotal' || coupon.applies_to === 'both' || !coupon.applies_to
-    let foodDiscount = 0
-    if (appliesToFood) {
-      const math = computeFoodDiscount(coupon, ctx.lines, ctx.foodSubtotal)
-      if (math.invalid) {
-        return { valid: false, reason: 'EXCLUDED_ITEMS', wooCode: 113, message: `Coupon "${code}" cannot be used with items in your basket.` }
-      }
-      if (!math.matched) {
-        return { valid: false, reason: 'NO_MATCHING_ITEMS', wooCode: 109, message: `Coupon "${code}" does not apply to items in your basket.` }
-      }
-      foodDiscount = math.discount
-    } else if (ctx.lines.length === 0 && ctx.foodSubtotal <= 0) {
-      return { valid: false, reason: 'NO_MATCHING_ITEMS', wooCode: 109, message: `Coupon "${code}" does not apply to your basket.` }
+    const math = computeFoodDiscount(coupon, ctx.lines, ctx.foodSubtotal)
+    if (math.invalid) {
+      return { valid: false, reason: 'EXCLUDED_ITEMS', wooCode: 113, message: `Coupon "${code}" cannot be used with items in your basket.` }
     }
+    if (!math.matched) {
+      return { valid: false, reason: 'NO_MATCHING_ITEMS', wooCode: 109, message: `Coupon "${code}" does not apply to items in your basket.` }
+    }
+    let foodDiscount = math.discount
 
     // 9. Sale guard is inside computeFoodDiscount for fixed_cart (invalid) — surface promo-only failure
     if (coupon.exclude_promo_items === true && (coupon.discount_type === 'percent' || coupon.discount_type === 'fixed_product')) {
       const promoOnly = ctx.lines.length > 0 && ctx.lines.every((l) => l.isPromo || l.lineTotal <= 0)
-      if (promoOnly && foodDiscount <= 0 && appliesToFood) {
+      if (promoOnly && foodDiscount <= 0) {
         return { valid: false, reason: 'PROMO_ITEMS_EXCLUDED', wooCode: 110, message: `Coupon "${code}" cannot be used with items already on promo.` }
       }
     }
@@ -637,40 +625,8 @@ export class CouponService {
       return { valid: false, reason: 'ALREADY_APPLIED', wooCode: 104, message: 'A coupon has already been applied to this order.' }
     }
 
-    // Delivery leg
-    let deliveryDiscount = 0
-    let freeDeliveryApplied = false
-    const appliesTo = (coupon.applies_to as string) || 'food_subtotal'
-    if (ctx.deliveryFee > 0 && (appliesTo === 'delivery_fee' || appliesTo === 'both' || coupon.free_delivery === true)) {
-      if (coupon.free_delivery === true) {
-        const cap = coupon.delivery_discount_cap !== undefined && coupon.delivery_discount_cap !== null
-          ? Number(coupon.delivery_discount_cap)
-          : NaN
-        deliveryDiscount = Number.isFinite(cap) && cap > 0 ? Math.min(ctx.deliveryFee, cap) : ctx.deliveryFee
-        freeDeliveryApplied = deliveryDiscount >= ctx.deliveryFee
-      } else if (appliesTo === 'delivery_fee' || appliesTo === 'both') {
-        const type = coupon.discount_type as DiscountType
-        const amount = Number(coupon.amount) || 0
-        if (type === 'percent') {
-          deliveryDiscount = roundMoney((toCents(ctx.deliveryFee) * Math.min(100, Math.max(0, amount))) / 10000)
-          const cap = coupon.delivery_discount_cap !== undefined && coupon.delivery_discount_cap !== null
-            ? Number(coupon.delivery_discount_cap)
-            : NaN
-          if (Number.isFinite(cap) && cap > 0) deliveryDiscount = Math.min(deliveryDiscount, cap)
-        } else if (type === 'fixed_cart') {
-          if (appliesTo === 'delivery_fee') {
-            deliveryDiscount = Math.min(amount, ctx.deliveryFee)
-          } else {
-            const remainder = roundMoney(amount - foodDiscount)
-            deliveryDiscount = remainder > 0 ? Math.min(remainder, ctx.deliveryFee) : 0
-          }
-        }
-      }
-      deliveryDiscount = roundMoney(Math.min(deliveryDiscount, ctx.deliveryFee))
-    }
-
     foodDiscount = roundMoney(foodDiscount)
-    const totalDiscount = roundMoney(Math.min(foodDiscount + deliveryDiscount, ctx.foodSubtotal + ctx.deliveryFee))
+    const totalDiscount = roundMoney(Math.min(foodDiscount, ctx.foodSubtotal))
     if (totalDiscount <= 0) {
       return { valid: false, reason: 'NO_MATCHING_ITEMS', wooCode: 109, message: `Coupon "${code}" does not change your total.` }
     }
@@ -685,13 +641,11 @@ export class CouponService {
       code,
       discountType: coupon.discount_type as DiscountType,
       foodDiscount,
-      deliveryDiscount,
       totalDiscount,
       platformShare,
       vendorShare,
       fundedBy,
       vendorSharePct,
-      freeDeliveryApplied,
       foodSubtotal: ctx.foodSubtotal,
       maxCouponsPerOrder: maxPerOrder,
       couponSnapshot: {
@@ -699,8 +653,6 @@ export class CouponService {
         code,
         type: coupon.discount_type,
         amount: Number(coupon.amount) || 0,
-        applies_to: appliesTo,
-        free_delivery: coupon.free_delivery === true,
       },
     }
   }
@@ -737,10 +689,12 @@ export class CouponService {
       existing = []
     }
 
+    if (String(order.fulfillment_type || '') !== 'pickup') {
+      return { valid: false, reason: 'ORDER_NOT_EDITABLE', wooCode: 104, message: 'Only pickup orders can be updated.' }
+    }
+
     const subtotal = Number(order.subtotal) || 0
-    const deliveryFee = Number(order.delivery_fee) || 0
     const platformFee = Number(order.platform_fee) || 0
-    const priorityFee = Number((order as any).priority_fee) || 0
     const currentDiscount = Number((order as any).discount_total) || 0
 
     const cart = await this.getActiveCart(args.customerId, merchantId)
@@ -748,7 +702,6 @@ export class CouponService {
       code: args.code,
       customerId: args.customerId,
       merchantId,
-      deliveryFee,
       foodSubtotal: subtotal,
       lineItems: cart.lines.length > 0 ? cart.lines : undefined,
       excludeOrderId: args.orderId,
@@ -758,7 +711,7 @@ export class CouponService {
 
     const v = validation as CouponSuccess
     const newDiscountTotal = roundMoney(currentDiscount + v.totalDiscount)
-    const newTotal = roundMoney(Math.max(0, subtotal + deliveryFee + platformFee + priorityFee - newDiscountTotal))
+    const newTotal = roundMoney(Math.max(0, subtotal + platformFee - newDiscountTotal))
 
     const discountDoc = await (this.payload as any).create({
       collection: 'order-discounts',
@@ -770,7 +723,6 @@ export class CouponService {
         coupon: v.couponId,
         coupon_snapshot: v.couponSnapshot,
         food_discount: v.foodDiscount,
-        delivery_discount: v.deliveryDiscount,
         funded_by: v.fundedBy,
         vendor_share_pct: v.vendorSharePct,
         platform_share: v.platformShare,
@@ -789,7 +741,6 @@ export class CouponService {
         code_snapshot: v.code,
         coupon_snapshot: v.couponSnapshot,
         food_discount: v.foodDiscount,
-        delivery_discount: v.deliveryDiscount,
         total_discount: v.totalDiscount,
         funded_by: v.fundedBy,
         vendor_share_pct: v.vendorSharePct,
@@ -807,7 +758,6 @@ export class CouponService {
       data: {
         discount_total: newDiscountTotal,
         coupon_code: v.code,
-        free_delivery_applied: v.freeDeliveryApplied || (order as any).free_delivery_applied === true,
         total: newTotal,
       },
     })

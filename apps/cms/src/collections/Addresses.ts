@@ -1,5 +1,4 @@
 import type { CollectionConfig } from 'payload'
-import { googleMapsService } from '../services/GoogleMapsService'
 import { bustCustomerHomeCache, bustCustomersCache } from '../utils/dashboardCache'
 
 export const Addresses: CollectionConfig = {
@@ -8,7 +7,7 @@ export const Addresses: CollectionConfig = {
     useAsTitle: 'formatted_address',
     defaultColumns: ['formatted_address', 'user', 'address_type', 'locality', 'is_default', 'is_verified'],
     group: 'User Management',
-    description: 'Manage user addresses with Google Maps integration',
+    description: 'Manage user addresses',
   },
   access: {
     // PayloadCMS automatically authenticates API keys and populates req.user
@@ -85,13 +84,13 @@ export const Addresses: CollectionConfig = {
       },
     },
 
-    // === GOOGLE MAPS RAW DATA (STORE COMPLETE UNEDITED ADDRESS) ===
+    // === ADDRESS TEXT ===
     {
       name: 'formatted_address',
       type: 'textarea',
       required: true,
       admin: {
-        description: 'Complete Google-formatted address (unedited from Google Maps)',
+        description: 'Complete address as entered by the user',
         rows: 3,
       },
     },
@@ -103,7 +102,7 @@ export const Addresses: CollectionConfig = {
       },
     },
 
-    // === PARSED ADDRESS COMPONENTS (FROM GOOGLE PLACES API) ===
+    // === ADDRESS COMPONENTS ===
     {
       name: 'street_number',
       type: 'text',
@@ -137,14 +136,6 @@ export const Addresses: CollectionConfig = {
       type: 'text',
       admin: {
         description: 'Floor, unit, or room number (e.g. Unit 3A, 2nd Floor)',
-      },
-    },
-    {
-      name: 'delivery_instructions',
-      type: 'textarea',
-      admin: {
-        description: 'Special delivery instructions (e.g. Ring doorbell twice, leave at front desk)',
-        rows: 3,
       },
     },
     {
@@ -254,7 +245,7 @@ export const Addresses: CollectionConfig = {
         { label: 'Approximate', value: 'APPROXIMATE' },
       ],
       admin: {
-        description: 'Google Maps geocoding accuracy level',
+        description: 'Geocoding accuracy, if known',
       },
     },
     {
@@ -262,11 +253,11 @@ export const Addresses: CollectionConfig = {
       type: 'select',
       options: [
         { label: 'GPS', value: 'GPS' },
-        { label: 'Google Geocoding', value: 'GOOGLE_GEOCODING' },
+        { label: 'Imported geocoding data', value: 'GOOGLE_GEOCODING' },
         { label: 'Manual Entry', value: 'MANUAL' },
         { label: 'Estimated', value: 'ESTIMATED' },
       ],
-      defaultValue: 'GOOGLE_GEOCODING',
+      defaultValue: 'MANUAL',
       admin: {
         description: 'Source of coordinate data',
       },
@@ -302,14 +293,6 @@ export const Addresses: CollectionConfig = {
       type: 'json',
       admin: {
         description: 'PostGIS POLYGON for property boundaries - stored as GeoJSON',
-      },
-    },
-    {
-      name: 'service_radius_meters',
-      type: 'number',
-      min: 0,
-      admin: {
-        description: 'Default delivery radius in meters',
       },
     },
     {
@@ -358,10 +341,6 @@ export const Addresses: CollectionConfig = {
           label: 'Pickup',
           value: 'pickup',
         },
-        {
-          label: 'Delivery',
-          value: 'delivery',
-        },
       ],
       defaultValue: 'home',
       required: true,
@@ -382,7 +361,7 @@ export const Addresses: CollectionConfig = {
       type: 'checkbox',
       defaultValue: false,
       admin: {
-        description: 'Address has been verified through Google Maps',
+        description: 'Address details have been verified',
       },
     },
 
@@ -440,56 +419,13 @@ export const Addresses: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
-      async ({ data, operation: _operation }) => {
-        // Auto-geocode address if formatted_address is provided but coordinates are missing
-        if (data.formatted_address && (data.latitude == null || data.longitude == null)) {
-          try {
-            console.log('Auto-geocoding address:', data.formatted_address)
-            const geocodingResult = await googleMapsService.geocodeAddress(data.formatted_address)
-            
-            if (geocodingResult) {
-              // Update all geocoding fields
-              data.google_place_id = geocodingResult.google_place_id
-              data.latitude = geocodingResult.latitude
-              data.longitude = geocodingResult.longitude
-              data.geocoding_accuracy = geocodingResult.geocoding_accuracy
-              data.address_quality_score = geocodingResult.address_quality_score
-              data.coordinate_source = 'GOOGLE_GEOCODING'
-              data.last_geocoded_at = new Date().toISOString()
-              data.is_verified = true
-              
-              // Update address components
-              const components = geocodingResult.address_components
-              if (components.street_number) data.street_number = components.street_number
-              if (components.route) data.route = components.route
-              if (components.subpremise) data.subpremise = components.subpremise
-              if (components.barangay) data.barangay = components.barangay
-              if (components.locality) data.locality = components.locality
-              if (components.administrative_area_level_2) data.administrative_area_level_2 = components.administrative_area_level_2
-              if (components.administrative_area_level_1) data.administrative_area_level_1 = components.administrative_area_level_1
-              if (components.country) data.country = components.country
-              if (components.postal_code) data.postal_code = components.postal_code
-              
-              console.log('Successfully geocoded address with coordinates:', data.latitude, data.longitude)
-            } else {
-              console.warn('Failed to geocode address:', data.formatted_address)
-            }
-          } catch (error) {
-            console.error('Error during address geocoding:', error)
-          }
-        }
-
-        // Auto-generate PostGIS coordinates from latitude/longitude
-        if (data.latitude && data.longitude) {
+      ({ data }) => {
+        if (data.latitude != null && data.longitude != null) {
           data.coordinates = {
             type: 'Point',
             coordinates: [data.longitude, data.latitude],
           }
-          if (!data.last_geocoded_at) {
-            data.last_geocoded_at = new Date().toISOString()
-          }
         }
-        
         return data
       },
     ],

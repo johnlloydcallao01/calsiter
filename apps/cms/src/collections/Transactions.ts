@@ -79,24 +79,7 @@ export const Transactions: CollectionConfig = {
       type: 'text',
       defaultValue: 'order',
       admin: {
-        description: 'Payment purpose: original order or a post-checkout priority fee',
-      },
-    },
-    {
-      name: 'priority_fee_total',
-      type: 'number',
-      admin: {
-        description: 'Final Lalamove priority fee after this payment is applied',
-        condition: (data) => data?.transaction_type === 'priority_fee',
-      },
-    },
-    {
-      name: 'priority_fee_fulfillment_status',
-      type: 'text',
-      defaultValue: 'not_applicable',
-      admin: {
-        description: 'Lalamove application state for a priority-fee payment',
-        condition: (data) => data?.transaction_type === 'priority_fee',
+        description: 'Payment purpose',
       },
     },
     {
@@ -286,7 +269,6 @@ export const Transactions: CollectionConfig = {
                   transactionId: doc.id,
                   transactionType: doc.transaction_type,
                   orderStatus: order.status,
-                  deliveryStatus: order.delivery_status,
                   merchantId,
                   customerId: relationKey(order.customer),
                 },

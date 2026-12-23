@@ -11,7 +11,7 @@ console.log('🔍 Verifying CMS Setup...\n')
 // 1. Check Environment Variables
 console.log('📋 Environment Variables Check:')
 const requiredEnvVars = [
-  'CALSITER_DATABASE_URI',
+  'DATABASE_URI',
   'CALSITER_PAYLOAD_SECRET',
   'CALSITER_SUPABASE_URL',
   'CALSITER_SUPABASE_ANON_KEY',
@@ -46,7 +46,7 @@ if (!envVarsOk) {
 console.log('\n🗄️  Database Connection Test:')
 async function testDatabase() {
   const client = new Client({
-    connectionString: process.env.CALSITER_DATABASE_URI,
+    connectionString: process.env.DATABASE_URI,
   })
 
   try {

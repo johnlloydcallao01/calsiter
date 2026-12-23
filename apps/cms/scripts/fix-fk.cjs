@@ -7,7 +7,7 @@ async function exec(db, sql) {
 }
 
 async function run() {
-  const pool = new Pool({ connectionString: process.env.CALSITER_DATABASE_URI })
+  const pool = new Pool({ connectionString: process.env.DATABASE_URI })
   const client = await pool.connect()
   try {
     await client.query('BEGIN')

@@ -9,7 +9,6 @@ import { fileURLToPath } from 'url'
 import crypto from 'crypto'
 import { cloudinaryAdapter } from './storage/cloudinary-adapter'
 import { authLogger, createAuthLogContext } from './utils/auth-logger'
-import { GeospatialService } from './services/GeospatialService'
 import { merchantLocationBasedDisplayHandler } from './endpoints/merchantLocationBasedDisplay'
 import { merchantLocationBasedProductCategoriesHandler } from './endpoints/merchantLocationBasedProductCategories'
 import { customerHomeOverviewHandler } from './endpoints/customerHomeOverview'
@@ -30,16 +29,6 @@ import { PAYMONGO_STATEMENT_DESCRIPTOR } from './services/paymongo'
 import { sendOrderHelp } from './endpoints/sendOrderHelp'
 import { websiteContactHandler } from './endpoints/websiteContact'
 import { paymongoWebhook } from './endpoints/paymongoWebhook'
-import { deliveryQuoteHandler } from './endpoints/deliveryQuote'
-import { deliveryBookHandler } from './endpoints/deliveryBook'
-import {
-  deliveryPriorityFeePrepareHandler,
-  deliveryPriorityFeeStatusHandler,
-} from './endpoints/deliveryPriorityFee'
-import { deliveryCancelHandler } from './endpoints/deliveryCancel'
-import { deliveryTrackHandler } from './endpoints/deliveryTrack'
-import { deliveryRouteHandler } from './endpoints/deliveryRoute'
-import { lalamoveWebhookHandler } from './endpoints/lalamoveWebhook'
 import { couponsValidateHandler } from './endpoints/couponsValidate'
 import { couponsAttachHandler } from './endpoints/couponsAttach'
 import { checkoutPaymentResumeHandler } from './endpoints/checkoutPaymentResume'
@@ -48,12 +37,6 @@ import { customerOrderRealtimeChannelHandler } from './endpoints/customerOrderRe
 import { payloadJobsTickHandler } from './endpoints/payloadJobsTick'
 import { CouponService, roundMoney } from './services/CouponService'
 import { getMerchantOrderUnavailableMessage } from './utils/vacationMode'
-import {
-  assertCheckoutCartAvailable,
-  CheckoutCartUnavailableError,
-  findLinkedPendingOrder,
-  persistCheckoutSnapshots,
-} from './services/checkoutSnapshotPersistence'
 import type { PayloadRequest } from 'payload'
 import type { User as PayloadUser } from './payload-types'
 // import sharp from 'sharp'
@@ -78,22 +61,15 @@ import { Merchants } from './collections/Merchants'
 import { MerchantCategories } from './collections/MerchantCategories'
 import { ProductCategories } from './collections/ProductCategories'
 import { Products } from './collections/Products'
-import { Drivers } from './collections/Drivers'
 import { CartItems } from './collections/CartItems'
 import { Orders } from './collections/Orders'
 import { OrderItems } from './collections/OrderItems'
-import { DeliveryLocations } from './collections/DeliveryLocations'
 import { Transactions } from './collections/Transactions'
 import { Refunds } from './collections/Refunds'
 import { CustomerWallets } from './collections/CustomerWallets'
 import { WalletTopups } from './collections/WalletTopups'
 import { WalletLedgerEntries } from './collections/WalletLedgerEntries'
 import { OrderTracking } from './collections/OrderTracking'
-import { DriverAssignments } from './collections/DriverAssignments'
-import { DeliveryBookings } from './collections/DeliveryBookings'
-import { DeliveryLocationHistory } from './collections/DeliveryLocationHistory'
-import { DeliveryFulfillmentOutbox } from './collections/DeliveryFulfillmentOutbox'
-import { DeliveryFulfillmentAttempts } from './collections/DeliveryFulfillmentAttempts'
 import { OrderDiscounts } from './collections/OrderDiscounts'
 import { Coupons } from './collections/Coupons'
 import { CouponRedemptions } from './collections/CouponRedemptions'
@@ -101,7 +77,7 @@ import { Reviews } from './collections/Reviews'
 import { AppRatings } from './collections/AppRatings'
 import { AppRatingHistory } from './collections/AppRatingHistory'
 import { customerAppRatingHandler } from './endpoints/customerAppRating'
-import { deliveryFulfillmentTaskConfig } from './jobs/deliveryFulfillment'
+import { paymentReconciliationTaskConfig } from './jobs/paymentReconciliation'
 import { payloadJobsRunAccess } from './jobs/runAccess'
 import { notificationFanoutTaskConfig } from './jobs/notificationFanout'
 
@@ -133,13 +109,13 @@ import { SystemSettings } from './globals/SystemSettings'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 const payloadSecret = process.env.CALSITER_PAYLOAD_SECRET
-const databaseUri = process.env.CALSITER_DATABASE_URI
+const databaseUri = process.env.DATABASE_URI
 
 if (!payloadSecret) {
   throw new Error('CALSITER_PAYLOAD_SECRET is required to start the CMS.')
 }
 if (!databaseUri) {
-  throw new Error('CALSITER_DATABASE_URI is required to start the CMS.')
+  throw new Error('DATABASE_URI is required to start the CMS.')
 }
 
 export default buildConfig({
@@ -172,7 +148,6 @@ export default buildConfig({
     BusinessZones,
     Vendors,
     Merchants,
-    Drivers,
     MerchantCategories,
     ProductCategories,
     Products,
@@ -181,18 +156,12 @@ export default buildConfig({
     // Ordering System
     Orders,
     OrderItems,
-    DeliveryLocations,
     Transactions,
     Refunds,
     CustomerWallets,
     WalletTopups,
     WalletLedgerEntries,
     OrderTracking,
-    DriverAssignments,
-    DeliveryBookings,
-    DeliveryLocationHistory,
-    DeliveryFulfillmentOutbox,
-    DeliveryFulfillmentAttempts,
     OrderDiscounts,
     Coupons,
     CouponRedemptions,
@@ -249,6 +218,9 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: postgresAdapter({
+    migrationDir: process.env.CALSITER_SCHEMA_BOOTSTRAP === 'true'
+      ? path.resolve(dirname, 'migrations/bootstrap')
+      : path.resolve(dirname, 'migrations'),
     // Schema changes must go through reviewed migrations (see
     // docs/database-modification-guide.md). Development auto-push has twice
     // reverted the jobs-log/prod-tag reconciliation and must stay disabled.
@@ -266,7 +238,7 @@ export default buildConfig({
   }),
   jobs: {
     access: { run: payloadJobsRunAccess },
-    tasks: [deliveryFulfillmentTaskConfig, notificationFanoutTaskConfig],
+    tasks: [paymentReconciliationTaskConfig, notificationFanoutTaskConfig],
     // Cloud Run uses external webhook/scheduler requests to /api/payload-jobs/run.
     // Set CALSITER_PAYLOAD_JOBS_AUTO_RUN=true only on a dedicated, always-on worker.
     autoRun: process.env.CALSITER_PAYLOAD_JOBS_AUTO_RUN === 'true'
@@ -774,136 +746,6 @@ export default buildConfig({
       }),
     },
 
-    // ========================================
-    // HIGH-PERFORMANCE GEOSPATIAL API ENDPOINTS
-    // ========================================
-    {
-      path: '/merchants-by-location',
-      method: 'get',
-      handler: (async (req: PayloadRequest) => {
-        const startTime = Date.now();
-        const requestId = crypto.randomUUID();
-
-        try {
-          console.log(`🗺️ [${requestId}] MERCHANTS BY LOCATION REQUEST:`, {
-            timestamp: new Date().toISOString(),
-            query: req.query,
-          });
-
-          // PayloadCMS built-in API key authentication
-          // PayloadCMS automatically authenticates API keys and populates req.user
-          if (!req.user) {
-            return Response.json({
-              success: false,
-              error: 'Authentication required. Please provide a valid API key.',
-              code: 'UNAUTHENTICATED',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 401 });
-          }
-
-          // Verify user has service or admin role
-          if (req.user.role !== 'service' && req.user.role !== 'admin') {
-            return Response.json({
-              success: false,
-              error: 'Access denied. Service or admin role required.',
-              code: 'INSUFFICIENT_PERMISSIONS',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 403 });
-          }
-
-          // Extract and validate query parameters
-          const { latitude, longitude, radius = '5000', limit = '20', offset = '0' } = req.query as {
-            latitude?: string;
-            longitude?: string;
-            radius?: string;
-            limit?: string;
-            offset?: string;
-          };
-
-          // Validation
-          if (!latitude || !longitude) {
-            return Response.json({
-              success: false,
-              error: 'Missing required parameters: latitude and longitude',
-              code: 'MISSING_PARAMETERS',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 400 });
-          }
-
-          const lat = parseFloat(latitude);
-          const lng = parseFloat(longitude);
-          const radiusMeters = parseInt(radius, 10);
-          const limitNum = Math.min(parseInt(limit, 10), 100); // Cap at 100
-          const offsetNum = parseInt(offset, 10);
-
-          if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-            return Response.json({
-              success: false,
-              error: 'Invalid coordinates',
-              code: 'INVALID_COORDINATES',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 400 });
-          }
-
-          // Use GeospatialService to find merchants
-          const geospatialService = new GeospatialService(req.payload);
-          const result = await geospatialService.findMerchantsWithinRadius({
-            latitude: lat,
-            longitude: lng,
-            radiusMeters,
-            limit: limitNum,
-            offset: offsetNum
-          });
-
-          const responseTime = Date.now() - startTime;
-
-          console.log(`✅ [${requestId}] MERCHANTS BY LOCATION SUCCESS:`, {
-            merchantsFound: result.merchants.length,
-            totalCount: result.totalCount,
-            responseTime: `${responseTime}ms`,
-          });
-
-          return Response.json({
-            success: true,
-            data: result,
-            metadata: {
-              query: { latitude: lat, longitude: lng, radius: radiusMeters },
-              pagination: { limit: limitNum, offset: offsetNum },
-              performance: { responseTime, requestId },
-              timestamp: new Date().toISOString(),
-            },
-          }, { status: 200 });
-
-        } catch (error) {
-          const responseTime = Date.now() - startTime;
-          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-          const errorStack = error instanceof Error ? error.stack : undefined;
-
-          console.error(`🚨 [${requestId}] MERCHANTS BY LOCATION ERROR:`, {
-            error: errorMessage,
-            stack: errorStack,
-            query: req.query,
-            responseTime: `${responseTime}ms`,
-            timestamp: new Date().toISOString(),
-          });
-
-          return Response.json({
-            success: false,
-            error: 'Internal server error',
-            code: 'INTERNAL_SERVER_ERROR',
-            message: process.env.NODE_ENV === 'development' ? errorMessage : 'An unexpected error occurred',
-            timestamp: new Date().toISOString(),
-            requestId,
-            responseTime,
-          }, { status: 500 });
-        }
-      }),
-    },
-
     {
       path: '/merchant/location-based-display',
       method: 'get',
@@ -974,254 +816,6 @@ export default buildConfig({
     },
 
     {
-      path: '/merchants-in-delivery-radius',
-      method: 'get',
-      handler: (async (req: PayloadRequest) => {
-        const startTime = Date.now();
-        const requestId = crypto.randomUUID();
-
-        try {
-          console.log(`🚚 [${requestId}] MERCHANTS IN DELIVERY RADIUS REQUEST:`, {
-            timestamp: new Date().toISOString(),
-            query: req.query,
-          });
-
-          // PayloadCMS built-in API key authentication
-          // PayloadCMS automatically authenticates API keys and populates req.user
-          if (!req.user) {
-            return Response.json({
-              success: false,
-              error: 'Authentication required. Please provide a valid API key.',
-              code: 'UNAUTHENTICATED',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 401 });
-          }
-
-          // Verify user has service or admin role
-          if (req.user.role !== 'service' && req.user.role !== 'admin') {
-            return Response.json({
-              success: false,
-              error: 'Access denied. Service or admin role required.',
-              code: 'INSUFFICIENT_PERMISSIONS',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 403 });
-          }
-
-          // Extract and validate query parameters
-          const { latitude, longitude, limit = '20', offset = '0' } = req.query as {
-            latitude?: string;
-            longitude?: string;
-            limit?: string;
-            offset?: string;
-          };
-
-          // Validation
-          if (!latitude || !longitude) {
-            return Response.json({
-              success: false,
-              error: 'Missing required parameters: latitude and longitude',
-              code: 'MISSING_PARAMETERS',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 400 });
-          }
-
-          const lat = parseFloat(latitude);
-          const lng = parseFloat(longitude);
-          const limitNum = Math.min(parseInt(limit, 10), 100); // Cap at 100
-          const offsetNum = parseInt(offset, 10);
-
-          if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-            return Response.json({
-              success: false,
-              error: 'Invalid coordinates',
-              code: 'INVALID_COORDINATES',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 400 });
-          }
-
-          // Use GeospatialService to find merchants in delivery radius
-          const geospatialService = new GeospatialService(req.payload);
-          const result = await geospatialService.findMerchantsInDeliveryRadius({
-            latitude: lat,
-            longitude: lng,
-            limit: limitNum,
-            offset: offsetNum
-          });
-
-          const responseTime = Date.now() - startTime;
-
-          console.log(`✅ [${requestId}] MERCHANTS IN DELIVERY RADIUS SUCCESS:`, {
-            merchantsFound: result.merchants.length,
-            totalCount: result.totalCount,
-            responseTime: `${responseTime}ms`,
-          });
-
-          return Response.json({
-            success: true,
-            data: result,
-            metadata: {
-              query: { latitude: lat, longitude: lng },
-              pagination: { limit: limitNum, offset: offsetNum },
-              performance: { responseTime, requestId },
-              timestamp: new Date().toISOString(),
-            },
-          }, { status: 200 });
-
-        } catch (error) {
-          const responseTime = Date.now() - startTime;
-          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-          const errorStack = error instanceof Error ? error.stack : undefined;
-
-          console.error(`🚨 [${requestId}] MERCHANTS IN DELIVERY RADIUS ERROR:`, {
-            error: errorMessage,
-            stack: errorStack,
-            query: req.query,
-            responseTime: `${responseTime}ms`,
-            timestamp: new Date().toISOString(),
-          });
-
-          return Response.json({
-            success: false,
-            error: 'Internal server error',
-            code: 'INTERNAL_SERVER_ERROR',
-            message: process.env.NODE_ENV === 'development' ? errorMessage : 'An unexpected error occurred',
-            timestamp: new Date().toISOString(),
-            requestId,
-            responseTime,
-          }, { status: 500 });
-        }
-      }),
-    },
-
-    {
-      path: '/merchants-in-service-area',
-      method: 'get',
-      handler: (async (req: PayloadRequest) => {
-        const startTime = Date.now();
-        const requestId = crypto.randomUUID();
-
-        try {
-          console.log(`🏢 [${requestId}] MERCHANTS IN SERVICE AREA REQUEST:`, {
-            timestamp: new Date().toISOString(),
-            query: req.query,
-          });
-
-          // PayloadCMS built-in API key authentication
-          // PayloadCMS automatically authenticates API keys and populates req.user
-          if (!req.user) {
-            return Response.json({
-              success: false,
-              error: 'Authentication required. Please provide a valid API key.',
-              code: 'UNAUTHENTICATED',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 401 });
-          }
-
-          // Verify user has service or admin role
-          if (req.user.role !== 'service' && req.user.role !== 'admin') {
-            return Response.json({
-              success: false,
-              error: 'Access denied. Service or admin role required.',
-              code: 'INSUFFICIENT_PERMISSIONS',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 403 });
-          }
-
-          // Extract and validate query parameters
-          const { latitude, longitude, limit = '20', offset = '0' } = req.query as {
-            latitude?: string;
-            longitude?: string;
-            limit?: string;
-            offset?: string;
-          };
-
-          // Validation
-          if (!latitude || !longitude) {
-            return Response.json({
-              success: false,
-              error: 'Missing required parameters: latitude and longitude',
-              code: 'MISSING_PARAMETERS',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 400 });
-          }
-
-          const lat = parseFloat(latitude);
-          const lng = parseFloat(longitude);
-          const limitNum = Math.min(parseInt(limit, 10), 100); // Cap at 100
-          const offsetNum = parseInt(offset, 10);
-
-          if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-            return Response.json({
-              success: false,
-              error: 'Invalid coordinates',
-              code: 'INVALID_COORDINATES',
-              timestamp: new Date().toISOString(),
-              requestId,
-            }, { status: 400 });
-          }
-
-          // Use GeospatialService to find merchants in service area
-          const geospatialService = new GeospatialService(req.payload);
-          const result = await geospatialService.findMerchantsInServiceArea({
-            latitude: lat,
-            longitude: lng,
-            limit: limitNum,
-            offset: offsetNum
-          });
-
-          const responseTime = Date.now() - startTime;
-
-          console.log(`✅ [${requestId}] MERCHANTS IN SERVICE AREA SUCCESS:`, {
-            merchantsFound: result.merchants.length,
-            totalCount: result.totalCount,
-            responseTime: `${responseTime}ms`,
-          });
-
-          return Response.json({
-            success: true,
-            data: result,
-            metadata: {
-              query: { latitude: lat, longitude: lng },
-              pagination: { limit: limitNum, offset: offsetNum },
-              performance: { responseTime, requestId },
-              timestamp: new Date().toISOString(),
-            },
-          }, { status: 200 });
-
-        } catch (error) {
-          const responseTime = Date.now() - startTime;
-          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-          const errorStack = error instanceof Error ? error.stack : undefined;
-
-          console.error(`🚨 [${requestId}] MERCHANTS IN SERVICE AREA ERROR:`, {
-            error: errorMessage,
-            stack: errorStack,
-            query: req.query,
-            responseTime: `${responseTime}ms`,
-            timestamp: new Date().toISOString(),
-          });
-
-          return Response.json({
-            success: false,
-            error: 'Internal server error',
-            code: 'INTERNAL_SERVER_ERROR',
-            message: process.env.NODE_ENV === 'development' ? errorMessage : 'An unexpected error occurred',
-            timestamp: new Date().toISOString(),
-            requestId,
-            responseTime,
-          }, { status: 500 });
-        }
-      }),
-    },
-
-    {
       path: '/paymongo/webhook',
       method: 'post',
       handler: paymongoWebhook,
@@ -1237,311 +831,6 @@ export default buildConfig({
       path: '/customer/order-realtime-channel',
       method: 'get',
       handler: customerOrderRealtimeChannelHandler,
-    },
-
-    {
-      path: '/delivery/quote',
-      method: 'post',
-      handler: deliveryQuoteHandler,
-    },
-
-    {
-      path: '/delivery/book',
-      method: 'post',
-      handler: deliveryBookHandler,
-    },
-
-    {
-      path: '/delivery/priority-fee/prepare',
-      method: 'post',
-      handler: deliveryPriorityFeePrepareHandler,
-    },
-
-    {
-      path: '/delivery/priority-fee/status',
-      method: 'post',
-      handler: deliveryPriorityFeeStatusHandler,
-    },
-
-    {
-      path: '/delivery/cancel',
-      method: 'post',
-      handler: deliveryCancelHandler,
-    },
-
-    {
-      path: '/delivery/track',
-      method: 'get',
-      handler: deliveryTrackHandler,
-    },
-
-    {
-      path: '/delivery/route',
-      method: 'get',
-      handler: deliveryRouteHandler,
-    },
-
-    {
-      path: '/delivery/webhook',
-      method: 'post',
-      handler: lalamoveWebhookHandler,
-    },
-
-    {
-      path: '/checkout/prepare',
-      method: 'post',
-      handler: (async (req: PayloadRequest) => {
-        const requestedRequestId = req.headers.get('x-request-id');
-        const requestId =
-          requestedRequestId && /^[a-zA-Z0-9_-]{1,64}$/.test(requestedRequestId)
-            ? requestedRequestId
-            : crypto.randomUUID();
-        const requestStartedAt = Date.now();
-        const phaseTimings: Record<string, number> = {};
-        let phaseStartedAt = requestStartedAt;
-        const timePhase = async <T>(phase: string, operation: () => Promise<T>): Promise<T> => {
-          const startedAt = Date.now();
-          try {
-            return await operation();
-          } finally {
-            phaseTimings[phase] = Date.now() - startedAt;
-          }
-        };
-        try {
-          if (!req.user) {
-            return Response.json({ error: 'Authentication required' }, { status: 401 });
-          }
-
-          const body = (await (typeof (req as any).json === 'function' ? (req as any).json() : Promise.resolve((req as any).body))) ?? {} as any;
-          const {
-            customerId,
-            merchantId,
-            addressId,
-            paymentIntentId,
-            paymentMethod = 'gcash',
-            deliveryFee = 0,
-            priorityFee = 0,
-            subtotal = 0,
-            total = 0,
-            cartItems = [],
-            customerName = 'Customer',
-            customerPhone = null,
-          } = body;
-
-          const normalizedCustomerId = Number(customerId);
-          const normalizedMerchantId = Number(merchantId);
-          const normalizedAddressId = Number(addressId);
-          if (!Number.isFinite(normalizedCustomerId) || !Number.isFinite(normalizedMerchantId) || !Number.isFinite(normalizedAddressId)) {
-            return Response.json({ error: 'customerId, merchantId, and addressId are required', code: 'INVALID_CHECKOUT_INPUT' }, { status: 400 });
-          }
-
-          const normalizedCartItems = Array.isArray(cartItems) ? cartItems : [];
-          if (normalizedCartItems.length === 0) {
-            return Response.json({ error: 'Cannot create checkout for an empty cart', code: 'EMPTY_CART' }, { status: 400 });
-          }
-
-          if (!paymentIntentId) {
-            return Response.json({ error: 'paymentIntentId is required before checkout preparation', code: 'MISSING_PAYMENT_INTENT' }, { status: 400 });
-          }
-
-          const existingOrderId = await timePhase('existingCheckoutLookupMs', async () =>
-            findLinkedPendingOrder({
-              payload: req.payload,
-              customerId: normalizedCustomerId,
-              merchantId: normalizedMerchantId,
-              cartItems: normalizedCartItems,
-            }),
-          );
-          if (existingOrderId) {
-            const existingTransactions = await req.payload.find({
-              collection: 'transactions',
-              where: {
-                and: [
-                  { order: { equals: existingOrderId } },
-                  { status: { in: ['pending', 'failed'] } },
-                ],
-              },
-              sort: '-createdAt',
-              limit: 1,
-              depth: 0,
-              overrideAccess: true,
-            });
-            const existingTransaction = existingTransactions.docs[0] as any;
-            console.info('[checkout/prepare] reusing pending order', {
-              requestId,
-              orderId: existingOrderId,
-              transactionId: existingTransaction?.id,
-            });
-            return Response.json({
-              success: true,
-              existingOrder: true,
-              data: {
-                orderId: existingOrderId,
-                transactionId: existingTransaction?.id,
-              },
-              requestId,
-              timings: phaseTimings,
-            });
-          }
-
-          const checkoutMerchant = await timePhase('merchantAvailabilityCheckMs', () =>
-            req.payload.findByID({
-              collection: 'merchants',
-              id: normalizedMerchantId,
-              depth: 0,
-              overrideAccess: true,
-            }),
-          );
-          const unavailableMessage = getMerchantOrderUnavailableMessage(checkoutMerchant);
-          if (unavailableMessage) {
-            return Response.json({
-              success: false,
-              error: unavailableMessage,
-              code: 'MERCHANT_UNAVAILABLE',
-              requestId,
-            }, { status: 409 });
-          }
-
-          try {
-            await timePhase('cartAvailabilityCheckMs', () =>
-              assertCheckoutCartAvailable({
-                payload: req.payload,
-                customerId: normalizedCustomerId,
-                merchantId: normalizedMerchantId,
-                cartItems: normalizedCartItems,
-              }),
-            );
-          } catch (error) {
-            if (error instanceof CheckoutCartUnavailableError) {
-              return Response.json({
-                success: false,
-                error: error.message,
-                code: 'CHECKOUT_CART_UNAVAILABLE',
-                requestId,
-              }, { status: 409 });
-            }
-            throw error;
-          }
-
-          const orderPayload: any = {
-            customer: normalizedCustomerId,
-            merchant: normalizedMerchantId,
-            status: 'pending',
-            fulfillment_type: 'delivery',
-            total: Number(total) || Number(subtotal) || 0,
-            subtotal: Number(subtotal) || 0,
-            delivery_fee: Number(deliveryFee) || 0,
-            platform_fee: 0,
-            priority_fee: Number(priorityFee) || 0,
-            discount_total: 0,
-            placed_at: new Date().toISOString(),
-          };
-
-          phaseStartedAt = Date.now();
-          const [order, addressDoc] = await Promise.all([
-            timePhase('orderCreateMs', () =>
-              req.payload.create({
-                collection: 'orders',
-                data: orderPayload,
-                overrideAccess: true,
-              }),
-            ),
-            timePhase('customerAddressReadMs', () =>
-              req.payload.findByID({
-                collection: 'addresses',
-                id: normalizedAddressId,
-                depth: 0,
-                overrideAccess: true,
-              }),
-            ),
-          ]);
-          phaseTimings.orderAndAddressParallelMs = Date.now() - phaseStartedAt;
-          const orderId = Number((order as any)?.id ?? (order as any)?.doc?.id ?? 0);
-          if (!orderId) {
-            throw new Error('Failed to create pending order');
-          }
-
-          const addressText =
-            String((addressDoc as any)?.formatted_address || '') ||
-            [
-              (addressDoc as any)?.street_number,
-              (addressDoc as any)?.route,
-              (addressDoc as any)?.barangay,
-              (addressDoc as any)?.locality,
-              (addressDoc as any)?.country,
-            ].filter(Boolean).join(', ') || 'Unknown Address';
-
-          const snapshotPersistence = await persistCheckoutSnapshots({
-            payload: req.payload,
-            requestId,
-            orderId,
-            customerId: normalizedCustomerId,
-            merchantId: normalizedMerchantId,
-            cartItems: normalizedCartItems,
-            delivery: {
-              formattedAddress: addressText,
-              latitude: Number((addressDoc as any)?.latitude || 0),
-              longitude: Number((addressDoc as any)?.longitude || 0),
-              street: (addressDoc as any)?.street || null,
-              floorUnitRoom: (addressDoc as any)?.floor_unit_room || null,
-              deliveryInstructions: (addressDoc as any)?.delivery_instructions || null,
-              notes: (addressDoc as any)?.notes || (addressDoc as any)?.accessibility_notes || null,
-              contactName: customerName || 'Customer',
-              contactPhone: customerPhone || null,
-              label: (() => {
-                const label = String((addressDoc as any)?.label || (addressDoc as any)?.address_type || '').toLowerCase();
-                return label === 'home' ? 'home' : label === 'office' || label === 'work' ? 'office' : 'other';
-              })(),
-            },
-          });
-          phaseTimings.orderItemSnapshotValidationMs = snapshotPersistence.validationMs;
-          phaseTimings.checkoutSnapshotWriteMs = snapshotPersistence.writeMs;
-
-          phaseStartedAt = Date.now();
-          const transaction = await req.payload.create({
-            collection: 'transactions',
-            data: {
-              order: orderId,
-              payment_intent_id: String(paymentIntentId),
-              payment_method: String(paymentMethod),
-              amount: Number(total) || Number(subtotal) || 0,
-              currency: 'PHP',
-              status: 'pending',
-            },
-            overrideAccess: true,
-          });
-          phaseTimings.transactionCreateMs = Date.now() - phaseStartedAt;
-
-          console.info('[checkout/prepare] completed', {
-            requestId,
-            totalMs: Date.now() - requestStartedAt,
-            cartItemCount: normalizedCartItems.length,
-            ...phaseTimings,
-          });
-
-          return Response.json({
-            success: true,
-            data: {
-              orderId,
-              transactionId: (transaction as any)?.id,
-            },
-            requestId,
-            timings: phaseTimings,
-          }, { status: 200 });
-        } catch (error) {
-          console.error(`Error in /checkout/prepare [${requestId}]:`, {
-            totalMs: Date.now() - requestStartedAt,
-            ...phaseTimings,
-            error,
-          });
-          return Response.json({
-            success: false,
-            error: error instanceof Error ? error.message : 'Failed to prepare checkout',
-            requestId,
-          }, { status: 500 });
-        }
-
-      }),
     },
 
     {
@@ -1593,14 +882,13 @@ export default buildConfig({
             ? (req as unknown as Required<MaybeJson>).json()
             : Promise.resolve((req as unknown as MaybeBody).body))) ?? {};
             
-          const { amount, currency = 'PHP', orderId, couponCode, customerId, merchantId, deliveryFee } = parsed as {
+          const { amount, currency = 'PHP', orderId, couponCode, customerId, merchantId } = parsed as {
             amount?: number
             currency?: string
             orderId?: number | string
             couponCode?: string
             customerId?: number | string
             merchantId?: number | string
-            deliveryFee?: number
           };
           const normalizedAmount = Number(amount);
 
@@ -1667,7 +955,6 @@ export default buildConfig({
                 code: couponCode,
                 customerId: customerId as number | string,
                 merchantId: merchantId as number | string,
-                deliveryFee: deliveryFee === undefined ? 0 : Number(deliveryFee),
               });
               if (!validation.valid) {
                 return Response.json(
@@ -1676,7 +963,7 @@ export default buildConfig({
                 );
               }
               const expected = Math.round(
-                roundMoney(validation.foodSubtotal - validation.foodDiscount + (deliveryFee === undefined ? 0 : Number(deliveryFee) || 0) - validation.deliveryDiscount) * 100,
+                roundMoney(validation.foodSubtotal - validation.foodDiscount) * 100,
               );
               if (expected !== normalizedAmount) {
                 return Response.json(

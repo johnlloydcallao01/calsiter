@@ -52,8 +52,6 @@ function sanitizeAddress(addr: unknown): Record<string, any> | null {
     barangay: getStr(obj.barangay),
     floor_unit_room: getStr(obj.floor_unit_room),
     floorUnitRoom: getStr(obj.floor_unit_room),
-    delivery_instructions: getStr(obj.delivery_instructions),
-    deliveryInstructions: getStr(obj.delivery_instructions),
     landmark_description: getStr(obj.landmark_description),
     landmarkDescription: getStr(obj.landmark_description),
   }
@@ -74,7 +72,6 @@ function sanitizeMedia(mediaObj: unknown): Record<string, any> | null {
 
 function sanitizeMerchant(m: Record<string, any>): Record<string, any> {
   const contactInfo = m.contactInfo && typeof m.contactInfo === 'object' ? m.contactInfo : {}
-  const delSettings = m.deliverySettings && typeof m.deliverySettings === 'object' ? m.deliverySettings : {}
   const media = m.media && typeof m.media === 'object' ? m.media : {}
   // Expose the CMS `merchants.activeAddress` relationship id explicitly so
   // web-merchant can render the same "Active Address" field as Payload admin.
@@ -104,16 +101,6 @@ function sanitizeMerchant(m: Record<string, any>): Record<string, any> {
       email: getStr(contactInfo.email),
       managerName: getStr(contactInfo.managerName),
       managerPhone: getStr(contactInfo.managerPhone),
-    },
-    deliverySettings: {
-      minimumOrderAmount: getNum(delSettings.minimumOrderAmount ?? m.min_order_amount, 0),
-      deliveryFee: getNum(delSettings.deliveryFee ?? m.delivery_fee_base, 0),
-      freeDeliveryThreshold: getNum(delSettings.freeDeliveryThreshold ?? m.free_delivery_threshold, 0),
-      estimatedDeliveryTimeMinutes: getNum(delSettings.estimatedDeliveryTimeMinutes ?? m.avg_delivery_time_minutes, 30),
-      maxDeliveryTimeMinutes: getNum(delSettings.maxDeliveryTimeMinutes, 60),
-      deliveryRadiusMeters: getNum(m.delivery_radius_meters, 5000),
-      maxDeliveryRadiusMeters: getNum(m.max_delivery_radius_meters, 10000),
-      deliveryFeePerKm: getNum(m.delivery_fee_per_km, 0),
     },
     address: sanitizeAddress(m.activeAddress),
     activeAddress: sanitizeAddress(m.activeAddress),
@@ -301,18 +288,6 @@ export async function POST(request: NextRequest) {
         managerName: body.contactInfo?.managerName || null,
         managerPhone: body.contactInfo?.managerPhone || null,
       },
-      deliverySettings: {
-        minimumOrderAmount: getNum(body.deliverySettings?.minimumOrderAmount, 0),
-        deliveryFee: getNum(body.deliverySettings?.deliveryFee, 0),
-        freeDeliveryThreshold: getNum(body.deliverySettings?.freeDeliveryThreshold, 0),
-        estimatedDeliveryTimeMinutes: getNum(body.deliverySettings?.estimatedDeliveryTimeMinutes, 30),
-        maxDeliveryTimeMinutes: getNum(body.deliverySettings?.maxDeliveryTimeMinutes, 60),
-      },
-      delivery_radius_meters: getNum(body.deliverySettings?.deliveryRadiusMeters, 5000),
-      max_delivery_radius_meters: getNum(body.deliverySettings?.maxDeliveryRadiusMeters, 10000),
-      min_order_amount: getNum(body.deliverySettings?.minimumOrderAmount, 0),
-      delivery_fee_base: getNum(body.deliverySettings?.deliveryFee, 0),
-      delivery_fee_per_km: getNum(body.deliverySettings?.deliveryFeePerKm, 0),
       operatingHours: body.operatingHours || null,
       specialHours: body.specialHours || null,
       merchant_latitude: getNum(body.address?.latitude, 0),

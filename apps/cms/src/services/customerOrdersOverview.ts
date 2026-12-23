@@ -32,12 +32,6 @@ type OrderItem = {
   quantity?: number | null
 }
 
-type DeliveryBooking = {
-  order: Relation
-  status?: string | null
-  priority_fee?: number | null
-}
-
 type Transaction = {
   order: Relation
   status?: string | null
@@ -99,7 +93,7 @@ export async function buildCustomerOrdersOverview(payload: Payload, userId: numb
         .filter((id): id is number | string => id !== null),
     ),
   )
-  const [merchantResult, itemResult, bookingResult, transactionResult] = await Promise.all([
+  const [merchantResult, itemResult, transactionResult] = await Promise.all([
     merchantIds.length
       ? payload.find({
           collection: 'merchants',
@@ -131,19 +125,6 @@ export async function buildCustomerOrdersOverview(payload: Payload, userId: numb
       },
     }),
     payload.find({
-      collection: 'delivery-bookings',
-      where: { order: { in: orderIds } },
-      depth: 0,
-      limit: 200,
-      pagination: false,
-      overrideAccess: true,
-      select: {
-        order: true,
-        status: true,
-        priority_fee: true,
-      },
-    }),
-    payload.find({
       collection: 'transactions',
       where: { order: { in: orderIds } },
       sort: '-id',
@@ -166,12 +147,6 @@ export async function buildCustomerOrdersOverview(payload: Payload, userId: numb
     ]),
   )
   const itemsByOrder = groupByOrder(itemResult.docs as unknown as OrderItem[])
-  const bookingsByOrder = new Map(
-    (bookingResult.docs as unknown as DeliveryBooking[]).flatMap((booking) => {
-      const orderId = relationId(booking.order)
-      return orderId === null ? [] : [[Number(orderId), booking] as const]
-    }),
-  )
   const transactionsByOrder = groupByOrder(
     transactionResult.docs as unknown as Transaction[],
   )
@@ -182,8 +157,6 @@ export async function buildCustomerOrdersOverview(payload: Payload, userId: numb
       const merchant = merchantId === null ? null : merchantsById.get(String(merchantId)) ?? null
       const vendor = merchant && isRecord(merchant.vendor) ? merchant.vendor : null
       const logo = vendor && isRecord(vendor.logo) ? vendor.logo : null
-      const booking = bookingsByOrder.get(order.id)
-
       return {
         id: order.id,
         orderNumber: `#${String(order.id).padStart(5, '0')}`,
@@ -213,12 +186,6 @@ export async function buildCustomerOrdersOverview(payload: Payload, userId: numb
           name: item.product_name_snapshot || 'Item',
           quantity: item.quantity || 1,
         })),
-        delivery: booking
-          ? {
-              status: booking.status || null,
-              priorityFee: booking.priority_fee || 0,
-            }
-          : null,
       }
     }),
   }

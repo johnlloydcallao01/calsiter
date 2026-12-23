@@ -78,7 +78,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                 isAcceptingOrders: true,
                 merchant_latitude: true,
                 merchant_longitude: true,
-                service_area: true,
                 vendor: true,
               },
               context: { skipStoreHours: true },
@@ -93,7 +92,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
               isAcceptingOrders: !!m.isAcceptingOrders,
               merchant_latitude: m.merchant_latitude ?? null,
               merchant_longitude: m.merchant_longitude ?? null,
-              service_area: m.service_area ?? null,
               vendor: m.vendor && typeof m.vendor === 'object' ? { id: (m.vendor as any).id, businessName: String((m.vendor as any).businessName || '') } : null,
             }))
           } catch {}

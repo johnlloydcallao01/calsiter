@@ -59,7 +59,7 @@ function sanitizeUserDoc(raw: Record<string, any>): Record<string, any> {
   }
 }
 
-const ROLES = new Set(['admin', 'customer', 'service', 'vendor', 'driver'])
+const ROLES = new Set(['admin', 'customer', 'service', 'vendor'])
 const GENDERS = new Set(['male', 'female', 'other', 'prefer_not_to_say'])
 const CIVIL_STATUSES = new Set(['single', 'married', 'divorced', 'widowed', 'separated'])
 
@@ -80,11 +80,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!doc) return NextResponse.json({ error: 'User not found' }, { status: 404 })
 
     // fetch related counts for enrichment (optional enterprise context)
-    const [customersRes, adminsRes, vendorsRes, driversRes, addressesRes] = await Promise.all([
+    const [customersRes, adminsRes, vendorsRes, addressesRes] = await Promise.all([
       payload.find({ collection: 'customers', where: { user: { equals: doc.id } }, limit: 1, depth: 1, overrideAccess: true }).catch(() => ({ totalDocs: 0, docs: [] } as any)),
       payload.find({ collection: 'admins', where: { user: { equals: doc.id } }, limit: 1, depth: 0, overrideAccess: true }).catch(() => ({ totalDocs: 0, docs: [] } as any)),
       payload.find({ collection: 'vendors', where: { user: { equals: doc.id } }, limit: 5, depth: 0, overrideAccess: true }).catch(() => ({ totalDocs: 0, docs: [] } as any)),
-      payload.find({ collection: 'drivers', where: { user: { equals: doc.id } }, limit: 1, depth: 0, overrideAccess: true }).catch(() => ({ totalDocs: 0, docs: [] } as any)),
       payload.find({ collection: 'addresses', where: { user: { equals: doc.id } }, limit: 50, depth: 0, overrideAccess: true }).catch(() => ({ totalDocs: 0, docs: [] } as any)),
     ])
 
@@ -193,7 +192,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       adminExists: ((adminsRes as any).totalDocs ?? (adminsRes as any).docs?.length ?? 0) > 0,
       vendorCount: (vendorsRes as any).totalDocs ?? (vendorsRes as any).docs?.length ?? 0,
       vendorPreview: ((vendorsRes as any).docs as any[])?.map((v) => ({ id: v.id, businessName: String(v.businessName ?? '') })) ?? [],
-      driverExists: ((driversRes as any).totalDocs ?? (driversRes as any).docs?.length ?? 0) > 0,
       addressCount: (addressesRes as any).totalDocs ?? (addressesRes as any).docs?.length ?? 0,
     }
 
@@ -456,7 +454,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       await bulkReassign('vendors', 'user')
       await bulkReassign('customers', 'user')
       await bulkReassign('admins', 'user')
-      await bulkReassign('drivers', 'user')
       await bulkReassign('addresses', 'user')
       await bulkReassign('wishlists', 'user')
       await bulkReassign('recent-searches', 'user')

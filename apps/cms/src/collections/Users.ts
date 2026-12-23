@@ -92,21 +92,6 @@ export const Users: CollectionConfig = {
             }).catch(() => {});
           }
 
-          const drivers = await payload.find({
-            collection: 'drivers',
-            where: { user: { equals: id } },
-            overrideAccess: true,
-            depth: 0,
-          });
-
-          for (const driver of drivers.docs) {
-            await payload.delete({
-              collection: 'drivers',
-              id: driver.id,
-              overrideAccess: true,
-            }).catch(() => {});
-          }
-
           console.log(`✅ Successfully cleaned up related records for user ${id}`);
         } catch (error) {
           console.warn(`⚠️ Warning cleaning up related records for user ${id}:`, error);
@@ -236,10 +221,6 @@ export const Users: CollectionConfig = {
         {
           label: 'Vendor',
           value: 'vendor',
-        },
-        {
-          label: 'Driver',
-          value: 'driver',
         },
       ],
       defaultValue: 'customer',

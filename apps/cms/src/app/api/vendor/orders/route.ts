@@ -17,7 +17,6 @@ import configPromise from '@payload-config'
 import { bustOrderItemsCache, bustOrdersCache } from '@/utils/dashboardCache'
 import {
   buildVendorOrderData,
-  DELIVERY_STATUS_SET,
   FULFILLMENT_SET,
   isVendorCustomer,
   ORDER_STATUS_SET,
@@ -49,7 +48,7 @@ function parseCsv(value: string | null): string[] {
 
 const ALLOWED_SORT = new Set([
   '-placed_at', 'placed_at', '-total', 'total', '-createdAt', 'createdAt',
-  'status', '-status', 'fulfillment_type', '-fulfillment_type', 'delivery_status', '-delivery_status',
+  'status', '-status', 'fulfillment_type', '-fulfillment_type',
 ])
 
 export async function GET(request: NextRequest) {
@@ -65,7 +64,6 @@ export async function GET(request: NextRequest) {
     const safeSort = ALLOWED_SORT.has(sort) ? sort : '-placed_at'
     const statusCsv = parseCsv(searchParams.get('status'))
     const fulfillmentCsv = parseCsv(searchParams.get('fulfillment_type'))
-    const deliveryStatusCsv = parseCsv(searchParams.get('delivery_status'))
     const hasDiscount = (searchParams.get('has_discount') || '').trim().toLowerCase()
 
     // 1. Resolve vendor + owned merchants.
@@ -81,9 +79,9 @@ export async function GET(request: NextRequest) {
       const isNumeric = /^\d+$/.test(search)
       if (isNumeric) {
         const numericId = Number(search)
-        and.push({ or: [{ id: { equals: numericId } }, { lalamove_order_id: { contains: search } }, { notes: { contains: search } }] })
+        and.push({ or: [{ id: { equals: numericId } }, { notes: { contains: search } }] })
       } else {
-        and.push({ or: [{ lalamove_order_id: { contains: search } }, { notes: { contains: search } }, { coupon_code: { contains: search } }] })
+        and.push({ or: [{ notes: { contains: search } }, { coupon_code: { contains: search } }] })
       }
     }
     if (statusCsv.length) {
@@ -96,24 +94,6 @@ export async function GET(request: NextRequest) {
       const filtered = fulfillmentCsv.filter((v) => FULFILLMENT_SET.has(v))
       if (filtered.length) where.fulfillment_type = { in: filtered }
     }
-    if (deliveryStatusCsv.length) {
-      const filtered = deliveryStatusCsv.filter((v) => DELIVERY_STATUS_SET.has(v))
-      if (filtered.length) {
-        const matchingBookings = await payload.find({
-          collection: 'delivery-bookings',
-          where: { status: { in: filtered } } as any,
-          limit: 5000,
-          depth: 0,
-          overrideAccess: true,
-          pagination: false,
-        } as any)
-        const matchingOrderIds = (matchingBookings.docs as Record<string, any>[])
-          .map((booking) => Number(typeof booking.order === 'object' ? booking.order.id : booking.order))
-          .filter(Number.isFinite)
-        where.id = matchingOrderIds.length > 0 ? { in: matchingOrderIds } : { equals: -1 }
-      }
-    }
-
     const finalWhere = and.length ? { and: [...and, where] } : where
 
     // 3. Fetch paginated orders + all scoped orders (for breakdowns) + all scoped order ids.
@@ -140,32 +120,16 @@ export async function GET(request: NextRequest) {
     const statsDocs = ((statsAll as any).docs as Record<string, any>[]) ?? []
     const totalAll = typeof (statsAll as any).totalDocs === 'number' ? (statsAll as any).totalDocs : statsDocs.length
     const scopedOrderIds = statsDocs.map((o) => Number(o.id)).filter((v) => Number.isFinite(v))
-    const [bookingsRes, txnRes] = scopedOrderIds.length > 0
-      ? await Promise.all([
-          payload.find({
-            collection: 'delivery-bookings',
-            where: { order: { in: scopedOrderIds } } as any,
-            limit: 5000,
-            depth: 0,
-            overrideAccess: true,
-            pagination: false,
-          } as any),
-          payload.find({
-            collection: 'transactions',
-            where: { status: { equals: 'paid' }, order: { in: scopedOrderIds } } as any,
-            limit: 5000,
-            depth: 0,
-            overrideAccess: true,
-            pagination: false,
-          } as any),
-        ])
-      : [{ docs: [] }, { docs: [] }]
-
-    const bookingsByOrder = new Map<number, Record<string, any>>()
-    for (const booking of bookingsRes.docs as Record<string, any>[]) {
-      const orderValue = typeof booking.order === 'object' ? booking.order.id : booking.order
-      bookingsByOrder.set(Number(orderValue), booking)
-    }
+    const txnRes = scopedOrderIds.length > 0
+      ? await payload.find({
+          collection: 'transactions',
+          where: { status: { equals: 'paid' }, order: { in: scopedOrderIds } } as any,
+          limit: 5000,
+          depth: 0,
+          overrideAccess: true,
+          pagination: false,
+        } as any)
+      : { docs: [] }
 
     const paidOrderIds = new Set<number>()
     let totalRevenue = 0
@@ -197,18 +161,7 @@ export async function GET(request: NextRequest) {
     )
 
     const docs = (paginated.docs as unknown as Record<string, any>[]).map((doc) => {
-      const booking = bookingsByOrder.get(Number(doc.id))
       return sanitizeVendorOrderDoc(doc, {
-        ...(booking ? {
-          deliveryStatus: str(booking.status, 'pending'),
-          lalamoveOrderId: typeof booking.lalamove_order_id === 'string'
-            ? booking.lalamove_order_id
-            : typeof doc.lalamove_order_id === 'string' ? doc.lalamove_order_id : null,
-          serviceType: str(booking.service_type, str(doc.delivery_service_type, 'MOTORCYCLE')),
-          trackingLink: typeof booking.share_link === 'string'
-            ? booking.share_link
-            : typeof doc.delivery_tracking_link === 'string' ? doc.delivery_tracking_link : null,
-        } : {}),
         isPaid: paidOrderIds.has(Number(doc.id)),
         paymentStatus: paymentStatusByOrder.get(String(doc.id)) ?? 'unpaid',
       })
@@ -218,20 +171,14 @@ export async function GET(request: NextRequest) {
     for (const s of ORDER_STATUS_SET) statusBreakdown[s] = 0
     const fulfillmentBreakdown: Record<string, number> = {}
     for (const f of FULFILLMENT_SET) fulfillmentBreakdown[f] = 0
-    const deliveryStatusBreakdown: Record<string, number> = {}
-    for (const d of DELIVERY_STATUS_SET) deliveryStatusBreakdown[d] = 0
 
     for (const o of statsDocs) {
       const st = String(o.status || 'pending')
       if (statusBreakdown[st] !== undefined) statusBreakdown[st]++
       else statusBreakdown[st] = (statusBreakdown[st] || 0) + 1
-      const ft = String(o.fulfillment_type || 'delivery')
+      const ft = String(o.fulfillment_type || 'pickup')
       if (fulfillmentBreakdown[ft] !== undefined) fulfillmentBreakdown[ft]++
       else fulfillmentBreakdown[ft] = (fulfillmentBreakdown[ft] || 0) + 1
-      const booking = bookingsByOrder.get(Number(o.id))
-      const ds = String(booking?.status || o.delivery_status || 'none')
-      if (deliveryStatusBreakdown[ds] !== undefined) deliveryStatusBreakdown[ds]++
-      else deliveryStatusBreakdown[ds] = (deliveryStatusBreakdown[ds] || 0) + 1
     }
 
     // 4. Revenue: verified (paid) transactions whose order belongs to the vendor's merchants.
@@ -253,7 +200,6 @@ export async function GET(request: NextRequest) {
         filteredTotal,
         statusBreakdown,
         fulfillmentBreakdown,
-        deliveryStatusBreakdown,
         totalRevenue,
         avgOrderValue,
       },
@@ -280,9 +226,6 @@ export async function POST(request: NextRequest) {
     }
 
     const { data } = buildVendorOrderData(input)
-    if (data.fulfillment_type === 'delivery' && data.status !== 'pending') {
-      throw new VendorOrderError('New delivery orders must start as pending; Lalamove controls delivery progress.')
-    }
     const merchantId = Number(data.merchant)
     const customerId = Number(data.customer)
     if (!merchantIds.includes(merchantId)) {

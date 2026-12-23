@@ -202,19 +202,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           }),
       )
     }
-    if (counts.drivers > 0) {
-      previewFetchers.push(
-        payload
-          .find({ collection: 'drivers', where: { user: { equals: docId } }, limit: 3, depth: 0, overrideAccess: true })
-          .then((r: any) => {
-            previews.drivers = (r.docs || []).map((d: any) => ({ id: d.id, licenseNumber: String(d.licenseNumber ?? '') }))
-          })
-          .catch(() => {
-            previews.drivers = []
-          }),
-      )
-    }
-
     if (previewFetchers.length > 0) await Promise.all(previewFetchers)
 
     if (merchantsPreview.length > 0) previews.merchants = merchantsPreview
@@ -238,7 +225,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       previews,
       // hint for UI grouping
       groups: {
-        profiles: ['vendors', 'customers', 'admins', 'drivers', 'emergencyContacts'],
+        profiles: ['vendors', 'customers', 'admins', 'emergencyContacts'],
         locations: ['addresses', 'merchants'],
         commerce: ['orders', 'wishlists'],
         content: ['posts'],

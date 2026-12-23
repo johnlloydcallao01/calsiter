@@ -2,7 +2,7 @@ const { Pool } = require('pg')
 require('dotenv').config()
 
 async function run() {
-  const pool = new Pool({ connectionString: process.env.CALSITER_DATABASE_URI })
+  const pool = new Pool({ connectionString: process.env.DATABASE_URI })
   try {
     for (const tbl of [
       'prod_variations',

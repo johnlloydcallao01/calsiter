@@ -37,7 +37,7 @@ This is the dedicated CMS application for managing blog posts, services, and med
 
 3. **Database Setup**
    - Create a PostgreSQL database (or use Supabase)
-   - Update `CALSITER_DATABASE_URI` in `.env` with your connection string
+   - Update `DATABASE_URI` in `.env` with your connection string
 
 4. **Start Development Server**
    ```bash

@@ -23,7 +23,7 @@ FROM dependencies AS builder
 #   apps/cms/src/payload.config.ts), so it must exist in the runner stage
 #   env. It is a public identifier (visible in every res.cloudinary.com URL),
 #   so it is safe to default here; Cloud Run can override it at runtime.
-ARG CALSITER_DATABASE_URI
+ARG DATABASE_URI
 ARG CALSITER_PAYLOAD_SECRET=build-placeholder-secret-min-32-chars-long-0000
 ARG CALSITER_CLOUDINARY_CLOUD_NAME=your-cloudinary-cloud
 ARG CALSITER_SUPABASE_URL=https://your-project.supabase.co
@@ -34,7 +34,7 @@ ARG CALSITER_ADMIN_PROD_URL=https://admin.yourdomain.com
 ARG CALSITER_WEB_PROD_URL=https://app.yourdomain.com
 ARG CALSITER_CMS_PROD_URL=https://cms.yourdomain.com
 ARG CALSITER_COOKIE_DOMAIN=.yourdomain.com
-ENV CALSITER_DATABASE_URI=$CALSITER_DATABASE_URI \
+ENV DATABASE_URI=$DATABASE_URI \
   CALSITER_PAYLOAD_SECRET=$CALSITER_PAYLOAD_SECRET \
   CALSITER_CLOUDINARY_CLOUD_NAME=$CALSITER_CLOUDINARY_CLOUD_NAME \
   CALSITER_SUPABASE_URL=$CALSITER_SUPABASE_URL \

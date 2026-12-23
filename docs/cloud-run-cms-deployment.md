@@ -57,7 +57,7 @@ What it does (without ever printing values):
 1. Parses `apps/cms/.env` (ignores comments/blanks, splits on first `=`,
    strips matching quotes, skips `PORT`, `GOOGLE_APPLICATION_CREDENTIALS`,
    `X_GOOGLE_*`, and refuses any other non-Calsiter key).
-2. For each configured secret (`CALSITER_DATABASE_URI`, `CALSITER_PAYLOAD_SECRET`,
+2. For each configured secret (`DATABASE_URI`, `CALSITER_PAYLOAD_SECRET`,
    `CALSITER_PAYLOAD_API_KEY`, `CALSITER_PAYLOAD_JOBS_RUN_SECRET`, `CALSITER_UPSTASH_REDIS_REST_TOKEN`,
    `CALSITER_SUPABASE_SERVICE_ROLE_KEY`, `CALSITER_CLOUDINARY_API_KEY/SECRET`,
    `CALSITER_GOOGLE_MAPS_API_KEY/SERVER_API_KEY`, `CALSITER_LOGGING_API_KEY/WEBHOOK_URL`,
@@ -90,10 +90,10 @@ gcloud services enable run.googleapis.com secretmanager.googleapis.com cloudsche
 Secrets (example; repeat per key, values from your local `apps/cms/.env`):
 
 ```bash
-printf '%s' "$CALSITER_DATABASE_URI" | gcloud secrets create calsiter-database-uri --data-file=-
+printf '%s' "$DATABASE_URI" | gcloud secrets create calsiter-database-uri --data-file=-
 printf '%s' "$CALSITER_PAYLOAD_SECRET" | gcloud secrets create calsiter-payload-secret --data-file=-
 # later rotations (no overwrite of history):
-printf '%s' "$CALSITER_DATABASE_URI" | gcloud secrets versions add calsiter-database-uri --data-file=-
+printf '%s' "$DATABASE_URI" | gcloud secrets versions add calsiter-database-uri --data-file=-
 ```
 
 IAM (once per secret; get `PROJECT_NUMBER` via
@@ -112,7 +112,7 @@ every var):
 ```bash
 gcloud run services update "${CALSITER_CLOUD_RUN_SERVICE:-calsiter-cms}" --project="$CALSITER_GCP_PROJECT_ID" --region="$CALSITER_GCP_REGION" \
   --update-env-vars "NODE_ENV=production,CALSITER_ADMIN_PROD_URL=https://admin.yourdomain.com,CALSITER_WEB_PROD_URL=https://app.yourdomain.com,CALSITER_CMS_PROD_URL=https://cms.yourdomain.com,CALSITER_COOKIE_DOMAIN=.yourdomain.com" \
-  --update-secrets "CALSITER_DATABASE_URI=calsiter-database-uri:latest,CALSITER_PAYLOAD_SECRET=calsiter-payload-secret:latest"
+  --update-secrets "DATABASE_URI=calsiter-database-uri:latest,CALSITER_PAYLOAD_SECRET=calsiter-payload-secret:latest"
 ```
 
 Declarative alternative: fill the `REPLACE_WITH_*` placeholders in

@@ -82,25 +82,18 @@ export interface Config {
     'business-zones': BusinessZone;
     vendors: Vendor;
     merchants: Merchant;
-    drivers: Driver;
     'merchant-categories': MerchantCategory;
     'product-categories': ProductCategory;
     products: Product;
     'cart-items': CartItem;
     orders: Order;
     'order-items': OrderItem;
-    'delivery-locations': DeliveryLocation;
     transactions: Transaction;
     refunds: Refund;
     'customer-wallets': CustomerWallet;
     'wallet-topups': WalletTopup;
     'wallet-ledger-entries': WalletLedgerEntry;
     'order-tracking': OrderTracking;
-    'driver-assignments': DriverAssignment;
-    'delivery-bookings': DeliveryBooking;
-    'delivery-location-history': DeliveryLocationHistory;
-    'delivery-fulfillment-outbox': DeliveryFulfillmentOutbox;
-    'delivery-fulfillment-attempts': DeliveryFulfillmentAttempt;
     'order-discounts': OrderDiscount;
     coupons: Coupon;
     'coupon-redemptions': CouponRedemption;
@@ -150,25 +143,18 @@ export interface Config {
     'business-zones': BusinessZonesSelect<false> | BusinessZonesSelect<true>;
     vendors: VendorsSelect<false> | VendorsSelect<true>;
     merchants: MerchantsSelect<false> | MerchantsSelect<true>;
-    drivers: DriversSelect<false> | DriversSelect<true>;
     'merchant-categories': MerchantCategoriesSelect<false> | MerchantCategoriesSelect<true>;
     'product-categories': ProductCategoriesSelect<false> | ProductCategoriesSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
     'cart-items': CartItemsSelect<false> | CartItemsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'order-items': OrderItemsSelect<false> | OrderItemsSelect<true>;
-    'delivery-locations': DeliveryLocationsSelect<false> | DeliveryLocationsSelect<true>;
     transactions: TransactionsSelect<false> | TransactionsSelect<true>;
     refunds: RefundsSelect<false> | RefundsSelect<true>;
     'customer-wallets': CustomerWalletsSelect<false> | CustomerWalletsSelect<true>;
     'wallet-topups': WalletTopupsSelect<false> | WalletTopupsSelect<true>;
     'wallet-ledger-entries': WalletLedgerEntriesSelect<false> | WalletLedgerEntriesSelect<true>;
     'order-tracking': OrderTrackingSelect<false> | OrderTrackingSelect<true>;
-    'driver-assignments': DriverAssignmentsSelect<false> | DriverAssignmentsSelect<true>;
-    'delivery-bookings': DeliveryBookingsSelect<false> | DeliveryBookingsSelect<true>;
-    'delivery-location-history': DeliveryLocationHistorySelect<false> | DeliveryLocationHistorySelect<true>;
-    'delivery-fulfillment-outbox': DeliveryFulfillmentOutboxSelect<false> | DeliveryFulfillmentOutboxSelect<true>;
-    'delivery-fulfillment-attempts': DeliveryFulfillmentAttemptsSelect<false> | DeliveryFulfillmentAttemptsSelect<true>;
     'order-discounts': OrderDiscountsSelect<false> | OrderDiscountsSelect<true>;
     coupons: CouponsSelect<false> | CouponsSelect<true>;
     'coupon-redemptions': CouponRedemptionsSelect<false> | CouponRedemptionsSelect<true>;
@@ -218,7 +204,7 @@ export interface Config {
   };
   jobs: {
     tasks: {
-      'delivery-fulfillment': TaskDeliveryFulfillment;
+      'payment-reconciliation': TaskPaymentReconciliation;
       'notification-fanout': TaskNotificationFanout;
       inline: {
         input: unknown;
@@ -297,7 +283,7 @@ export interface User {
   /**
    * User role determines access permissions. Service accounts are for API key authentication.
    */
-  role: 'admin' | 'customer' | 'service' | 'vendor' | 'driver';
+  role: 'admin' | 'customer' | 'service' | 'vendor';
   /**
    * Inactive users cannot log in
    */
@@ -390,14 +376,14 @@ export interface Customer {
    */
   currentLevel?: ('beginner' | 'intermediate' | 'advanced') | null;
   /**
-   * Currently selected active address for this customer (for food delivery)
+   * Currently selected active address for this customer
    */
   activeAddress?: (number | null) | Address;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Manage user addresses with Google Maps integration
+ * Manage user addresses
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "addresses".
@@ -409,7 +395,7 @@ export interface Address {
    */
   user: number | User;
   /**
-   * Complete Google-formatted address (unedited from Google Maps)
+   * Complete address as entered by the user
    */
   formatted_address: string;
   /**
@@ -436,10 +422,6 @@ export interface Address {
    * Floor, unit, or room number (e.g. Unit 3A, 2nd Floor)
    */
   floor_unit_room?: string | null;
-  /**
-   * Special delivery instructions (e.g. Ring doorbell twice, leave at front desk)
-   */
-  delivery_instructions?: string | null;
   /**
    * Custom label for this address (e.g. Home, Work, Other)
    */
@@ -497,7 +479,7 @@ export interface Address {
    */
   address_quality_score?: number | null;
   /**
-   * Google Maps geocoding accuracy level
+   * Geocoding accuracy, if known
    */
   geocoding_accuracy?: ('ROOFTOP' | 'RANGE_INTERPOLATED' | 'GEOMETRIC_CENTER' | 'APPROXIMATE') | null;
   /**
@@ -525,10 +507,6 @@ export interface Address {
     | boolean
     | null;
   /**
-   * Default delivery radius in meters
-   */
-  service_radius_meters?: number | null;
-  /**
    * Delivery instructions and accessibility information
    */
   accessibility_notes?: string | null;
@@ -539,13 +517,13 @@ export interface Address {
   /**
    * Type of address for categorization
    */
-  address_type: 'home' | 'work' | 'partner' | 'billing' | 'shipping' | 'pickup' | 'delivery';
+  address_type: 'home' | 'work' | 'partner' | 'billing' | 'shipping' | 'pickup';
   /**
    * Mark as default address for this user
    */
   is_default?: boolean | null;
   /**
-   * Address has been verified through Google Maps
+   * Address details have been verified
    */
   is_verified?: boolean | null;
   /**
@@ -1158,31 +1136,6 @@ export interface Merchant {
     | boolean
     | null;
   /**
-   * Delivery policies and settings
-   */
-  deliverySettings?: {
-    /**
-     * Minimum order amount (PHP)
-     */
-    minimumOrderAmount?: number | null;
-    /**
-     * Base delivery fee (PHP)
-     */
-    deliveryFee?: number | null;
-    /**
-     * Order amount for free delivery (PHP)
-     */
-    freeDeliveryThreshold?: number | null;
-    /**
-     * Estimated delivery time in minutes
-     */
-    estimatedDeliveryTimeMinutes?: number | null;
-    /**
-     * Maximum delivery time promise
-     */
-    maxDeliveryTimeMinutes?: number | null;
-  };
-  /**
    * Visual content for the merchant
    */
   media?: {
@@ -1224,7 +1177,7 @@ export interface Merchant {
    */
   description?: string | null;
   /**
-   * Special delivery or pickup instructions
+   * Special pickup instructions
    */
   specialInstructions?: string | null;
   /**
@@ -1248,7 +1201,7 @@ export interface Merchant {
    */
   activeAddress?: (number | null) | Address;
   /**
-   * Platform Business Zone this outlet belongs to (for ops gating/kill-switch). Merchant service_area must be within this zone.
+   * Platform Business Zone this outlet belongs to for operational gating.
    */
   businessZone?: (number | null) | BusinessZone;
   /**
@@ -1264,30 +1217,6 @@ export interface Merchant {
    */
   location_accuracy_radius?: number | null;
   /**
-   * Current delivery radius in meters
-   */
-  delivery_radius_meters?: number | null;
-  /**
-   * Maximum possible delivery radius in meters
-   */
-  max_delivery_radius_meters?: number | null;
-  /**
-   * Minimum order amount for delivery (PHP)
-   */
-  min_order_amount?: number | null;
-  /**
-   * Base delivery fee (PHP)
-   */
-  delivery_fee_base?: number | null;
-  /**
-   * Per-kilometer delivery fee (PHP)
-   */
-  delivery_fee_per_km?: number | null;
-  /**
-   * Order amount for free delivery (PHP)
-   */
-  free_delivery_threshold?: number | null;
-  /**
    * GeoJSON Point format for spatial queries - auto-populated from lat/lng
    */
   merchant_coordinates?:
@@ -1299,134 +1228,6 @@ export interface Merchant {
     | number
     | boolean
     | null;
-  /**
-   * PostGIS GEOMETRY(POLYGON, 4326) for delivery coverage area - for spatial queries
-   */
-  service_area_geometry?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * PostGIS GEOMETRY(MULTIPOLYGON, 4326) for premium delivery areas - for spatial queries
-   */
-  priority_zones_geometry?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * PostGIS GEOMETRY(MULTIPOLYGON, 4326) for no-delivery zones - for spatial queries
-   */
-  restricted_areas_geometry?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * PostGIS GEOMETRY(MULTIPOLYGON, 4326) for zone-specific delivery areas - for spatial queries
-   */
-  delivery_zones_geometry?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * PostGIS POLYGON for delivery coverage area - stored as GeoJSON (editable)
-   */
-  service_area?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * PostGIS MULTIPOLYGON for premium delivery areas - stored as GeoJSON (editable)
-   */
-  priority_zones?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * PostGIS MULTIPOLYGON for no-delivery zones - stored as GeoJSON (editable)
-   */
-  restricted_areas?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * Zone-specific pricing configuration (JSONB format)
-   */
-  delivery_zones?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * Average delivery time in minutes
-   */
-  avg_delivery_time_minutes?: number | null;
-  /**
-   * Delivery success rate (0.0 to 1.0)
-   */
-  delivery_success_rate?: number | null;
-  /**
-   * Surge pricing multiplier during peak hours
-   */
-  peak_hours_multiplier?: number | null;
-  /**
-   * Delivery-specific operating hours (JSONB format)
-   */
-  delivery_hours?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * Real-time delivery availability status
-   */
-  is_currently_delivering?: boolean | null;
-  /**
-   * Next available delivery time slot
-   */
-  next_available_slot?: string | null;
   /**
    * IANA timezone identifier (e.g., Asia/Manila, Asia/Singapore, America/New_York)
    */
@@ -1447,51 +1248,6 @@ export interface MerchantCategory {
   isActive?: boolean | null;
   isFeatured?: boolean | null;
   icon?: (number | null) | Media;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "drivers".
- */
-export interface Driver {
-  id: number;
-  user: number | User;
-  status?: ('offline' | 'online' | 'on_delivery' | 'paused') | null;
-  isActive?: boolean | null;
-  onboardingDate?: string | null;
-  licenseNumber: string;
-  licenseExpiry?: string | null;
-  vehicleType?: ('bicycle' | 'motorcycle' | 'scooter' | 'car') | null;
-  vehicleModel?: string | null;
-  vehiclePlateNumber?: string | null;
-  vehicleColor?: string | null;
-  ratingAverage?: number | null;
-  totalDeliveries?: number | null;
-  current_latitude?: number | null;
-  current_longitude?: number | null;
-  current_coordinates?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  preferred_service_radius_meters?: number | null;
-  service_area?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  activeAddress?: (number | null) | Address;
-  driving_license_image?: (number | null) | Media;
-  vehicle_registration_image?: (number | null) | Media;
   updatedAt: string;
   createdAt: string;
 }
@@ -1889,10 +1645,6 @@ export interface CartItem {
    */
   specialInstructions?: string | null;
   /**
-   * Delivery instructions for driver. E.g., "Ring doorbell twice", "Leave at gate"
-   */
-  notesForRider?: string | null;
-  /**
    * MD5 hash of product+size+modifiers+addons+variation+instructions for duplicate detection
    */
   itemHash?: string | null;
@@ -1979,11 +1731,11 @@ export interface Order {
    * The merchant fulfilling the order
    */
   merchant: number | Merchant;
-  status: 'pending' | 'accepted' | 'preparing' | 'ready_for_pickup' | 'on_delivery' | 'delivered' | 'cancelled';
+  status: 'pending' | 'accepted' | 'preparing' | 'ready_for_pickup' | 'delivered' | 'cancelled';
   /**
-   * Critical for logistics logic
+   * Pickup fulfillment
    */
-  fulfillment_type: 'delivery' | 'pickup';
+  fulfillment_type: 'pickup';
   /**
    * Grand total (Subtotal + Fees - Discounts)
    */
@@ -1993,29 +1745,17 @@ export interface Order {
    */
   subtotal: number;
   /**
-   * Calculated delivery fee (0 for Pickup)
-   */
-  delivery_fee: number;
-  /**
    * Service charge/App fee
    */
   platform_fee: number;
   /**
-   * Lalamove priority fee to speed up rider matching (set at delivery booking)
-   */
-  priority_fee: number;
-  /**
-   * Total coupon or campaign discount applied (food + delivery and priority legs)
+   * Total coupon or campaign discount applied to the order
    */
   discount_total: number;
   /**
    * Coupon code applied to this order (denormalized for ops search)
    */
   coupon_code?: string | null;
-  /**
-   * A free-delivery promotion waived customer delivery and priority charges
-   */
-  free_delivery_applied?: boolean | null;
   /**
    * Special instructions for the merchant
    */
@@ -2027,24 +1767,6 @@ export interface Order {
   checkout_idempotency_key?: string | null;
   checkout_address_id?: string | null;
   checkout_context_hash?: string | null;
-  /**
-   * Lalamove delivery order ID (denormalized for quick lookups)
-   */
-  lalamove_order_id?: string | null;
-  /**
-   * Lalamove vehicle type for this delivery
-   */
-  delivery_service_type?: string | null;
-  /**
-   * Denormalized delivery status from Lalamove
-   */
-  delivery_status?:
-    | ('none' | 'pending' | 'assigning_driver' | 'driver_assigned' | 'picked_up' | 'completed' | 'canceled' | 'expired')
-    | null;
-  /**
-   * Lalamove public share link for tracking
-   */
-  delivery_tracking_link?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2158,97 +1880,6 @@ export interface OrderItem {
   createdAt: string;
 }
 /**
- * Immutable snapshot of where the order must go
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "delivery-locations".
- */
-export interface DeliveryLocation {
-  id: number;
-  /**
-   * One-to-one relationship with order
-   */
-  order: number | Order;
-  /**
-   * SNAPSHOT: Full text address from Google Maps at time of order
-   */
-  formatted_address: string;
-  /**
-   * SNAPSHOT: Lat/Lng for driver navigation
-   */
-  coordinates?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * SNAPSHOT: Street name at time of order
-   */
-  street?: string | null;
-  /**
-   * SNAPSHOT: Floor, unit, or room number at time of order
-   */
-  floor_unit_room?: string | null;
-  /**
-   * SNAPSHOT: Delivery instructions at time of order
-   */
-  delivery_instructions?: string | null;
-  /**
-   * Delivery instructions (e.g., "Gate code 1234")
-   */
-  notes?: string | null;
-  /**
-   * Receivers name
-   */
-  contact_name?: string | null;
-  /**
-   * Receivers phone
-   */
-  contact_phone?: string | null;
-  /**
-   * e.g., Home, Office
-   */
-  label?: ('home' | 'office' | 'other') | null;
-  /**
-   * SNAPSHOT: Merchant full-text address at time of order
-   */
-  merchant_formatted_address?: string | null;
-  /**
-   * SNAPSHOT: Merchant Lat/Lng at time of order
-   */
-  merchant_coordinates?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * SNAPSHOT: Merchant street name at time of order
-   */
-  merchant_street?: string | null;
-  /**
-   * SNAPSHOT: Merchant floor, unit, or room number at time of order
-   */
-  merchant_floor_unit_room?: string | null;
-  /**
-   * SNAPSHOT: Merchant delivery instructions at time of order
-   */
-  merchant_delivery_instructions?: string | null;
-  /**
-   * SNAPSHOT: Merchant custom label at time of order
-   */
-  merchant_label?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * Records the financial exchange
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2277,17 +1908,9 @@ export interface Transaction {
    */
   payment_method?: string | null;
   /**
-   * Payment purpose: original order or a post-checkout priority fee
+   * Payment purpose
    */
   transaction_type?: string | null;
-  /**
-   * Final Lalamove priority fee after this payment is applied
-   */
-  priority_fee_total?: number | null;
-  /**
-   * Lalamove application state for a priority-fee payment
-   */
-  priority_fee_fulfillment_status?: string | null;
   /**
    * Amount charged
    */
@@ -2445,243 +2068,19 @@ export interface OrderTracking {
   /**
    * The status moved TO
    */
-  status: 'pending' | 'accepted' | 'preparing' | 'ready_for_pickup' | 'on_delivery' | 'delivered' | 'cancelled';
+  status: 'pending' | 'accepted' | 'preparing' | 'ready_for_pickup' | 'delivered' | 'cancelled';
   /**
    * When the change happened
    */
   timestamp: string;
   /**
-   * Who triggered it? (Driver, Merchant Staff, System)
+   * Who triggered the status change?
    */
   actor?: (number | null) | User;
   /**
    * e.g., "Kitchen marked order as ready"
    */
   description?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Manages the logistics of "Who is bringing this?"
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "driver-assignments".
- */
-export interface DriverAssignment {
-  id: number;
-  /**
-   * Link to order
-   */
-  order: number | Order;
-  /**
-   * The assigned driver
-   */
-  driver: number | Driver;
-  status: 'offered' | 'accepted' | 'rejected' | 'completed';
-  /**
-   * When the driver was pinged
-   */
-  assigned_at: string;
-  /**
-   * When the driver said "Yes"
-   */
-  accepted_at?: string | null;
-  /**
-   * When delivery finished
-   */
-  completed_at?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Lalamove delivery bookings — replaces internal driver-assignment
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "delivery-bookings".
- */
-export interface DeliveryBooking {
-  id: number;
-  /**
-   * One-to-one relationship with the order
-   */
-  order: number | Order;
-  /**
-   * Lalamove Order ID (returned after placing delivery)
-   */
-  lalamove_order_id?: string | null;
-  /**
-   * Exact recipient remarks submitted in the Lalamove order request
-   */
-  rider_remarks?: string | null;
-  /**
-   * Quotation ID used to place the delivery
-   */
-  lalamove_quotation_id?: string | null;
-  /**
-   * Lalamove public tracking link
-   */
-  share_link?: string | null;
-  /**
-   * Vehicle type: MOTORCYCLE, SEDAN, MPV, VAN, etc.
-   */
-  service_type?: string | null;
-  /**
-   * Scheduled pickup time (if not immediate)
-   */
-  scheduled_at?: string | null;
-  /**
-   * When the Lalamove quotation expires
-   */
-  expires_at?: string | null;
-  /**
-   * Mapped from Lalamove order status
-   */
-  status:
-    | 'pending'
-    | 'assigning_driver'
-    | 'driver_assigned'
-    | 'picked_up'
-    | 'completed'
-    | 'canceled'
-    | 'rejected'
-    | 'expired';
-  /**
-   * Raw status string from Lalamove webhook
-   */
-  lalamove_raw_status?: string | null;
-  last_reconciled_at?: string | null;
-  last_reconciliation_error?: string | null;
-  /**
-   * Actual delivery cost from Lalamove
-   */
-  delivery_fee?: number | null;
-  /**
-   * Lalamove currency code
-   */
-  currency?: string | null;
-  /**
-   * Priority fee / tip added to the delivery
-   */
-  priority_fee?: number | null;
-  /**
-   * Lalamove rider name (populated when assigned)
-   */
-  driver_name?: string | null;
-  /**
-   * Lalamove rider phone (populated when assigned)
-   */
-  driver_phone?: string | null;
-  /**
-   * License plate of the rider's vehicle
-   */
-  driver_plate_number?: string | null;
-  /**
-   * Profile photo URL of the rider
-   */
-  driver_photo_url?: string | null;
-  /**
-   * Rider current latitude (live from Lalamove, updated every 10s)
-   */
-  driver_lat?: number | null;
-  /**
-   * Rider current longitude
-   */
-  driver_lng?: number | null;
-  /**
-   * Last time the rider location was refreshed
-   */
-  driver_location_updated_at?: string | null;
-  /**
-   * Merchant / pickup location address
-   */
-  pickup_address?: string | null;
-  /**
-   * Pickup latitude
-   */
-  pickup_lat?: number | null;
-  /**
-   * Pickup longitude
-   */
-  pickup_lng?: number | null;
-  /**
-   * Customer delivery address
-   */
-  dropoff_address?: string | null;
-  /**
-   * Dropoff latitude
-   */
-  dropoff_lat?: number | null;
-  /**
-   * Dropoff longitude
-   */
-  dropoff_lng?: number | null;
-  /**
-   * Distance from Lalamove (meters)
-   */
-  distance_meters?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Sampled Lalamove driver coordinates for delivery tracking
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "delivery-location-history".
- */
-export interface DeliveryLocationHistory {
-  id: number;
-  order: number | Order;
-  driver_id: string;
-  latitude: number;
-  longitude: number;
-  provider_updated_at?: string | null;
-  observed_at: string;
-  dedupe_key: string;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Durable delivery fulfillment work and reconciliation status
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "delivery-fulfillment-outbox".
- */
-export interface DeliveryFulfillmentOutbox {
-  id: number;
-  order: number | Order;
-  status: 'pending' | 'submitting' | 'booked' | 'retryable' | 'unknown' | 'reconciliation_required' | 'failed';
-  attempt_count: number;
-  next_attempt_at?: string | null;
-  lease_expires_at?: string | null;
-  last_attempt_at?: string | null;
-  submission_started_at?: string | null;
-  lalamove_order_id?: string | null;
-  rider_remarks?: string | null;
-  last_request_id?: string | null;
-  last_error?: string | null;
-  manual_intervention_required?: boolean | null;
-  manual_alerted_at?: string | null;
-  reconciliation_note?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Audit trail for each Lalamove delivery booking attempt
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "delivery-fulfillment-attempts".
- */
-export interface DeliveryFulfillmentAttempt {
-  id: number;
-  outbox: number | DeliveryFulfillmentOutbox;
-  attempt_number: number;
-  status: 'started' | 'booked' | 'retryable' | 'unknown' | 'failed';
-  request_id: string;
-  lalamove_order_id?: string | null;
-  http_status?: number | null;
-  error?: string | null;
-  started_at: string;
-  completed_at?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2730,10 +2129,6 @@ export interface OrderDiscount {
    */
   food_discount?: number | null;
   /**
-   * Pesos discounted on the delivery and priority fee legs
-   */
-  delivery_discount?: number | null;
-  /**
    * Who pays for this discount at settlement
    */
   funded_by?: ('platform' | 'vendor' | 'split') | null;
@@ -2779,15 +2174,6 @@ export interface Coupon {
    * Cap for percentage coupons, e.g. 20% off up to ₱100.
    */
   max_discount_amount?: number | null;
-  applies_to: 'food_subtotal' | 'delivery_fee' | 'both';
-  /**
-   * Zero out the delivery fee leg (capped below when set).
-   */
-  free_delivery?: boolean | null;
-  /**
-   * Max pesos discounted on delivery, e.g. free delivery up to ₱80.
-   */
-  delivery_discount_cap?: number | null;
   /**
    * Brand that owns this coupon (e.g. Jollibee). Empty = platform-wide.
    */
@@ -2824,7 +2210,7 @@ export interface Coupon {
    */
   limit_per_order_items?: number | null;
   /**
-   * One coupon per order (recommended for food delivery).
+   * One coupon per order.
    */
   individual_use?: boolean | null;
   max_coupons_per_order?: number | null;
@@ -2860,9 +2246,7 @@ export interface Coupon {
   /**
    * Only these payment methods qualify. Empty = all methods.
    */
-  allowed_payment_methods?:
-    | ('card' | 'gcash' | 'grab_pay' | 'paymaya' | 'billease' | 'dob' | 'brankas' | 'qrph')[]
-    | null;
+  allowed_payment_methods?: ('card' | 'gcash' | 'grab_pay' | 'paymaya' | 'billease' | 'brankas' | 'qrph')[] | null;
   /**
    * Optional daypart schedule, e.g. lunch rush Mon-Fri 11:00-14:00.
    */
@@ -2933,9 +2317,8 @@ export interface CouponRedemption {
     | boolean
     | null;
   food_discount: number;
-  delivery_discount: number;
   /**
-   * food_discount + delivery_discount
+   * Total coupon discount applied to the order
    */
   total_discount: number;
   funded_by: 'platform' | 'vendor' | 'split';
@@ -2984,17 +2367,9 @@ export interface Review {
    */
   merchant: number | Merchant;
   /**
-   * Reviewed entity (optional)
-   */
-  driver?: (number | null) | Driver;
-  /**
    * 1-5 stars
    */
   merchant_rating: number;
-  /**
-   * 1-5 stars
-   */
-  driver_rating?: number | null;
   /**
    * User feedback
    */
@@ -3576,7 +2951,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'delivery-fulfillment' | 'notification-fanout';
+        taskSlug: 'inline' | 'payment-reconciliation' | 'notification-fanout';
         taskID: string;
         input?:
           | {
@@ -3609,7 +2984,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'delivery-fulfillment' | 'notification-fanout') | null;
+  taskSlug?: ('inline' | 'payment-reconciliation' | 'notification-fanout') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -3693,10 +3068,6 @@ export interface PayloadLockedDocument {
         value: number | Merchant;
       } | null)
     | ({
-        relationTo: 'drivers';
-        value: number | Driver;
-      } | null)
-    | ({
         relationTo: 'merchant-categories';
         value: number | MerchantCategory;
       } | null)
@@ -3721,10 +3092,6 @@ export interface PayloadLockedDocument {
         value: number | OrderItem;
       } | null)
     | ({
-        relationTo: 'delivery-locations';
-        value: number | DeliveryLocation;
-      } | null)
-    | ({
         relationTo: 'transactions';
         value: number | Transaction;
       } | null)
@@ -3747,26 +3114,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'order-tracking';
         value: number | OrderTracking;
-      } | null)
-    | ({
-        relationTo: 'driver-assignments';
-        value: number | DriverAssignment;
-      } | null)
-    | ({
-        relationTo: 'delivery-bookings';
-        value: number | DeliveryBooking;
-      } | null)
-    | ({
-        relationTo: 'delivery-location-history';
-        value: number | DeliveryLocationHistory;
-      } | null)
-    | ({
-        relationTo: 'delivery-fulfillment-outbox';
-        value: number | DeliveryFulfillmentOutbox;
-      } | null)
-    | ({
-        relationTo: 'delivery-fulfillment-attempts';
-        value: number | DeliveryFulfillmentAttempt;
       } | null)
     | ({
         relationTo: 'order-discounts';
@@ -4057,7 +3404,6 @@ export interface AddressesSelect<T extends boolean = true> {
   subpremise?: T;
   street?: T;
   floor_unit_room?: T;
-  delivery_instructions?: T;
   label?: T;
   barangay?: T;
   locality?: T;
@@ -4075,7 +3421,6 @@ export interface AddressesSelect<T extends boolean = true> {
   last_geocoded_at?: T;
   verification_method?: T;
   address_boundary?: T;
-  service_radius_meters?: T;
   accessibility_notes?: T;
   landmark_description?: T;
   address_type?: T;
@@ -4268,15 +3613,6 @@ export interface MerchantsSelect<T extends boolean = true> {
   operationalStatus?: T;
   operatingHours?: T;
   specialHours?: T;
-  deliverySettings?:
-    | T
-    | {
-        minimumOrderAmount?: T;
-        deliveryFee?: T;
-        freeDeliveryThreshold?: T;
-        estimatedDeliveryTimeMinutes?: T;
-        maxDeliveryTimeMinutes?: T;
-      };
   media?:
     | T
     | {
@@ -4294,56 +3630,8 @@ export interface MerchantsSelect<T extends boolean = true> {
   merchant_latitude?: T;
   merchant_longitude?: T;
   location_accuracy_radius?: T;
-  delivery_radius_meters?: T;
-  max_delivery_radius_meters?: T;
-  min_order_amount?: T;
-  delivery_fee_base?: T;
-  delivery_fee_per_km?: T;
-  free_delivery_threshold?: T;
   merchant_coordinates?: T;
-  service_area_geometry?: T;
-  priority_zones_geometry?: T;
-  restricted_areas_geometry?: T;
-  delivery_zones_geometry?: T;
-  service_area?: T;
-  priority_zones?: T;
-  restricted_areas?: T;
-  delivery_zones?: T;
-  avg_delivery_time_minutes?: T;
-  delivery_success_rate?: T;
-  peak_hours_multiplier?: T;
-  delivery_hours?: T;
-  is_currently_delivering?: T;
-  next_available_slot?: T;
   timezone?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "drivers_select".
- */
-export interface DriversSelect<T extends boolean = true> {
-  user?: T;
-  status?: T;
-  isActive?: T;
-  onboardingDate?: T;
-  licenseNumber?: T;
-  licenseExpiry?: T;
-  vehicleType?: T;
-  vehicleModel?: T;
-  vehiclePlateNumber?: T;
-  vehicleColor?: T;
-  ratingAverage?: T;
-  totalDeliveries?: T;
-  current_latitude?: T;
-  current_longitude?: T;
-  current_coordinates?: T;
-  preferred_service_radius_meters?: T;
-  service_area?: T;
-  activeAddress?: T;
-  driving_license_image?: T;
-  vehicle_registration_image?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4462,7 +3750,6 @@ export interface CartItemsSelect<T extends boolean = true> {
   selectedModifiers?: T;
   selectedAddons?: T;
   specialInstructions?: T;
-  notesForRider?: T;
   itemHash?: T;
   isAvailable?: T;
   unavailableReason?: T;
@@ -4482,21 +3769,14 @@ export interface OrdersSelect<T extends boolean = true> {
   fulfillment_type?: T;
   total?: T;
   subtotal?: T;
-  delivery_fee?: T;
   platform_fee?: T;
-  priority_fee?: T;
   discount_total?: T;
   coupon_code?: T;
-  free_delivery_applied?: T;
   notes?: T;
   placed_at?: T;
   checkout_idempotency_key?: T;
   checkout_address_id?: T;
   checkout_context_hash?: T;
-  lalamove_order_id?: T;
-  delivery_service_type?: T;
-  delivery_status?: T;
-  delivery_tracking_link?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4519,30 +3799,6 @@ export interface OrderItemsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "delivery-locations_select".
- */
-export interface DeliveryLocationsSelect<T extends boolean = true> {
-  order?: T;
-  formatted_address?: T;
-  coordinates?: T;
-  street?: T;
-  floor_unit_room?: T;
-  delivery_instructions?: T;
-  notes?: T;
-  contact_name?: T;
-  contact_phone?: T;
-  label?: T;
-  merchant_formatted_address?: T;
-  merchant_coordinates?: T;
-  merchant_street?: T;
-  merchant_floor_unit_room?: T;
-  merchant_delivery_instructions?: T;
-  merchant_label?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "transactions_select".
  */
 export interface TransactionsSelect<T extends boolean = true> {
@@ -4552,8 +3808,6 @@ export interface TransactionsSelect<T extends boolean = true> {
   refund_id?: T;
   payment_method?: T;
   transaction_type?: T;
-  priority_fee_total?: T;
-  priority_fee_fulfillment_status?: T;
   amount?: T;
   currency?: T;
   status?: T;
@@ -4657,111 +3911,6 @@ export interface OrderTrackingSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "driver-assignments_select".
- */
-export interface DriverAssignmentsSelect<T extends boolean = true> {
-  order?: T;
-  driver?: T;
-  status?: T;
-  assigned_at?: T;
-  accepted_at?: T;
-  completed_at?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "delivery-bookings_select".
- */
-export interface DeliveryBookingsSelect<T extends boolean = true> {
-  order?: T;
-  lalamove_order_id?: T;
-  rider_remarks?: T;
-  lalamove_quotation_id?: T;
-  share_link?: T;
-  service_type?: T;
-  scheduled_at?: T;
-  expires_at?: T;
-  status?: T;
-  lalamove_raw_status?: T;
-  last_reconciled_at?: T;
-  last_reconciliation_error?: T;
-  delivery_fee?: T;
-  currency?: T;
-  priority_fee?: T;
-  driver_name?: T;
-  driver_phone?: T;
-  driver_plate_number?: T;
-  driver_photo_url?: T;
-  driver_lat?: T;
-  driver_lng?: T;
-  driver_location_updated_at?: T;
-  pickup_address?: T;
-  pickup_lat?: T;
-  pickup_lng?: T;
-  dropoff_address?: T;
-  dropoff_lat?: T;
-  dropoff_lng?: T;
-  distance_meters?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "delivery-location-history_select".
- */
-export interface DeliveryLocationHistorySelect<T extends boolean = true> {
-  order?: T;
-  driver_id?: T;
-  latitude?: T;
-  longitude?: T;
-  provider_updated_at?: T;
-  observed_at?: T;
-  dedupe_key?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "delivery-fulfillment-outbox_select".
- */
-export interface DeliveryFulfillmentOutboxSelect<T extends boolean = true> {
-  order?: T;
-  status?: T;
-  attempt_count?: T;
-  next_attempt_at?: T;
-  lease_expires_at?: T;
-  last_attempt_at?: T;
-  submission_started_at?: T;
-  lalamove_order_id?: T;
-  rider_remarks?: T;
-  last_request_id?: T;
-  last_error?: T;
-  manual_intervention_required?: T;
-  manual_alerted_at?: T;
-  reconciliation_note?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "delivery-fulfillment-attempts_select".
- */
-export interface DeliveryFulfillmentAttemptsSelect<T extends boolean = true> {
-  outbox?: T;
-  attempt_number?: T;
-  status?: T;
-  request_id?: T;
-  lalamove_order_id?: T;
-  http_status?: T;
-  error?: T;
-  started_at?: T;
-  completed_at?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "order-discounts_select".
  */
 export interface OrderDiscountsSelect<T extends boolean = true> {
@@ -4772,7 +3921,6 @@ export interface OrderDiscountsSelect<T extends boolean = true> {
   coupon?: T;
   coupon_snapshot?: T;
   food_discount?: T;
-  delivery_discount?: T;
   funded_by?: T;
   vendor_share_pct?: T;
   platform_share?: T;
@@ -4792,9 +3940,6 @@ export interface CouponsSelect<T extends boolean = true> {
   discount_type?: T;
   amount?: T;
   max_discount_amount?: T;
-  applies_to?: T;
-  free_delivery?: T;
-  delivery_discount_cap?: T;
   vendor?: T;
   merchant_scope?: T;
   merchants?: T;
@@ -4843,7 +3988,6 @@ export interface CouponRedemptionsSelect<T extends boolean = true> {
   code_snapshot?: T;
   coupon_snapshot?: T;
   food_discount?: T;
-  delivery_discount?: T;
   total_discount?: T;
   funded_by?: T;
   vendor_share_pct?: T;
@@ -4863,9 +4007,7 @@ export interface ReviewsSelect<T extends boolean = true> {
   order?: T;
   customer?: T;
   merchant?: T;
-  driver?: T;
   merchant_rating?: T;
-  driver_rating?: T;
   comment?: T;
   is_public?: T;
   updatedAt?: T;
@@ -5314,34 +4456,6 @@ export interface SystemSetting {
    * Global kill-switch for coupon codes (WooCommerce wc_coupons_enabled parity). When off, no coupon can be validated or applied.
    */
   couponsEnabled?: boolean | null;
-  /**
-   * Select which delivery provider to use for order bookings.
-   */
-  deliveryProvider: 'lalamove' | 'native';
-  lalamove?: {
-    /**
-     * Lalamove API key (pk_test_xxx or pk_prod_xxx)
-     */
-    apiKey?: string | null;
-    /**
-     * Lalamove API secret (sk_test_xxx or sk_prod_xxx)
-     */
-    apiSecret?: string | null;
-    /**
-     * Lalamove market code (e.g. PH for Philippines)
-     */
-    market?: string | null;
-    /**
-     * Use Lalamove sandbox environment for testing.
-     */
-    sandbox?: boolean | null;
-  };
-  native?: {
-    /**
-     * Base URL for the native rider application.
-     */
-    riderAppUrl?: string | null;
-  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -5370,20 +4484,6 @@ export interface PayloadJobsStat {
 export interface SystemSettingsSelect<T extends boolean = true> {
   maintenanceMode?: T;
   couponsEnabled?: T;
-  deliveryProvider?: T;
-  lalamove?:
-    | T
-    | {
-        apiKey?: T;
-        apiSecret?: T;
-        market?: T;
-        sandbox?: T;
-      };
-  native?:
-    | T
-    | {
-        riderAppUrl?: T;
-      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -5400,9 +4500,9 @@ export interface PayloadJobsStatsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "TaskDelivery-fulfillment".
+ * via the `definition` "TaskPayment-reconciliation".
  */
-export interface TaskDeliveryFulfillment {
+export interface TaskPaymentReconciliation {
   input?: unknown;
   output?: unknown;
 }

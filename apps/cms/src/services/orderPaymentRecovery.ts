@@ -52,8 +52,11 @@ export function isLatestFailedPaymentAttempt(
 }
 
 export function buildOrderPaymentSummary(orderStatus: unknown, transactions: any[]) {
-  const latest = transactions[0] || null
-  const isPaid = transactions.some(
+  const orderTransactions = transactions.filter(
+    (transaction) => String(transaction?.transaction_type || '').toLowerCase() !== 'priority_fee',
+  )
+  const latest = orderTransactions[0] || null
+  const isPaid = orderTransactions.some(
     (transaction) => String(transaction?.status || '').toLowerCase() === 'paid',
   )
   const paymentStatus = isPaid

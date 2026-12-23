@@ -147,7 +147,7 @@ spec:
             # Or run scripts/cloud-run-sync-env.sh (Cloud Shell) which does all
             # of this from apps/cms/.env automatically.
             # -----------------------------------------------------------------
-            - name: CALSITER_DATABASE_URI
+            - name: DATABASE_URI
               valueFrom:
                 secretKeyRef:
                   name: calsiter-database-uri

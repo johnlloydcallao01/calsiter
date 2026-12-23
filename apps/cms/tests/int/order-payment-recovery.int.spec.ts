@@ -11,7 +11,6 @@ import {
   findLinkedPendingOrder,
 } from '../../src/services/checkoutSnapshotPersistence'
 import { checkoutPaymentResumeHandler } from '../../src/endpoints/checkoutPaymentResume'
-import { ensureCheckoutPayment } from '../../src/endpoints/checkoutPrepare'
 import { paymongoWebhook } from '../../src/endpoints/paymongoWebhook'
 
 describe('pending order payment recovery', () => {
@@ -123,10 +122,7 @@ describe('pending order payment recovery', () => {
       data: expect.objectContaining({ status: 'paid' }),
     }))
     expect(request.payload.db.commitTransaction).toHaveBeenCalledTimes(1)
-    expect(request.payload.create).toHaveBeenCalledWith(expect.objectContaining({
-      collection: 'delivery-fulfillment-outbox',
-      data: { order: 17, status: 'pending', attempt_count: 0 },
-    }))
+    expect(request.payload.create).not.toHaveBeenCalled()
   })
 
   it('resolves the unique existing transaction when the customer provides its order and intent', async () => {
@@ -153,7 +149,7 @@ describe('pending order payment recovery', () => {
 
     const response = await checkoutPaymentResumeHandler(request as any)
 
-    expect(response.status).toBe(401)
+    expect(response.status).toBe(404)
     expect(fetch).not.toHaveBeenCalled()
     expect(request.payload.update).not.toHaveBeenCalled()
   })
@@ -227,7 +223,7 @@ describe('pending order payment recovery', () => {
     expect(request.payload.db.beginTransaction).not.toHaveBeenCalled()
   })
 
-  it('repeats paid reconciliation without creating a duplicate delivery outbox', async () => {
+  it('repeats paid reconciliation without duplicating payment side effects', async () => {
     const request = createReconcileRequest()
     vi.stubGlobal('fetch', vi.fn(async () => providerResponse({
       id: 'pi_existing',
@@ -239,13 +235,13 @@ describe('pending order payment recovery', () => {
 
     expect(first.status).toBe(200)
     expect(second.status).toBe(200)
-    expect(request.payload.create).toHaveBeenCalledTimes(1)
+    expect(request.payload.create).not.toHaveBeenCalled()
     expect(request.payload.db.commitTransaction).toHaveBeenCalledTimes(2)
   })
 
-  it('rolls back paid reconciliation if delivery outbox persistence fails', async () => {
+  it('rolls back paid reconciliation if payment persistence fails', async () => {
     const request = createReconcileRequest()
-    request.payload.create.mockRejectedValue(new Error('outbox write failed'))
+    request.payload.update.mockRejectedValueOnce(new Error('payment update failed'))
     vi.stubGlobal('fetch', vi.fn(async () => providerResponse({
       id: 'pi_existing',
       attributes: { status: 'succeeded', amount: 12500, currency: 'PHP' },
@@ -256,38 +252,6 @@ describe('pending order payment recovery', () => {
     expect(response.status).toBe(500)
     expect(request.payload.db.rollbackTransaction).toHaveBeenCalledTimes(1)
     expect(request.payload.db.commitTransaction).not.toHaveBeenCalled()
-  })
-
-  it('ensures a delivery outbox when checkout reuses an already-paid transaction', async () => {
-    const outboxes: any[] = []
-    const req = {
-      payload: {
-        find: vi.fn(async () => ({ docs: [...outboxes] })),
-        create: vi.fn(async ({ data }: any) => {
-          const outbox = { id: 40, ...data }
-          outboxes.push(outbox)
-          return outbox
-        }),
-        update: vi.fn(async () => undefined),
-      },
-    }
-    const args = {
-      req: req as any,
-      order: { id: 17, status: 'pending', fulfillment_type: 'delivery' },
-      transaction: { id: 20, status: 'paid' },
-      idempotencyKey: 'checkout-idempotency-key',
-      paymentMethod: 'qrph',
-      requestId: 'request-1',
-    }
-
-    await ensureCheckoutPayment(args)
-    await ensureCheckoutPayment(args)
-
-    expect(req.payload.create).toHaveBeenCalledTimes(1)
-    expect(req.payload.create).toHaveBeenCalledWith(expect.objectContaining({
-      collection: 'delivery-fulfillment-outbox',
-      data: { order: 17, status: 'pending', attempt_count: 0 },
-    }))
   })
 
   it('offers method selection instead of reopening an active QR payment action', async () => {
@@ -682,7 +646,7 @@ describe('pending order payment recovery', () => {
     expect(payload.update).not.toHaveBeenCalled()
   })
 
-  it('commits paid delivery state and its unique fulfillment request together', async () => {
+  it('commits paid pickup order state atomically', async () => {
     const webhookSecret = 'test_webhook_secret'
     vi.stubEnv('CALSITER_PAYMONGO_WEBHOOK_SECRET', webhookSecret)
     const transaction = {
@@ -694,16 +658,13 @@ describe('pending order payment recovery', () => {
       currency: 'PHP',
       payment_intent_id: 'pi_paid',
     }
-    const order = { id: 17, status: 'pending', fulfillment_type: 'delivery' }
+    const order = { id: 17, status: 'pending', fulfillment_type: 'pickup' }
     const payload = {
       find: vi.fn(async ({ collection }: { collection: string }) => ({
         docs: collection === 'transactions' ? [transaction] : [],
       })),
       findByID: vi.fn(async () => order),
-      create: vi.fn(async ({ collection, data }: { collection: string; data: object }) => ({
-        id: collection === 'delivery-fulfillment-outbox' ? 40 : 41,
-        ...data,
-      })),
+      create: vi.fn(async ({ data }: { data: object }) => ({ id: 41, ...data })),
       update: vi.fn(async () => transaction),
       db: {
         beginTransaction: vi.fn(async () => 'payment-tx'),
@@ -740,10 +701,7 @@ describe('pending order payment recovery', () => {
     const response = await paymongoWebhook(req as any)
 
     expect(response.status).toBe(200)
-    expect(payload.create).toHaveBeenCalledWith(expect.objectContaining({
-      collection: 'delivery-fulfillment-outbox',
-      data: { order: 17, status: 'pending', attempt_count: 0 },
-    }))
+    expect(payload.create).not.toHaveBeenCalled()
     expect(payload.db.commitTransaction).toHaveBeenCalledWith('payment-tx')
     expect(payload.db.rollbackTransaction).not.toHaveBeenCalled()
   })
@@ -918,7 +876,7 @@ function createReconcileRequest(options: {
     customer: { id: 2, user: { id: 42 } },
     merchant: { id: 3, outletName: 'Test Merchant' },
     status: 'pending',
-    fulfillment_type: 'delivery',
+    fulfillment_type: 'pickup',
     total: options.orderTotal ?? 125,
   }
   return {

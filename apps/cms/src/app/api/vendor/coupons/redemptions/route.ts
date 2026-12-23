@@ -85,7 +85,6 @@ function sanitizeRedemption(raw: Record<string, any>): Record<string, any> {
     customer: sanitizeCustomerBrief(raw.customer),
     code_snapshot: str(raw.code_snapshot, ''),
     food_discount: num(raw.food_discount, 0),
-    delivery_discount: num(raw.delivery_discount, 0),
     total_discount: num(raw.total_discount, 0),
     funded_by: str(raw.funded_by, 'platform'),
     vendor_share_pct: num(raw.vendor_share_pct, 0),

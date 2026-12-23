@@ -4,7 +4,7 @@
  * Follows docs/BFF-pattern.md: backend owns context resolution, joins, filtering, pagination,
  * and sanitization with overrideAccess:true. Frontend is thin consumer.
  *
- * GET /api/admin/orders?page=1&limit=10&search=&status=pending,delivered&payment_status=paid,unpaid&fulfillment_type=delivery&delivery_status=completed&sort=-placed_at
+ * GET /api/admin/orders?page=1&limit=10&search=&status=pending,delivered&payment_status=paid,unpaid&fulfillment_type=pickup&sort=-placed_at
  *     -> { docs, pagination, stats, meta }
  * Access: admin-only via authenticateAdmin (JWT Bearer/JWT or payload-token cookie)
  */
@@ -123,23 +123,14 @@ function sanitizeOrderDoc(raw: Record<string, any>): Record<string, any> {
     id,
     orderNumber,
     status: str(raw.status, 'pending'),
-    fulfillment_type: str(raw.fulfillment_type, 'delivery'),
+    fulfillment_type: str(raw.fulfillment_type, 'pickup'),
     total: num(raw.total, 0),
     subtotal: num(raw.subtotal, 0),
-    delivery_fee: num(raw.delivery_fee, 0),
     platform_fee: num(raw.platform_fee, 0),
-    priority_fee: num(raw.priority_fee, 0),
     discount_total: num(raw.discount_total, 0),
     coupon_code: optionalString(raw.coupon_code),
-    free_delivery_applied: !!raw.free_delivery_applied,
     placed_at: raw.placed_at ? String(raw.placed_at) : null,
     notes: optionalString(raw.notes),
-    lalamove: {
-      orderId: optionalString(raw.lalamove_order_id),
-      serviceType: optionalString(raw.delivery_service_type) || 'MOTORCYCLE',
-      status: str(raw.delivery_status, 'none'),
-      trackingLink: optionalString(raw.delivery_tracking_link),
-    },
     payment_method: optionalString(raw.payment_method),
     payment_status: optionalString(raw.payment_status)?.toLowerCase() || 'unpaid',
     merchant: sanitizeMerchantBrief(raw.merchant),
@@ -162,22 +153,11 @@ const STATUS_SET = new Set([
   'accepted',
   'preparing',
   'ready_for_pickup',
-  'on_delivery',
   'delivered',
   'cancelled',
 ])
 const PAYMENT_STATUS_SET = new Set(['unpaid', 'pending', 'paid', 'failed', 'refunded'])
-const FULFILLMENT_SET = new Set(['delivery', 'pickup'])
-const DELIVERY_STATUS_SET = new Set([
-  'none',
-  'pending',
-  'assigning_driver',
-  'driver_assigned',
-  'picked_up',
-  'completed',
-  'canceled',
-  'expired',
-])
+const FULFILLMENT_SET = new Set(['pickup'])
 const ALLOWED_SORT = new Set([
   '-placed_at',
   'placed_at',
@@ -189,8 +169,6 @@ const ALLOWED_SORT = new Set([
   '-status',
   'fulfillment_type',
   '-fulfillment_type',
-  'delivery_status',
-  '-delivery_status',
 ])
 
 export async function GET(request: NextRequest) {
@@ -229,7 +207,6 @@ type OrdersStats = {
   paidOrderCount: number
   statusBreakdown: Record<string, number>
   fulfillmentBreakdown: Record<string, number>
-  deliveryStatusBreakdown: Record<string, number>
   totalRevenue: number
 }
 
@@ -248,7 +225,7 @@ async function getOrdersStats(payload: Payload): Promise<OrdersStats> {
       const [aggRows, revRows] = await Promise.all([
         oRows(
           payload,
-          sql`SELECT COALESCE(status::text,'pending') AS s, COALESCE(fulfillment_type::text,'delivery') AS f, COALESCE(delivery_status::text,'none') AS d, COUNT(*)::int AS c, GROUPING(status::text)::int AS g_s, GROUPING(fulfillment_type::text)::int AS g_f, GROUPING(delivery_status::text)::int AS g_d FROM orders GROUP BY GROUPING SETS ((status::text),(fulfillment_type::text),(delivery_status::text),()) ORDER BY g_s, g_f, g_d`,
+          sql`SELECT COALESCE(status::text,'pending') AS s, COALESCE(fulfillment_type::text,'pickup') AS f, COUNT(*)::int AS c, GROUPING(status::text)::int AS g_s, GROUPING(fulfillment_type::text)::int AS g_f FROM orders GROUP BY GROUPING SETS ((status::text),(fulfillment_type::text),()) ORDER BY g_s, g_f`,
         ),
         // Revenue counts verified transactions; the average denominator counts their distinct orders.
         oRows(payload, sql`SELECT COALESCE(SUM(amount::numeric),0) AS revenue, COUNT(DISTINCT order_id)::int AS paid_order_count FROM transactions WHERE status='paid'`),
@@ -257,23 +234,17 @@ async function getOrdersStats(payload: Payload): Promise<OrdersStats> {
       for (const s of STATUS_SET) statusBreakdown[s] = 0
       const fulfillmentBreakdown: Record<string, number> = {}
       for (const f of FULFILLMENT_SET) fulfillmentBreakdown[f] = 0
-      const deliveryStatusBreakdown: Record<string, number> = {}
-      for (const d of DELIVERY_STATUS_SET) deliveryStatusBreakdown[d] = 0
       let totalAll = 0
       for (const r of aggRows) {
         const gS = Number(r.g_s ?? 0)
         const gF = Number(r.g_f ?? 0)
-        const gD = Number(r.g_d ?? 0)
-        if (gS === 0 && gF === 1 && gD === 1) {
+        if (gS === 0 && gF === 1) {
           const st = String(r.s || 'pending')
           statusBreakdown[st] = (statusBreakdown[st] || 0) + Number(r.c ?? 0)
-        } else if (gS === 1 && gF === 0 && gD === 1) {
-          const ft = String(r.f || 'delivery')
+        } else if (gS === 1 && gF === 0) {
+          const ft = String(r.f || 'pickup')
           fulfillmentBreakdown[ft] = (fulfillmentBreakdown[ft] || 0) + Number(r.c ?? 0)
-        } else if (gS === 1 && gF === 1 && gD === 0) {
-          const ds = String(r.d || 'none')
-          deliveryStatusBreakdown[ds] = (deliveryStatusBreakdown[ds] || 0) + Number(r.c ?? 0)
-        } else if (gS === 1 && gF === 1 && gD === 1) {
+        } else if (gS === 1 && gF === 1) {
           totalAll = Number(r.c ?? 0)
         }
       }
@@ -282,7 +253,6 @@ async function getOrdersStats(payload: Payload): Promise<OrdersStats> {
         paidOrderCount: Number(revRows[0]?.paid_order_count ?? 0),
         statusBreakdown,
         fulfillmentBreakdown,
-        deliveryStatusBreakdown,
         totalRevenue: Number(revRows[0]?.revenue ?? 0),
       }
     },
@@ -302,7 +272,6 @@ async function buildOrdersList(payload: Payload, searchParams: URLSearchParams) 
     const statusCsv = parseCsv(searchParams.get('status'))
     const paymentStatusCsv = parseCsv(searchParams.get('payment_status'))
     const fulfillmentCsv = parseCsv(searchParams.get('fulfillment_type'))
-    const deliveryStatusCsv = parseCsv(searchParams.get('delivery_status'))
 
     const where: Record<string, any> = {}
     const and: any[] = []
@@ -314,14 +283,12 @@ async function buildOrdersList(payload: Payload, searchParams: URLSearchParams) 
         and.push({
           or: [
             { id: { equals: numericId } },
-            { lalamove_order_id: { contains: search } },
             { notes: { contains: search } },
           ],
         })
       } else {
         and.push({
           or: [
-            { lalamove_order_id: { contains: search } },
             { notes: { contains: search } },
             { coupon_code: { contains: search } },
           ],
@@ -339,10 +306,6 @@ async function buildOrdersList(payload: Payload, searchParams: URLSearchParams) 
     if (fulfillmentCsv.length) {
       const filtered = fulfillmentCsv.filter((v) => FULFILLMENT_SET.has(v))
       if (filtered.length) where.fulfillment_type = { in: filtered }
-    }
-    if (deliveryStatusCsv.length) {
-      const filtered = deliveryStatusCsv.filter((v) => DELIVERY_STATUS_SET.has(v))
-      if (filtered.length) where.delivery_status = { in: filtered }
     }
     const filteredPaymentStatuses = paymentStatusCsv.filter((value) => PAYMENT_STATUS_SET.has(value))
     if (filteredPaymentStatuses.length) {
@@ -476,7 +439,7 @@ async function buildOrdersList(payload: Payload, searchParams: URLSearchParams) 
       })
     })
 
-    const { totalAll, paidOrderCount, statusBreakdown, fulfillmentBreakdown, deliveryStatusBreakdown, totalRevenue } = stats
+    const { totalAll, paidOrderCount, statusBreakdown, fulfillmentBreakdown, totalRevenue } = stats
     const avgOrderValue = paidOrderCount > 0 ? totalRevenue / paidOrderCount : 0
     const filteredTotal = typeof paginated.totalDocs === 'number' ? paginated.totalDocs : docs.length
 
@@ -495,7 +458,6 @@ async function buildOrdersList(payload: Payload, searchParams: URLSearchParams) 
         filteredTotal,
         statusBreakdown,
         fulfillmentBreakdown,
-        deliveryStatusBreakdown,
         totalRevenue,
         avgOrderValue,
       },
@@ -529,13 +491,9 @@ export async function POST(request: NextRequest) {
     const status = str(body.status, 'pending').toLowerCase()
     if (!STATUS_SET.has(status)) return NextResponse.json({ error: `Invalid status: ${body.status}` }, { status: 400 })
 
-    const fulfillmentType = str(body.fulfillment_type || body.fulfillmentType, '')
+    const fulfillmentType = str(body.fulfillment_type || body.fulfillmentType, 'pickup').toLowerCase()
     if (!FULFILLMENT_SET.has(fulfillmentType))
-      return NextResponse.json({ error: 'fulfillment_type is required (delivery|pickup)' }, { status: 400 })
-
-    const deliveryStatus = str(body.delivery_status, 'none').toLowerCase()
-    if (!DELIVERY_STATUS_SET.has(deliveryStatus))
-      return NextResponse.json({ error: `Invalid delivery_status: ${body.delivery_status}` }, { status: 400 })
+      return NextResponse.json({ error: 'Only pickup fulfillment is supported' }, { status: 400 })
 
     const data: Record<string, any> = {
       customer: typeof customer === 'object' ? customer : Number(customer),
@@ -543,19 +501,12 @@ export async function POST(request: NextRequest) {
       status,
       fulfillment_type: fulfillmentType,
       subtotal: num(body.subtotal, 0),
-      delivery_fee: num(body.delivery_fee, 0),
       platform_fee: num(body.platform_fee, 0),
-      priority_fee: num(body.priority_fee, 0),
       discount_total: num(body.discount_total, 0),
       total: num(body.total, 0),
       coupon_code: optionalString(body.coupon_code),
-      free_delivery_applied: !!body.free_delivery_applied,
       notes: optionalString(body.notes),
       placed_at: optionalString(body.placed_at) || new Date().toISOString(),
-      lalamove_order_id: optionalString(body.lalamove_order_id),
-      delivery_service_type: optionalString(body.delivery_service_type) || 'MOTORCYCLE',
-      delivery_status: deliveryStatus,
-      delivery_tracking_link: optionalString(body.delivery_tracking_link),
     }
     if (Number.isNaN(data.customer) || Number.isNaN(data.merchant))
       return NextResponse.json({ error: 'customer and merchant must be valid IDs' }, { status: 400 })

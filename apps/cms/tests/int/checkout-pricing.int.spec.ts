@@ -8,10 +8,6 @@ import { Orders } from '../../src/collections/Orders'
 import { CartItems } from '../../src/collections/CartItems'
 import { ModifierResolverService, type EffectiveModifierGroup } from '../../src/services/ModifierResolverService'
 import { CheckoutValidationError, priceCheckoutCart } from '../../src/services/checkoutPricing'
-import {
-  distanceInMeters,
-  getFirstOrderFreeDeliveryPromotion,
-} from '../../src/services/firstOrderDeliveryPromotion'
 import { isMerchantOnVacation } from '../../src/utils/vacationMode'
 
 afterEach(() => {
@@ -101,12 +97,9 @@ const modifierGroups: EffectiveModifierGroup[] = [{
 }]
 
 describe('checkout preparation', () => {
-  it('charges the flat platform fee even when delivery and priority charges are waived', () => {
+  it('calculates pickup checkout totals with only the platform fee', () => {
     expect(calculateCheckoutAmounts({
       subtotal: 100,
-      deliveryFee: 80,
-      priorityFee: 25,
-      deliveryDiscount: 105,
     })).toEqual({ platformFee: 2, total: 102 })
   })
 
@@ -183,69 +176,6 @@ describe('checkout preparation', () => {
       merchantId: 300,
       cartItemIds: [2],
     })).resolves.toMatchObject({ subtotal: 180 })
-  })
-
-  it('waives delivery and priority charges through the inclusive 5 km boundary for a new customer', async () => {
-    const count = vi.fn().mockResolvedValue({ totalDocs: 0 })
-    const promotion = await getFirstOrderFreeDeliveryPromotion({
-      payload: { count } as any,
-      customerId: 50,
-      distance: { value: 5, unit: 'km' },
-      deliveryFee: 80,
-      priorityFee: 25,
-    })
-
-    expect(promotion).toEqual({ eligible: true, discount: 105, distanceMeters: 5000 })
-    expect(count).toHaveBeenCalledOnce()
-  })
-
-  it('fails closed outside the limit or when the provider uses an unknown distance unit', async () => {
-    const count = vi.fn()
-    const payload = { count } as any
-
-    await expect(getFirstOrderFreeDeliveryPromotion({
-      payload,
-      customerId: 50,
-      distance: { value: 5001, unit: 'm' },
-      deliveryFee: 80,
-      priorityFee: 25,
-    })).resolves.toEqual({ eligible: false, discount: 0, distanceMeters: 5001 })
-    await expect(getFirstOrderFreeDeliveryPromotion({
-      payload,
-      customerId: 50,
-      distance: { value: 4, unit: 'miles' },
-      deliveryFee: 80,
-      priorityFee: 25,
-    })).resolves.toEqual({ eligible: false, discount: 0, distanceMeters: null })
-    expect(count).not.toHaveBeenCalled()
-    expect(distanceInMeters({ value: 1.5, unit: 'km' })).toBe(1500)
-  })
-
-  it('does not reapply the offer after a previous paid order', async () => {
-    const count = vi.fn().mockResolvedValue({ totalDocs: 1 })
-
-    await expect(getFirstOrderFreeDeliveryPromotion({
-      payload: { count } as any,
-      customerId: 50,
-      distance: { value: 4000, unit: 'm' },
-      deliveryFee: 80,
-      priorityFee: 25,
-    })).resolves.toEqual({ eligible: false, discount: 0, distanceMeters: 4000 })
-    expect(count).toHaveBeenCalledWith(expect.objectContaining({
-      collection: 'transactions',
-      where: expect.objectContaining({
-        and: expect.arrayContaining([
-          { status: { equals: 'paid' } },
-          { 'order.customer': { equals: 50 } },
-          {
-            or: [
-              { transaction_type: { not_equals: 'priority_fee' } },
-              { transaction_type: { exists: false } },
-            ],
-          },
-        ]),
-      }),
-    }))
   })
 
   it('blocks checkout while an outlet is in vacation mode', async () => {
@@ -468,11 +398,9 @@ describe('checkout preparation', () => {
       id: 77,
       customer: 5,
       subtotal: 90,
-      delivery_fee: 0,
-      priority_fee: 0,
       total: 90,
       checkout_address_id: '8',
-      checkout_context_hash: checkoutContextHash([cartItem], address),
+      checkout_context_hash: checkoutContextHash([cartItem], address, '+14155552671'),
     }
     const transaction = { id: 99, status: 'pending', payment_method: 'gcash', order: 77 }
     const update = vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
@@ -492,8 +420,6 @@ describe('checkout preparation', () => {
                 ? [{ checkout_cart_item_id: '1', total_price: 90 }]
                 : collection === 'cart-items'
                   ? [cartItem]
-                  : collection === 'delivery-locations'
-                      ? [{ contact_phone: '+1 415 555 2671' }]
                   : [],
       })),
       findByID: vi.fn(async ({ collection }: { collection: string }) => {
@@ -514,6 +440,7 @@ describe('checkout preparation', () => {
       body: {
         merchantId: 300,
         addressId: 8,
+        fulfillmentType: 'pickup',
         cartItemIds: [1],
         contactPhone: '+14155552671',
         paymentMethod: 'gcash',
@@ -562,7 +489,6 @@ describe('checkout preparation', () => {
     const create = vi.fn(async ({ collection }: { collection: string }) => {
       if (collection === 'orders') return { id: 77 }
       if (collection === 'order-items') return { id: 88 }
-      if (collection === 'delivery-locations') return { id: 89 }
       throw new Error('transaction write failed')
     })
     const commitTransaction = vi.fn().mockResolvedValue(undefined)
@@ -609,7 +535,6 @@ describe('checkout preparation', () => {
         }
         throw new Error(`Unexpected lookup: ${collection}`)
       }),
-      findGlobal: vi.fn().mockResolvedValue({ deliveryProvider: 'native' }),
       create,
       update: vi.fn().mockResolvedValue(cartItem),
       db: {
@@ -624,43 +549,59 @@ describe('checkout preparation', () => {
       body: {
         merchantId: 300,
         addressId: 8,
+        fulfillmentType: 'pickup',
         cartItemIds: [1],
         contactPhone: '+639171234567',
         paymentMethod: 'gcash',
-        expectedTotal: 90,
+        expectedTotal: 92,
         idempotencyKey: 'checkout-attempt-00000002',
       },
       payload,
     } as any)
 
     expect(response.status).toBe(503)
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({
-      collection: 'delivery-locations',
-      data: expect.objectContaining({ contact_phone: '+639171234567' }),
-    }))
     expect(commitTransaction).not.toHaveBeenCalled()
     expect(rollbackTransaction).toHaveBeenCalledWith('local-tx')
     expect(providerFetch).not.toHaveBeenCalled()
   })
 
-  it('queues order-created notification work through Payload Jobs', async () => {
-    const queue = vi.fn().mockResolvedValue(undefined)
-    const req = { payload: { jobs: { queue } } }
+  it('creates a durable order-created notification event', async () => {
+    const create = vi.fn(async ({ collection, data }: { collection: string; data: Record<string, unknown> }) => ({
+      id: collection === 'notification-events' ? 101 : 201,
+      ...data,
+    }))
+    const req = {
+      payload: {
+        find: vi.fn(async () => ({ docs: [] })),
+        findByID: vi.fn(async ({ collection }: { collection: string }) => {
+          if (collection === 'merchants') return { id: 300, vendor: 400 }
+          if (collection === 'vendors') return { id: 400, user: 50 }
+          if (collection === 'orders') return { id: 123, customer: 5 }
+          if (collection === 'customers') return { id: 5, user: 50 }
+          throw new Error(`Unexpected lookup: ${collection}`)
+        }),
+        create,
+      },
+    }
     const hook = Orders.hooks?.afterChange?.[0]
     if (!hook) throw new Error('Orders afterChange hook is not configured')
 
     await hook({
-      doc: { id: 123, status: 'pending' },
+      doc: { id: 123, status: 'pending', merchant: 300, customer: 5 },
       previousDoc: undefined,
       operation: 'create',
       req,
     } as any)
 
-    expect(queue).toHaveBeenCalledWith(expect.objectContaining({
-      task: 'notification-fanout',
-      input: { event: expect.objectContaining({ kind: 'order.created', orderId: '123' }) },
-      req,
-    }))
+    await vi.waitFor(() => {
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({
+        collection: 'notification-events',
+        data: expect.objectContaining({
+          typeKey: 'order.created',
+          sourceEntityId: '123',
+        }),
+      }))
+    })
   })
 })
 

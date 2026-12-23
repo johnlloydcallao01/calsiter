@@ -51,7 +51,6 @@ export function buildAnalyticsNormalizedKey(searchParams: URLSearchParams): stri
     ['businessType', normCsv('businessType')],
     ['paymentMethod', normCsv('paymentMethod')],
     ['vendorStatus', normCsv('vendorStatus')],
-    ['deliveryStatus', normCsv('deliveryStatus')],
   ]
   return parts.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
 }
@@ -74,7 +73,7 @@ function orderDateFilter(alias: string, startISO: string | null, endISO: string,
   return sql`${sql.raw(alias)}.created_at >= ${startISO} AND ${sql.raw(alias)}.created_at <= ${endISO}`
 }
 
-/** Shared filtered-orders WHERE (date + status/fulfillment/delivery + vendor joins + q). */
+/** Shared filtered-orders WHERE (date + status/fulfillment + vendor joins + q). */
 function filteredOrdersWhere(
   p: AnalyticsParams,
   period: 'current' | 'prev' | 'all',
@@ -93,8 +92,6 @@ function filteredOrdersWhere(
   if (s) conds.push(s)
   const f = inList(sql`LOWER(o.fulfillment_type::text)`, p.fulfillmentFilter)
   if (f) conds.push(f)
-  const d = inList(sql`LOWER(o.delivery_status::text)`, p.deliveryStatusFilter)
-  if (d) conds.push(d)
   if (p.businessTypeFilter.length) {
     conds.push(sql`COALESCE(LOWER(v.business_type::text),'unknown') IN (${sql.join(
       p.businessTypeFilter.map((v) => sql`${v}`),
@@ -296,11 +293,6 @@ export async function buildAnalyticsOverview(payload: Payload, searchParams: URL
   // ---- Filtered breakdowns ----
   const statusRows = await aRows(payload, sql`SELECT o.status::text AS status, COUNT(*)::int AS count FROM orders o ${orderJoins} ${curWhere} GROUP BY o.status`)
   const fulfillRows = await aRows(payload, sql`SELECT o.fulfillment_type::text AS type, COUNT(*)::int AS count FROM orders o ${orderJoins} ${curWhere} GROUP BY o.fulfillment_type`)
-  const delRows = await aRows(payload, sql`SELECT o.delivery_status::text AS status, COUNT(*)::int AS count FROM orders o ${orderJoins} ${curWhere} GROUP BY o.delivery_status`)
-  const bookRows = await aRows(
-    payload,
-    sql`SELECT b.status::text AS status, COUNT(*)::int AS count FROM delivery_bookings b JOIN orders o ON o.id = b.order_id ${p.periodStart ? sql`WHERE o.created_at >= ${p.periodStart.toISOString()} AND o.created_at <= ${nowISO}` : sql``} GROUP BY b.status`,
-  )
   const payRows = await aRows(
     payload,
     sql`SELECT t.payment_method::text AS method, COUNT(*)::int AS count FROM transactions t ${p.periodStart ? sql`WHERE t.created_at >= ${p.periodStart.toISOString()} AND t.created_at <= ${nowISO}` : sql``} GROUP BY t.payment_method`,
@@ -337,7 +329,6 @@ export async function buildAnalyticsOverview(payload: Payload, searchParams: URL
       LEFT JOIN (SELECT o2.id AS oid, COALESCE(SUM(t2.amount::numeric),0) AS revenue FROM transactions t2 JOIN orders o2 ON o2.id = t2.order_id WHERE t2.status='paid' ${p.periodStart ? sql`AND t2.paid_at >= ${p.periodStart.toISOString()} AND t2.paid_at <= ${nowISO}` : sql``} ${payIn} GROUP BY o2.id) vrev ON vrev.oid = o.id
       ${curWhere} GROUP BY 1 ORDER BY 1`,
   )
-  const driverRows = await aRows(payload, sql`SELECT status::text AS status, COUNT(*)::int AS count FROM drivers GROUP BY status`)
   const verRows = await aRows(payload, sql`SELECT verification_status::text AS status, COUNT(*)::int AS count FROM vendors GROUP BY verification_status`)
 
   const hourlyDistribution = Array.from({ length: 24 }, (_, h) => ({ hour: h, orders: 0, revenue: 0 }))
@@ -390,8 +381,6 @@ export async function buildAnalyticsOverview(payload: Payload, searchParams: URL
     revenueTrend,
     orderStatusBreakdown: statusRows.map((r) => ({ status: getStr(r.status, 'unknown'), count: getNum(r.count) })),
     fulfillmentMix: fulfillRows.map((r) => ({ type: getStr(r.type, 'unknown'), count: getNum(r.count) })),
-    deliveryStatusBreakdown: delRows.map((r) => ({ status: getStr(r.status, 'unknown'), count: getNum(r.count) })),
-    bookingStatusBreakdown: bookRows.map((r) => ({ status: getStr(r.status, 'unknown'), count: getNum(r.count) })),
     paymentMethodBreakdown: payRows.map((r) => ({ method: getStr(r.method, 'unknown'), count: getNum(r.count) })),
     transactionStatusBreakdown: txStatusRows.map((r) => ({ status: getStr(r.status, 'unknown'), count: getNum(r.count) })),
     revenueByBusinessType: bizRows.map((r) => ({ businessType: getStr(r.business_type, 'other'), revenue: getNum(r.revenue), orders: getNum(r.orders) })),
@@ -399,7 +388,6 @@ export async function buildAnalyticsOverview(payload: Payload, searchParams: URL
     hourlyDistribution,
     weekdayDistribution,
     vendorVerificationBreakdown: verRows.map((r) => ({ status: getStr(r.status, 'unknown'), count: getNum(r.count) })),
-    driverStatusBreakdown: driverRows.map((r) => ({ status: getStr(r.status, 'unknown'), count: getNum(r.count) })),
   }
   const tops = {
     topProducts: prodRows.map((r, i) => ({ id: `${getStr(r.name, 'Unknown')}-${i}`, name: getStr(r.name, 'Unknown'), revenue: getNum(r.revenue), quantity: getNum(r.quantity), orders: getNum(r.orders) })),

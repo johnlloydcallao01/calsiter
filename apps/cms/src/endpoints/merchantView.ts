@@ -119,7 +119,6 @@ export const merchantViewHandler = async (req: PayloadRequest) => {
         timezone: true,
         operatingHours: true,
         specialHours: true,
-        delivery_hours: true,
         vendor: true,
         media: {
           thumbnail: true,
@@ -133,20 +132,6 @@ export const merchantViewHandler = async (req: PayloadRequest) => {
         description: true,
         specialInstructions: true,
         merchant_categories: true,
-        deliverySettings: {
-          minimumOrderAmount: true,
-          deliveryFee: true,
-          freeDeliveryThreshold: true,
-          estimatedDeliveryTimeMinutes: true,
-          maxDeliveryTimeMinutes: true,
-        },
-        is_currently_delivering: true,
-        delivery_radius_meters: true,
-        min_order_amount: true,
-        delivery_fee_base: true,
-        delivery_fee_per_km: true,
-        free_delivery_threshold: true,
-        avg_delivery_time_minutes: true,
       },
     })
     const now = new Date()

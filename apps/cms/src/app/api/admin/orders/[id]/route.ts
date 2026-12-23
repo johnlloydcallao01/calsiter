@@ -2,7 +2,7 @@
  * @file apps/cms/src/app/api/admin/orders/[id]/route.ts
  * @description BFF for single order (detail + status update) - admin-only safe boundary.
  * GET  /api/admin/orders/[id] -> sanitized order + aggregates
- * PATCH /api/admin/orders/[id] -> whitelist status/notes/delivery_status + auto audit trail
+ * PATCH /api/admin/orders/[id] -> whitelist order fields + auto audit trail
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -18,7 +18,6 @@ import {
   setOrderPaymentStatus,
   type OrderPaymentStatus,
 } from '@/services/orderPaymentStatus'
-import { buildPriorityFeeHistory, type PriorityFeeTransaction } from '@/services/priorityFeeHistory'
 
 function optionalString(v: unknown): string | null {
   return typeof v === 'string' ? v.trim() || null : null
@@ -111,23 +110,14 @@ function sanitizeOrderDoc(raw: Record<string, any>): Record<string, any> {
     id,
     orderNumber,
     status: str(raw.status, 'pending'),
-    fulfillment_type: str(raw.fulfillment_type, 'delivery'),
+    fulfillment_type: str(raw.fulfillment_type, 'pickup'),
     total: num(raw.total, 0),
     subtotal: num(raw.subtotal, 0),
-    delivery_fee: num(raw.delivery_fee, 0),
     platform_fee: num(raw.platform_fee, 0),
-    priority_fee: num(raw.priority_fee, 0),
     discount_total: num(raw.discount_total, 0),
     coupon_code: optionalString(raw.coupon_code),
-    free_delivery_applied: !!raw.free_delivery_applied,
     placed_at: raw.placed_at ? String(raw.placed_at) : null,
     notes: optionalString(raw.notes),
-    lalamove: {
-      orderId: optionalString(raw.lalamove_order_id),
-      serviceType: optionalString(raw.delivery_service_type) || 'MOTORCYCLE',
-      status: str(raw.delivery_status, 'none'),
-      trackingLink: optionalString(raw.delivery_tracking_link),
-    },
     merchant: sanitizeMerchantBrief(raw.merchant),
     customer: sanitizeCustomerBrief(raw.customer),
     createdAt: String(raw.createdAt ?? ''),
@@ -140,29 +130,15 @@ const STATUS_SET = new Set([
   'accepted',
   'preparing',
   'ready_for_pickup',
-  'on_delivery',
   'delivered',
   'cancelled',
 ])
-const DELIVERY_STATUS_SET = new Set([
-  'none',
-  'pending',
-  'assigning_driver',
-  'driver_assigned',
-  'picked_up',
-  'completed',
-  'canceled',
-  'expired',
-])
-const FULFILLMENT_SET = new Set(['delivery', 'pickup'])
+const FULFILLMENT_SET = new Set(['pickup'])
 
 async function fetchAggregates(payload: any, orderId: number | string) {
   const [
     itemsRes,
-    bookingRes,
-    locationRes,
     transactionsRes,
-    priorityFeeTransactionsRes,
     trackingRes,
     discountsRes,
     reviewsRes,
@@ -177,20 +153,6 @@ async function fetchAggregates(payload: any, orderId: number | string) {
         overrideAccess: true,
       } as any).catch(() => ({ docs: [] } as any)),
       payload.find({
-        collection: 'delivery-bookings',
-        where: { order: { equals: orderId } },
-        depth: 0,
-        limit: 1,
-        overrideAccess: true,
-      } as any).catch(() => ({ docs: [] } as any)),
-      payload.find({
-        collection: 'delivery-locations',
-        where: { order: { equals: orderId } },
-        depth: 0,
-        limit: 1,
-        overrideAccess: true,
-      } as any).catch(() => ({ docs: [] } as any)),
-      payload.find({
         collection: 'transactions',
         where: { order: { equals: orderId } },
         depth: 0,
@@ -198,32 +160,6 @@ async function fetchAggregates(payload: any, orderId: number | string) {
         pagination: false,
         overrideAccess: true,
       } as any).catch(() => ({ docs: [] } as any)),
-      payload.find({
-        collection: 'transactions',
-        where: {
-          and: [
-            { order: { equals: orderId } },
-            { transaction_type: { equals: 'priority_fee' } },
-          ],
-        },
-        sort: '-id',
-        depth: 0,
-        limit: 500,
-        pagination: false,
-        overrideAccess: true,
-        select: {
-          id: true,
-          amount: true,
-          currency: true,
-          payment_method: true,
-          transaction_type: true,
-          priority_fee_total: true,
-          priority_fee_fulfillment_status: true,
-          status: true,
-          paid_at: true,
-          createdAt: true,
-        },
-      } as any),
       payload.find({
         collection: 'order-tracking',
         where: { order: { equals: orderId } },
@@ -262,48 +198,6 @@ async function fetchAggregates(payload: any, orderId: number | string) {
     updatedAt: String(it.updatedAt ?? ''),
   }))
 
-  const bookingRaw = ((bookingRes as any).docs as any[])[0] || null
-  const booking = bookingRaw
-    ? {
-        id: bookingRaw.id,
-        lalamove_order_id: optionalString(bookingRaw.lalamove_order_id),
-        lalamove_quotation_id: optionalString(bookingRaw.lalamove_quotation_id),
-        share_link: optionalString(bookingRaw.share_link),
-        service_type: str(bookingRaw.service_type, 'MOTORCYCLE'),
-        status: str(bookingRaw.status, 'pending'),
-        lalamove_raw_status: optionalString(bookingRaw.lalamove_raw_status),
-        delivery_fee: bookingRaw.delivery_fee != null ? num(bookingRaw.delivery_fee, 0) : null,
-        currency: str(bookingRaw.currency, 'PHP'),
-        driver_name: optionalString(bookingRaw.driver_name),
-        driver_phone: optionalString(bookingRaw.driver_phone),
-        driver_plate_number: optionalString(bookingRaw.driver_plate_number),
-        driver_photo_url: optionalString(bookingRaw.driver_photo_url),
-        pickup_address: optionalString(bookingRaw.pickup_address),
-        dropoff_address: optionalString(bookingRaw.dropoff_address),
-        distance_meters: bookingRaw.distance_meters != null ? num(bookingRaw.distance_meters, 0) : null,
-        createdAt: String(bookingRaw.createdAt ?? ''),
-        updatedAt: String(bookingRaw.updatedAt ?? ''),
-      }
-    : null
-
-  const locationRaw = ((locationRes as any).docs as any[])[0] || null
-  const location = locationRaw
-    ? {
-        id: locationRaw.id,
-        formatted_address: str(locationRaw.formatted_address, ''),
-        coordinates: locationRaw.coordinates ?? null,
-        street: optionalString(locationRaw.street),
-        floor_unit_room: optionalString(locationRaw.floor_unit_room),
-        delivery_instructions: optionalString(locationRaw.delivery_instructions),
-        notes: optionalString(locationRaw.notes),
-        contact_name: optionalString(locationRaw.contact_name),
-        contact_phone: optionalString(locationRaw.contact_phone),
-        label: optionalString(locationRaw.label),
-        merchant_formatted_address: optionalString(locationRaw.merchant_formatted_address),
-        merchant_coordinates: locationRaw.merchant_coordinates ?? null,
-      }
-    : null
-
   const transactions = ((transactionsRes as any).docs as any[]).map((t: any) => ({
     id: t.id,
     payment_intent_id: optionalString(t.payment_intent_id),
@@ -314,9 +208,6 @@ async function fetchAggregates(payload: any, orderId: number | string) {
     paid_at: t.paid_at ? String(t.paid_at) : null,
     createdAt: String(t.createdAt ?? ''),
   }))
-  const priorityFeeSummary = buildPriorityFeeHistory(
-    (priorityFeeTransactionsRes as any).docs as PriorityFeeTransaction[],
-  )
   const isPaid = transactions.some((t: any) => String(t.status).toLowerCase() === 'paid')
 
   const trackingHistory = ((trackingRes as any).docs as any[]).map((tr: any) => ({
@@ -335,7 +226,6 @@ async function fetchAggregates(payload: any, orderId: number | string) {
     type: str(d.type, 'fixed'),
     coupon: d.coupon ?? null,
     food_discount: num(d.food_discount, 0),
-    delivery_discount: num(d.delivery_discount, 0),
     funded_by: str(d.funded_by, 'platform'),
     vendor_share_pct: num(d.vendor_share_pct, 0),
     platform_share: num(d.platform_share, 0),
@@ -348,7 +238,6 @@ async function fetchAggregates(payload: any, orderId: number | string) {
     ? {
         id: reviewRaw.id,
         merchant_rating: num(reviewRaw.merchant_rating, 0),
-        driver_rating: reviewRaw.driver_rating != null ? num(reviewRaw.driver_rating, 0) : null,
         comment: optionalString(reviewRaw.comment),
         is_public: !!reviewRaw.is_public,
         createdAt: String(reviewRaw.createdAt ?? ''),
@@ -357,10 +246,7 @@ async function fetchAggregates(payload: any, orderId: number | string) {
 
   return {
     items,
-    booking,
-    location,
     transactions,
-    ...priorityFeeSummary,
     isPaid,
     trackingHistory,
     discounts,
@@ -373,10 +259,6 @@ function buildAggregatedDoc(orderRaw: Record<string, any>, agg: Awaited<ReturnTy
   return {
     ...base,
     items: agg.items,
-    booking: agg.booking,
-    location: agg.location,
-    priorityFeeHistory: agg.priorityFeeHistory,
-    priorityFeeAddedTotal: agg.priorityFeeAddedTotal,
     payment: { isPaid: agg.isPaid, transactions: agg.transactions },
     trackingHistory: agg.trackingHistory,
     discounts: agg.discounts,
@@ -542,18 +424,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
       patch.fulfillment_type = v
     }
-    if (body.delivery_status !== undefined && body.delivery_status !== null && body.delivery_status !== '') {
-      if (typeof body.delivery_status === 'string') {
-        const v = body.delivery_status.trim().toLowerCase()
-        if (!DELIVERY_STATUS_SET.has(v)) {
-          return NextResponse.json(
-            { error: `delivery_status must be one of ${Array.from(DELIVERY_STATUS_SET).join(', ')}` },
-            { status: 400 },
-          )
-        }
-        patch.delivery_status = v
-      }
-    }
     if (body.notes !== undefined) {
       patch.notes = typeof body.notes === 'string' ? (body.notes.trim() || null) : null
     }
@@ -567,7 +437,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (!Number.isFinite(mid)) return NextResponse.json({ error: 'merchant must be a valid ID' }, { status: 400 })
       patch.merchant = mid
     }
-    const MONEY_KEYS = ['subtotal', 'delivery_fee', 'platform_fee', 'priority_fee', 'discount_total', 'total'] as const
+    const MONEY_KEYS = ['subtotal', 'platform_fee', 'discount_total', 'total'] as const
     let touchesMoney = false
     for (const k of MONEY_KEYS) {
       if (body[k] !== undefined && body[k] !== null && body[k] !== '') {
@@ -581,27 +451,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (body.coupon_code !== undefined) {
       patch.coupon_code = typeof body.coupon_code === 'string' ? (body.coupon_code.trim() || null) : null
     }
-    if (body.free_delivery_applied !== undefined) {
-      patch.free_delivery_applied = !!body.free_delivery_applied
-    }
     if (body.placed_at !== undefined && body.placed_at !== null && body.placed_at !== '') {
       const t = new Date(body.placed_at).getTime()
       if (Number.isNaN(t)) return NextResponse.json({ error: 'placed_at must be a valid date' }, { status: 400 })
       patch.placed_at = new Date(body.placed_at).toISOString()
-    }
-    if (body.delivery_service_type !== undefined) {
-      patch.delivery_service_type =
-        typeof body.delivery_service_type === 'string' && body.delivery_service_type.trim()
-          ? body.delivery_service_type.trim()
-          : 'MOTORCYCLE'
-    }
-    if (body.lalamove_order_id !== undefined) {
-      patch.lalamove_order_id =
-        typeof body.lalamove_order_id === 'string' ? (body.lalamove_order_id.trim() || null) : null
-    }
-    if (body.delivery_tracking_link !== undefined) {
-      patch.delivery_tracking_link =
-        typeof body.delivery_tracking_link === 'string' ? (body.delivery_tracking_link.trim() || null) : null
     }
 
     if (Object.keys(patch).length === 0 && paymentStatus === undefined) {
@@ -623,7 +476,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         return NextResponse.json({ error: 'Order not found' }, { status: 404 })
       }
       const leg = (k: string) => (patch[k] !== undefined ? Number(patch[k]) : Number(current?.[k] ?? 0) || 0)
-      const expected = leg('subtotal') + leg('delivery_fee') + leg('platform_fee') + leg('priority_fee') - leg('discount_total')
+      const expected = leg('subtotal') + leg('platform_fee') - leg('discount_total')
       if (Math.abs(leg('total') - expected) > 0.01) {
         return NextResponse.json(
           { error: `Order total mismatch: expected ${expected.toFixed(2)} (subtotal + fees - discounts) but got ${leg('total').toFixed(2)}` },

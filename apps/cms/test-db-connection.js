@@ -7,7 +7,7 @@ async function testDatabaseConnection() {
   console.log('🔍 Testing database connection...');
   
   const pool = new Pool({
-    connectionString: process.env.CALSITER_DATABASE_URI,
+    connectionString: process.env.DATABASE_URI,
   });
 
   try {

@@ -34,9 +34,6 @@ function sanitizeCoupon(raw: Record<string, any>): Record<string, any> {
     discount_type: str(raw.discount_type, 'fixed_cart'),
     amount: num(raw.amount, 0),
     max_discount_amount: raw.max_discount_amount ?? null,
-    applies_to: str(raw.applies_to, 'food_subtotal'),
-    free_delivery: !!raw.free_delivery,
-    delivery_discount_cap: raw.delivery_discount_cap ?? null,
     vendor: raw.vendor ?? null,
     merchant_scope: str(raw.merchant_scope, 'all_vendor_branches'),
     merchants: Array.isArray(raw.merchants) ? raw.merchants : [],
@@ -70,7 +67,7 @@ function sanitizeCoupon(raw: Record<string, any>): Record<string, any> {
 // Identity + counter fields are never patched (history + uniqueness stay stable)
 const PATCH_FIELDS = [
   'description', 'status', 'amount', 'max_discount_amount',
-  'applies_to', 'free_delivery', 'delivery_discount_cap', 'merchant_scope', 'merchants',
+  'merchant_scope', 'merchants',
   'menu_items', 'excluded_menu_items', 'menu_categories', 'excluded_menu_categories',
   'exclude_promo_items', 'minimum_basket', 'maximum_basket', 'limit_per_order_items',
   'individual_use', 'max_coupons_per_order', 'starts_at', 'expires_at',

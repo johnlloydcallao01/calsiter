@@ -54,9 +54,6 @@ function sanitizeMerchantDoc(raw: Record<string, any>, merchantCountForVendor?: 
     nextOpeningAt: storeHoursStatus.nextOpeningAt ?? null,
     operatingHours: raw.operatingHours ?? null,
     specialHours: raw.specialHours ?? null,
-    deliverySettings: raw.deliverySettings ?? null,
-    delivery_hours: raw.delivery_hours ?? raw.deliveryHours ?? null,
-    deliveryHours: raw.delivery_hours ?? raw.deliveryHours ?? null,
     description: optionalString(raw.description),
     specialInstructions: optionalString(raw.specialInstructions),
     tags: raw.tags ?? null,
@@ -66,27 +63,8 @@ function sanitizeMerchantDoc(raw: Record<string, any>, merchantCountForVendor?: 
     merchant_longitude: raw.merchant_longitude ?? null,
     merchant_coordinates: raw.merchant_coordinates ?? null,
     location_accuracy_radius: raw.location_accuracy_radius ?? null,
-    delivery_radius_meters: raw.delivery_radius_meters ?? null,
-    max_delivery_radius_meters: raw.max_delivery_radius_meters ?? null,
     min_order_amount: raw.min_order_amount ?? null,
-    delivery_fee_base: raw.delivery_fee_base ?? null,
-    delivery_fee_per_km: raw.delivery_fee_per_km ?? null,
-    free_delivery_threshold: raw.free_delivery_threshold ?? null,
-    is_currently_delivering: typeof raw.is_currently_delivering==='boolean'?raw.is_currently_delivering:true,
-    isCurrentlyDelivering: typeof raw.is_currently_delivering==='boolean'?raw.is_currently_delivering:true,
-    avg_delivery_time_minutes: raw.avg_delivery_time_minutes ?? null,
-    delivery_success_rate: raw.delivery_success_rate ?? null,
-    peak_hours_multiplier: raw.peak_hours_multiplier ?? null,
     timezone: str(raw.timezone,'Asia/Manila'),
-    next_available_slot: raw.next_available_slot ?? null,
-    service_area: raw.service_area ?? null,
-    priority_zones: raw.priority_zones ?? null,
-    restricted_areas: raw.restricted_areas ?? null,
-    delivery_zones: raw.delivery_zones ?? null,
-    service_area_geometry: raw.service_area_geometry ?? null,
-    priority_zones_geometry: raw.priority_zones_geometry ?? null,
-    restricted_areas_geometry: raw.restricted_areas_geometry ?? null,
-    delivery_zones_geometry: raw.delivery_zones_geometry ?? null,
     totalMerchantsForVendor: merchantCountForVendor ?? null,
     createdAt: String(raw.createdAt ?? ''),
     updatedAt: String(raw.updatedAt ?? ''),
@@ -223,38 +201,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
     if(body.operatingHours!==undefined) patch.operatingHours=body.operatingHours
     if(body.specialHours!==undefined) patch.specialHours=body.specialHours
-    if(body.deliverySettings!==undefined) patch.deliverySettings=body.deliverySettings
-    if(body.delivery_hours!==undefined) patch.delivery_hours=body.delivery_hours
-    if(body.deliveryHours!==undefined) patch.delivery_hours=body.deliveryHours
     if(body.merchant_latitude!==undefined){ const n=Number(body.merchant_latitude); if(!Number.isNaN(n) && (n<-90||n>90)) return NextResponse.json({ error:'merchant_latitude must be between -90 and 90' },{status:400}); patch.merchant_latitude= Number.isNaN(n)?null:n }
     if(body.merchant_longitude!==undefined){ const n=Number(body.merchant_longitude); if(!Number.isNaN(n) && (n<-180||n>180)) return NextResponse.json({ error:'merchant_longitude must be between -180 and 180' },{status:400}); patch.merchant_longitude= Number.isNaN(n)?null:n }
-    if(body.delivery_radius_meters!==undefined) patch.delivery_radius_meters=Number(body.delivery_radius_meters)
-    if(body.max_delivery_radius_meters!==undefined) patch.max_delivery_radius_meters=Number(body.max_delivery_radius_meters)
-    if(body.min_order_amount!==undefined) patch.min_order_amount=Number(body.min_order_amount)
-    if(body.delivery_fee_base!==undefined) patch.delivery_fee_base=Number(body.delivery_fee_base)
-    if(body.delivery_fee_per_km!==undefined) patch.delivery_fee_per_km=Number(body.delivery_fee_per_km)
-    if(body.free_delivery_threshold!==undefined) patch.free_delivery_threshold=Number(body.free_delivery_threshold)
-    if(typeof body.is_currently_delivering==='boolean') patch.is_currently_delivering=body.is_currently_delivering
-    else if(body.is_currently_delivering!==undefined){ const v=String(body.is_currently_delivering).toLowerCase(); if(v==='true') patch.is_currently_delivering=true; else if(v==='false') patch.is_currently_delivering=false }
-    if(typeof body.isCurrentlyDelivering==='boolean') patch.is_currently_delivering=body.isCurrentlyDelivering
-    else if(body.isCurrentlyDelivering!==undefined){ const v=String(body.isCurrentlyDelivering).toLowerCase(); if(v==='true') patch.is_currently_delivering=true; else if(v==='false') patch.is_currently_delivering=false }
-    if(body.is_currently_delivering!==undefined && typeof body.is_currently_delivering!=='boolean' && typeof body.is_currently_delivering!=='string') patch.is_currently_delivering= !!body.is_currently_delivering
-    if(body.avg_delivery_time_minutes!==undefined) patch.avg_delivery_time_minutes= body.avg_delivery_time_minutes===null||body.avg_delivery_time_minutes==='' ? null : Number(body.avg_delivery_time_minutes)
-    if(body.delivery_success_rate!==undefined){ const n=Number(body.delivery_success_rate); if(body.delivery_success_rate===null||body.delivery_success_rate==='') patch.delivery_success_rate=null; else { if(!Number.isNaN(n) && (n<0||n>1)) return NextResponse.json({ error:'delivery_success_rate must be between 0 and 1' },{status:400}); patch.delivery_success_rate=n } }
-    if(body.peak_hours_multiplier!==undefined){ const n=Number(body.peak_hours_multiplier); if(body.peak_hours_multiplier===null||body.peak_hours_multiplier==='') patch.peak_hours_multiplier=null; else { if(!Number.isNaN(n) && n<1) return NextResponse.json({ error:'peak_hours_multiplier must be >= 1' },{status:400}); patch.peak_hours_multiplier=n } }
-    if(body.peakHoursMultiplier!==undefined) patch.peak_hours_multiplier= body.peakHoursMultiplier===null||body.peakHoursMultiplier==='' ? null : Number(body.peakHoursMultiplier)
     if(body.location_accuracy_radius!==undefined) patch.location_accuracy_radius= body.location_accuracy_radius===null||body.location_accuracy_radius==='' ? null : Number(body.location_accuracy_radius)
     if(body.locationAccuracyRadius!==undefined) patch.location_accuracy_radius= body.locationAccuracyRadius===null||body.locationAccuracyRadius==='' ? null : Number(body.locationAccuracyRadius)
-    if(body.next_available_slot!==undefined) patch.next_available_slot= body.next_available_slot===null||body.next_available_slot==='' ? null : new Date(body.next_available_slot).toISOString()
-    if(body.nextAvailableSlot!==undefined) patch.next_available_slot= body.nextAvailableSlot===null||body.nextAvailableSlot==='' ? null : new Date(body.nextAvailableSlot).toISOString()
-    if(body.service_area!==undefined) patch.service_area=body.service_area
-    if(body.serviceArea!==undefined) patch.service_area=body.serviceArea
-    if(body.priority_zones!==undefined) patch.priority_zones=body.priority_zones
-    if(body.priorityZones!==undefined) patch.priority_zones=body.priorityZones
-    if(body.restricted_areas!==undefined) patch.restricted_areas=body.restricted_areas
-    if(body.restrictedAreas!==undefined) patch.restricted_areas=body.restrictedAreas
-    if(body.delivery_zones!==undefined) patch.delivery_zones=body.delivery_zones
-    if(body.deliveryZones!==undefined) patch.delivery_zones=body.deliveryZones
     if(body.media!==undefined){
       const m: Record<string, any>={}
       if(body.media.thumbnail!==undefined) m.thumbnail= body.media.thumbnail===null||body.media.thumbnail==='' ? null : Number(body.media.thumbnail)

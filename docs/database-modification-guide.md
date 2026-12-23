@@ -9,6 +9,20 @@ This guide helps everyone on the team safely modify our database without losing 
 
 ## The Safe Way to Change Database
 
+### Empty CMS database
+
+The CMS includes a reviewed baseline migration for new, empty databases.
+`pnpm payload migrate` first runs the baseline in isolation, then applies
+pending migrations. The baseline creates the current Payload schema only when
+the `public` schema has no application tables or enum types. If the schema is
+partially initialized, it stops with an error instead of overwriting or
+guessing at its state.
+
+On a new database, the baseline already represents the current schema, so the
+historical migrations are recorded without replaying their older incremental
+SQL. Existing databases continue through their pending historical migrations.
+Never use `migrate:fresh` to initialize or repair a database.
+
 ### Step 1: Update Your Collection File
 Make your changes in the collection file first. This tells PayloadCMS what you want the database to look like.
 

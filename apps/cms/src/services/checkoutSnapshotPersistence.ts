@@ -20,22 +20,8 @@ type CheckoutLine = {
   totalPrice: number
 }
 
-type DeliverySnapshot = {
-  formattedAddress: string
-  latitude: number
-  longitude: number
-  street: string | null
-  floorUnitRoom: string | null
-  deliveryInstructions: string | null
-  notes: string | null
-  contactName: string
-  contactPhone: string | null
-  label: 'home' | 'office' | 'other'
-}
-
 type PersistenceResult = {
   rows?: Array<{
-    delivery_count?: number | string
     order_item_count?: number | string
     cart_link_count?: number | string
   }>
@@ -186,7 +172,6 @@ export async function persistCheckoutSnapshots(args: {
   customerId: number
   merchantId: number
   cartItems: any[]
-  delivery: DeliverySnapshot
 }): Promise<{ validationMs: number; writeMs: number }> {
   if (args.cartItems.length === 0) {
     throw new Error('Checkout snapshot persistence requires at least one cart item')
@@ -359,37 +344,6 @@ export async function persistCheckoutSnapshots(args: {
       ORDER BY cart.id
       FOR UPDATE OF cart
     ),
-    delivery_insert AS (
-      INSERT INTO delivery_locations (
-        order_id,
-        formatted_address,
-        coordinates,
-        street,
-        floor_unit_room,
-        delivery_instructions,
-        notes,
-        contact_name,
-        contact_phone,
-        label,
-        updated_at,
-        created_at
-      )
-      SELECT
-        ${args.orderId},
-        ${args.delivery.formattedAddress},
-        ${JSON.stringify({ lat: args.delivery.latitude, lng: args.delivery.longitude })}::jsonb,
-        ${args.delivery.street},
-        ${args.delivery.floorUnitRoom},
-        ${args.delivery.deliveryInstructions},
-        ${args.delivery.notes},
-        ${args.delivery.contactName},
-        ${args.delivery.contactPhone},
-        ${args.delivery.label},
-        NOW(),
-        NOW()
-      WHERE (SELECT count(*) FROM eligible_cart_items) = (SELECT count(*) FROM requested_cart_items)
-      RETURNING id
-    ),
     order_item_insert AS (
       INSERT INTO order_items (
         order_id,
@@ -429,14 +383,12 @@ export async function persistCheckoutSnapshots(args: {
       RETURNING cart.id
     )
     SELECT
-      (SELECT count(*) FROM delivery_insert)::integer AS delivery_count,
       (SELECT count(*) FROM order_item_insert)::integer AS order_item_count,
       (SELECT count(*) FROM cart_item_link)::integer AS cart_link_count
   ` as never)) as unknown as PersistenceResult
   const writeMs = Date.now() - writeStartedAt
   const counts = result.rows?.[0]
   if (
-    Number(counts?.delivery_count ?? 0) !== 1 ||
     Number(counts?.order_item_count ?? 0) !== lines.length ||
     Number(counts?.cart_link_count ?? 0) !== lines.length
   ) {

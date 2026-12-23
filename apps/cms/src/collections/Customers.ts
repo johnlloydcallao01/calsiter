@@ -160,7 +160,7 @@ export const Customers: CollectionConfig = {
       type: 'relationship',
       relationTo: 'addresses',
       admin: {
-        description: 'Currently selected active address for this customer (for food delivery)',
+        description: 'Currently selected active address for this customer',
       },
     },
 

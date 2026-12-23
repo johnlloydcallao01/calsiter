@@ -136,7 +136,7 @@ export async function GET(request: NextRequest) {
       .reduce((s, t) => s + getNum(t.amount), 0)
     const pendingOrders = ordersCurrent.filter((o) => String(o.status) === 'pending').length
     const activeOrders = ordersCurrent.filter((o) =>
-      ['accepted', 'preparing', 'ready_for_pickup', 'on_delivery'].includes(String(o.status)),
+      ['accepted', 'preparing', 'ready_for_pickup'].includes(String(o.status)),
     ).length
 
     const periodReviews = days === 0 ? reviewsDocs : reviewsDocs.filter((r) => isInCurrentPeriod(params, r, 'createdAt'))
@@ -182,7 +182,6 @@ export async function GET(request: NextRequest) {
       isAcceptingOrders: !!m.isAcceptingOrders,
       todayOrders: todayOrderMap.get(String(m.id)) || 0,
       todayRevenue: todayRevenueMap.get(String(m.id)) || 0,
-      avgDeliveryTime: getNum(m.avg_delivery_time_minutes),
     }))
 
     const responseBody = {

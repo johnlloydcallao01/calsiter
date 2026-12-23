@@ -7,8 +7,6 @@ export type VacationModeFields = {
   isAcceptingOrders?: boolean | null
   operatingHours?: unknown
   specialHours?: unknown
-  delivery_hours?: unknown
-  delivery_zones?: unknown
   timezone?: unknown
 }
 

@@ -22,7 +22,7 @@ require('dotenv').config();
 const BACKUP_DIR = path.join(__dirname, 'backups');
 const MAX_BACKUPS = 10;
 
-// Parse CALSITER_DATABASE_URI to extract connection details
+// Parse DATABASE_URI to extract connection details
 function parseDatabaseUri(uri) {
     const url = new URL(uri);
     return {
@@ -126,7 +126,7 @@ async function createBackup() {
     // Dynamic import for pg
     const { Client } = await import('pg');
     
-    const dbConfig = parseDatabaseUri(process.env.CALSITER_DATABASE_URI);
+    const dbConfig = parseDatabaseUri(process.env.DATABASE_URI);
     const timestamp = getTimestamp();
     const backupFileName = `supabase_backup_${timestamp}.json`;
     const compressedFileName = `${backupFileName}.gz`;
@@ -248,8 +248,8 @@ async function main() {
         console.log('🔄 Supabase Database Backup Tool (Node.js Native)');
         console.log('================================================');
         
-        if (!process.env.CALSITER_DATABASE_URI) {
-            throw new Error('CALSITER_DATABASE_URI environment variable is not set');
+        if (!process.env.DATABASE_URI) {
+            throw new Error('DATABASE_URI environment variable is not set');
         }
 
         ensureBackupDirectory();
@@ -271,7 +271,7 @@ async function main() {
         console.error('\n💥 Backup process failed:');
         console.error(`   Error: ${error.message}`);
         console.error('\n🔧 Troubleshooting:');
-        console.error('   • Check CALSITER_DATABASE_URI in .env file');
+        console.error('   • Check DATABASE_URI in .env file');
         console.error('   • Verify network connectivity to Supabase');
         console.error('   • Ensure sufficient disk space for backup');
         console.error('   • Install pg library: npm install pg');

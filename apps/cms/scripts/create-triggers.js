@@ -12,7 +12,7 @@ dotenv.config({ path: path.join(__dirname, '../.env') })
 
 // Database connection
 const pool = new Pool({
-  connectionString: process.env.CALSITER_DATABASE_URI
+  connectionString: process.env.DATABASE_URI
 })
 
 async function createTriggers() {

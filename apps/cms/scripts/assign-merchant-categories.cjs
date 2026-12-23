@@ -33,7 +33,7 @@ const RULES = {
 
 async function main() {
   const apply = process.argv.includes('--apply');
-  const c = new Client({ connectionString: process.env.CALSITER_DATABASE_URI });
+  const c = new Client({ connectionString: process.env.DATABASE_URI });
   await c.connect();
 
   const cats = await c.query('SELECT id, name, slug FROM merchant_categories ORDER BY id');

@@ -73,17 +73,6 @@ describe('store hours', () => {
     expect(isStoreOpen(merchant, new Date('2026-09-03T06:00:00.000Z'))).toMatchObject({ isOpen: false, reason: 'special-closed' })
   })
 
-  it('uses delivery hours when they contain a schedule and otherwise falls back', () => {
-    const merchant = {
-      timezone: 'Asia/Manila',
-      operatingHours: { ...weekly(), thursday: [{ open: '09:00', close: '17:00' }] },
-      delivery_hours: { ...weekly(), thursday: [{ open: '11:00', close: '13:00' }] },
-    }
-    expect(isStoreOpen(merchant, new Date('2026-09-03T02:00:00.000Z')).isOpen).toBe(false)
-    expect(isStoreOpen(merchant, new Date('2026-09-03T04:00:00.000Z')).isOpen).toBe(true)
-    expect(isStoreOpen({ ...merchant, delivery_hours: null }, new Date('2026-09-03T03:00:00.000Z')).isOpen).toBe(true)
-  })
-
   it('rejects invalid times and dates', () => {
     expect(() => validateWeeklyHours({ ...weekly(), monday: [{ open: '9:00', close: '17:00' }] })).toThrow()
     expect(() => validateWeeklyHours({ ...weekly(), monday: [{ open: '09:00' }] })).toThrow()
@@ -95,13 +84,4 @@ describe('store hours', () => {
     expect(findNextOpening(merchant, new Date('2026-09-03T06:00:00.000Z'))).toBe('2026-09-04T01:00:00.000Z')
   })
 
-  it('uses zone-specific hours when a delivery zone is selected', () => {
-    const merchant = {
-      timezone: 'Asia/Manila',
-      operatingHours: { ...weekly(), thursday: [{ open: '09:00', close: '17:00' }] },
-      delivery_zones: { premium: { hours: { ...weekly(), thursday: [{ open: '20:00', close: '21:00' }] } } },
-    }
-    expect(isStoreOpen(merchant, new Date('2026-09-03T12:30:00.000Z')).isOpen).toBe(false)
-    expect(isStoreOpen(merchant, new Date('2026-09-03T12:30:00.000Z'), 'premium').isOpen).toBe(true)
-  })
 })

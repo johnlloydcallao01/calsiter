@@ -75,7 +75,6 @@ async function main() {
 
     const userReferences: Array<[CollectionSlug, string]> = [
       ['admins', 'user'],
-      ['drivers', 'user'],
       ['wishlists', 'user'],
       ['recent-views', 'user'],
       ['recent-searches', 'user'],

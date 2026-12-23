@@ -4,8 +4,6 @@ import { CouponService } from '../services/CouponService'
 import {
   isTerminalPaymentFailure,
 } from '../services/orderPaymentRecovery'
-import { applyPaidPriorityFee } from './deliveryPriorityFee'
-import { ensureDeliveryFulfillment } from '../services/deliveryFulfillmentOutbox'
 import {
   reconcileWalletTopupByIntent,
   resolveWalletTopupByIntent,
@@ -115,6 +113,9 @@ export const paymongoWebhook = async (req: PayloadRequest) => {
 
       if (transactions.docs.length > 0) {
           const transaction = transactions.docs[0];
+          if ((transaction as any).transaction_type === 'priority_fee') {
+            return Response.json({ error: 'Delivery fee payments are no longer supported.' }, { status: 410 })
+          }
           const transactionAmount = Number((transaction as any).amount)
           const intentAmount = Number(intentAttributes?.amount)
           const transactionCurrency = String((transaction as any).currency || 'PHP').toUpperCase()
@@ -131,7 +132,6 @@ export const paymongoWebhook = async (req: PayloadRequest) => {
             })
             return Response.json({ error: 'Payment amount or currency mismatch' }, { status: 409 })
           }
-          const isPriorityFee = (transaction as any).transaction_type === 'priority_fee'
           if (String((transaction as any).status).toLowerCase() === 'refunded') {
             return Response.json({ status: 'received' })
           }
@@ -141,26 +141,20 @@ export const paymongoWebhook = async (req: PayloadRequest) => {
             return Response.json({ error: 'Payment persistence is unavailable' }, { status: 503 })
           }
           req.transactionID = transactionID
-          let updatedTransaction
           try {
-            updatedTransaction = await req.payload.update({
+            await req.payload.update({
               collection: 'transactions',
               id: transaction.id,
               data: {
                 status: 'paid',
                 paid_at: new Date((Number(resource.attributes?.paid_at) || Date.now() / 1000) * 1000).toISOString(),
                 ...(resource.id ? { payment_id: String(resource.id) } : {}),
-                ...(isPriorityFee
-                  ? {
-                      priority_fee_fulfillment_status: 'pending',
-                    }
-                  : {}),
               },
               overrideAccess: true,
               req,
             })
 
-            if (!isPriorityFee && transaction.order) {
+            if (transaction.order) {
               const orderId = typeof transaction.order === 'object' ? transaction.order.id : transaction.order
               const order = await req.payload.findByID({
                 collection: 'orders',
@@ -178,9 +172,6 @@ export const paymongoWebhook = async (req: PayloadRequest) => {
                   req,
                 })
               }
-              if (order.fulfillment_type === 'delivery') {
-                await ensureDeliveryFulfillment(req, Number(orderId))
-              }
             }
             await req.payload.db.commitTransaction(transactionID)
             req.transactionID = undefined
@@ -192,17 +183,9 @@ export const paymongoWebhook = async (req: PayloadRequest) => {
           
           console.log(`Transaction ${transaction.id} updated to paid.`);
 
-          if (isPriorityFee) {
-            const result = await applyPaidPriorityFee(
-              req,
-              updatedTransaction as unknown as Parameters<typeof applyPaidPriorityFee>[1],
-            )
-            console.log(
-              `Priority-fee payment ${transaction.id} ${result.state}.`,
-            )
-          } else if (transaction.order) {
+          if (transaction.order) {
               const orderId = typeof transaction.order === 'object' ? transaction.order.id : transaction.order
-              console.log(`Order ${orderId} payment and delivery fulfillment scheduled.`);
+              console.log(`Order ${orderId} payment received.`);
               try {
                 await req.payload.update({
                   collection: 'cart-items',
@@ -310,9 +293,6 @@ export const paymongoWebhook = async (req: PayloadRequest) => {
                id: transaction.id,
                data: {
                    status: 'failed',
-                   ...((transaction as any).transaction_type === 'priority_fee'
-                     ? { priority_fee_fulfillment_status: 'failed' }
-                     : {}),
                }
              });
              console.log(`Transaction ${transaction.id} updated to failed.`);

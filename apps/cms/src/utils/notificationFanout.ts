@@ -34,29 +34,11 @@ const ORDER_STATUS_LABELS: Record<string, string> = {
   accepted: 'Accepted',
   preparing: 'Preparing',
   ready_for_pickup: 'Ready for pickup',
-  on_delivery: 'On the way',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
 }
 
-const CALSITER_LALAMOVE_STATUS_LABELS: Record<string, string> = {
-  assigning_driver: 'Assigning Driver',
-  driver_assigned: 'On Going',
-  picked_up: 'Picked Up',
-  completed: 'Completed',
-  canceled: 'Cancelled',
-  rejected: 'Rejected',
-  expired: 'Expired',
-}
-
-export function getOrderStatusLabel(
-  status?: string | null,
-  deliveryStatus?: string | null,
-): string {
-  // Prefer Lalamove delivery status label when available
-  if (deliveryStatus && CALSITER_LALAMOVE_STATUS_LABELS[deliveryStatus]) {
-    return CALSITER_LALAMOVE_STATUS_LABELS[deliveryStatus]
-  }
+export function getOrderStatusLabel(status?: string | null): string {
   if (!status) return 'updated'
   return ORDER_STATUS_LABELS[status] || status
 }
@@ -169,41 +151,6 @@ export async function createNotificationFanout({
   })
 
   return { notificationEvent, userNotification }
-}
-
-export async function createCustomerDeliveryBookingNotification(
-  payload: Payload,
-  orderId: number,
-) {
-  const order = await payload.findByID({
-    collection: 'orders',
-    id: orderId,
-    depth: 0,
-    overrideAccess: true,
-  })
-  const customerId = resolveRelationId(order.customer)
-  if (!customerId) return null
-
-  const customer = await payload.findByID({
-    collection: 'customers',
-    id: customerId,
-    depth: 0,
-    overrideAccess: true,
-  })
-  const userId = resolveRelationId(customer.user)
-  if (!userId) return null
-
-  return createNotificationFanout({
-    payload,
-    userId,
-    typeKey: 'delivery.booking_created',
-    domain: 'order',
-    title: 'Lalamove booking created',
-    body: 'Your delivery booking is confirmed. A rider is being assigned.',
-    sourceEntityType: 'order',
-    sourceEntityId: orderId,
-    idempotencyKey: `delivery.booking_created:${orderId}`,
-  })
 }
 
 export async function broadcastCustomerOrderUpdate(

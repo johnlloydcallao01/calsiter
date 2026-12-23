@@ -6,7 +6,7 @@ import { CouponService } from '../services/CouponService'
  *
  * Pre-payment coupon preview. No side effects (no holds, no writes).
  * Body: { code: string, customerId: number|string, merchantId: number|string,
- *         deliveryFee?: number, paymentMethod?: string }
+ *         paymentMethod?: string }
  * Auth: service or admin (shared mobile service key + explicit customerId).
  */
 export const couponsValidateHandler = async (req: PayloadRequest) => {
@@ -17,11 +17,10 @@ export const couponsValidateHandler = async (req: PayloadRequest) => {
 
     const hasJson = typeof (req as any).json === 'function'
     const parsed = (await (hasJson ? (req as any).json() : Promise.resolve((req as any).body))) ?? {}
-    const { code, customerId, merchantId, deliveryFee, paymentMethod } = parsed as {
+    const { code, customerId, merchantId, paymentMethod } = parsed as {
       code?: unknown
       customerId?: unknown
       merchantId?: unknown
-      deliveryFee?: unknown
       paymentMethod?: unknown
     }
 
@@ -40,7 +39,6 @@ export const couponsValidateHandler = async (req: PayloadRequest) => {
       code,
       customerId: customerId as number | string,
       merchantId: merchantId as number | string,
-      deliveryFee: deliveryFee === undefined ? undefined : Number(deliveryFee),
       paymentMethod: typeof paymentMethod === 'string' ? paymentMethod : undefined,
     })
 

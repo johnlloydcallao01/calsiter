@@ -143,7 +143,7 @@ export async function GET(request: NextRequest) {
     const orderIds = orders.map((o: any) => o.id) as number[]
 
     // 4. Batch fetch related collections
-    const [itemsRes, bookingsRes, locationsRes, txRes] = await Promise.all([
+    const [itemsRes, txRes] = await Promise.all([
       payload.find({
         collection: 'order-items',
         where: { order: { in: orderIds as number[] } },
@@ -159,31 +159,6 @@ export async function GET(request: NextRequest) {
         } : {}),
         overrideAccess: true,
       }),
-      payload.find({
-        collection: 'delivery-bookings',
-        where: { order: { in: orderIds as number[] } },
-        depth: 0,
-        limit: 200,
-        pagination: false,
-        ...(isListView ? {
-          select: {
-            order: true,
-            status: true,
-            priority_fee: true,
-          },
-        } : {}),
-        overrideAccess: true,
-      }),
-      isListView
-        ? Promise.resolve({ docs: [] })
-        : payload.find({
-            collection: 'delivery-locations',
-            where: { order: { in: orderIds as number[] } },
-            depth: 0,
-            limit: 200,
-            pagination: false,
-            overrideAccess: true,
-          }),
       payload.find({
         collection: 'transactions',
         where: { order: { in: orderIds as number[] } },
@@ -209,18 +184,6 @@ export async function GET(request: NextRequest) {
       const groupedItems = itemsByOrder.get(normalizedOrderId) || []
       groupedItems.push(item)
       itemsByOrder.set(normalizedOrderId, groupedItems)
-    }
-
-    const bookingsByOrder = new Map<number, any>()
-    for (const booking of bookingsRes.docs as any[]) {
-      const orderValue = typeof booking.order === 'object' ? booking.order.id : booking.order
-      bookingsByOrder.set(Number(orderValue), booking)
-    }
-
-    const locationsByOrder = new Map<number, any>()
-    for (const location of locationsRes.docs as any[]) {
-      const orderValue = typeof location.order === 'object' ? location.order.id : location.order
-      locationsByOrder.set(Number(orderValue), location)
     }
 
     const transactionsByOrder = new Map<number, any[]>()
@@ -256,8 +219,6 @@ export async function GET(request: NextRequest) {
           }
         })
 
-      const booking = bookingsByOrder.get(Number(order.id))
-      const location = locationsByOrder.get(Number(order.id))
       const paymentSummary = buildOrderPaymentSummary(
         order.status,
         transactionsByOrder.get(Number(order.id)) || [],
@@ -278,10 +239,6 @@ export async function GET(request: NextRequest) {
             logo: vendor?.logo?.cloudinaryURL || vendor?.logo?.url || null,
           } : null,
           items,
-          delivery: booking ? {
-            status: booking.status || null,
-            priorityFee: booking.priority_fee || 0,
-          } : null,
         }
       }
 
@@ -292,7 +249,6 @@ export async function GET(request: NextRequest) {
         fulfillmentType: order.fulfillment_type,
         total: order.total || 0,
         subtotal: order.subtotal || 0,
-        deliveryFee: order.delivery_fee || 0,
         platformFee: order.platform_fee || 0,
         placedAt: order.placed_at || null,
         notes: order.notes || null,
@@ -324,43 +280,6 @@ export async function GET(request: NextRequest) {
         // Items
         items,
 
-        // Delivery
-        delivery: booking ? {
-          id: booking.id,
-          lalamoveOrderId: booking.lalamove_order_id || null,
-          shareLink: booking.share_link || null,
-          status: booking.status || null,
-          rawStatus: booking.lalamove_raw_status || null,
-          deliveryFee: booking.delivery_fee || 0,
-          priorityFee: booking.priority_fee || 0,
-          distanceMeters: booking.distance_meters || null,
-          driver: {
-            name: booking.driver_name || null,
-            phone: booking.driver_phone || null,
-            plateNumber: booking.driver_plate_number || null,
-            photoUrl: booking.driver_photo_url || null,
-            lat: booking.driver_lat || null,
-            lng: booking.driver_lng || null,
-            locationUpdatedAt: booking.driver_location_updated_at || null,
-          },
-        } : null,
-
-        // Delivery snapshot
-        deliveryLocation: location ? {
-          id: location.id,
-          formattedAddress: location.formatted_address || null,
-          street: location.street || null,
-          floorUnitRoom: location.floor_unit_room || null,
-          deliveryInstructions: location.delivery_instructions || null,
-          notes: location.notes || null,
-          contactName: location.contact_name || null,
-          contactPhone: location.contact_phone || null,
-          label: location.label || null,
-          merchantFormattedAddress: location.merchant_formatted_address || null,
-          merchantStreet: location.merchant_street || null,
-          merchantFloorUnitRoom: location.merchant_floor_unit_room || null,
-          merchantDeliveryInstructions: location.merchant_delivery_instructions || null,
-        } : null,
       }
     })
 

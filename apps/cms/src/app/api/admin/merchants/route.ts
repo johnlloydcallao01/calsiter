@@ -59,17 +59,13 @@ function sanitizeMerchantDoc(raw: Record<string, any>): Record<string, any> {
     vacationModeEndsAt: raw.vacationModeEndsAt ?? null,
     operationalStatus: str(raw.operationalStatus,'open'),
     operatingHours: raw.operatingHours ?? null,
-    deliverySettings: raw.deliverySettings ?? null,
     description: optionalString(raw.description),
     tags: raw.tags ?? null,
     merchant_categories: cats,
     activeAddress: addr,
     merchant_latitude: raw.merchant_latitude ?? null,
     merchant_longitude: raw.merchant_longitude ?? null,
-    delivery_radius_meters: raw.delivery_radius_meters ?? raw.deliverySettings?.deliveryFee ?? null,
     timezone: str(raw.timezone,'Asia/Manila'),
-    is_currently_delivering: typeof raw.is_currently_delivering==='boolean'?raw.is_currently_delivering:true,
-    avg_delivery_time_minutes: raw.avg_delivery_time_minutes ?? null,
     createdAt: String(raw.createdAt ?? ''),
     updatedAt: String(raw.updatedAt ?? ''),
     media: { thumbnail: mediaThumb, storeFrontImage: mediaFront },
@@ -283,8 +279,7 @@ async function buildMerchantsList(payload: Payload, searchParams: URLSearchParam
     }
     // Paginated list + shared stats rollup in parallel.
     // depth:2 populates vendor.logo/media in the same trip (previously a second
-    // vendors IN-pageIds find); select: drops unread heavy blobs (operatingHours,
-    // specialHours, delivery_hours, geometries, coordinates, interior/menu images).
+    // vendors IN-pageIds find); select: drops unread heavy blobs.
     // Stats come from the global TTL-300 rollup (one builder for all qs).
     // See performance.md §10/§15. select: keys are top-level collection fields.
     const [paginated, stats] = await Promise.all([
@@ -315,12 +310,8 @@ async function buildMerchantsList(payload: Payload, searchParams: URLSearchParam
           media: true,
           description: true,
           tags: true,
-          deliverySettings: true,
           merchant_latitude: true,
           merchant_longitude: true,
-          delivery_radius_meters: true,
-          is_currently_delivering: true,
-          avg_delivery_time_minutes: true,
         },
       }),
       getMerchantStats(payload),
@@ -418,23 +409,11 @@ export async function POST(request: NextRequest){
 
     const operatingHours = body.operatingHours ?? null
     const specialHours = body.specialHours ?? null
-    const deliverySettings = body.deliverySettings ?? null
-    const delivery_hours = body.delivery_hours ?? body.deliveryHours ?? null
     const merchant_latitude = body.merchant_latitude != null ? Number(body.merchant_latitude) : null
     const merchant_longitude = body.merchant_longitude != null ? Number(body.merchant_longitude) : null
     if(merchant_latitude !== null && (Number.isNaN(merchant_latitude) || merchant_latitude < -90 || merchant_latitude > 90)) return badRequest('merchant_latitude must be between -90 and 90')
     if(merchant_longitude !== null && (Number.isNaN(merchant_longitude) || merchant_longitude < -180 || merchant_longitude > 180)) return badRequest('merchant_longitude must be between -180 and 180')
 
-    const delivery_radius_meters = body.delivery_radius_meters != null ? Number(body.delivery_radius_meters) : body.deliveryRadiusMeters != null ? Number(body.deliveryRadiusMeters) : 5000
-    const max_delivery_radius_meters = body.max_delivery_radius_meters != null ? Number(body.max_delivery_radius_meters) : 10000
-    const min_order_amount = body.min_order_amount != null ? Number(body.min_order_amount) : null
-    const delivery_fee_base = body.delivery_fee_base != null ? Number(body.delivery_fee_base) : null
-    const delivery_fee_per_km = body.delivery_fee_per_km != null ? Number(body.delivery_fee_per_km) : null
-    const free_delivery_threshold = body.free_delivery_threshold != null ? Number(body.free_delivery_threshold) : null
-    const is_currently_delivering = typeof body.is_currently_delivering === 'boolean' ? body.is_currently_delivering : typeof body.isCurrentlyDelivering === 'boolean' ? body.isCurrentlyDelivering : true
-    const avg_delivery_time_minutes = body.avg_delivery_time_minutes != null ? Number(body.avg_delivery_time_minutes) : null
-    const delivery_success_rate = body.delivery_success_rate != null ? Number(body.delivery_success_rate) : null
-    if(delivery_success_rate !== null && (Number.isNaN(delivery_success_rate) || delivery_success_rate < 0 || delivery_success_rate > 1)) return badRequest('delivery_success_rate must be between 0 and 1')
 
     const media: Record<string, any> = {}
     if(body.media?.thumbnail != null && body.media.thumbnail !== '') media.thumbnail = Number(body.media.thumbnail)
@@ -452,24 +431,13 @@ export async function POST(request: NextRequest){
       operationalStatus,
       operatingHours: operatingHours ?? undefined,
       specialHours: specialHours ?? undefined,
-      deliverySettings: deliverySettings ?? undefined,
       description: description ?? undefined,
       tags: tags ?? undefined,
       merchant_categories: merchant_categories ?? undefined,
       activeAddress: activeAddress ?? undefined,
       merchant_latitude: merchant_latitude ?? undefined,
       merchant_longitude: merchant_longitude ?? undefined,
-      delivery_radius_meters: delivery_radius_meters ?? undefined,
-      max_delivery_radius_meters: max_delivery_radius_meters ?? undefined,
-      min_order_amount: min_order_amount ?? undefined,
-      delivery_fee_base: delivery_fee_base ?? undefined,
-      delivery_fee_per_km: delivery_fee_per_km ?? undefined,
-      free_delivery_threshold: free_delivery_threshold ?? undefined,
-      is_currently_delivering,
-      avg_delivery_time_minutes: avg_delivery_time_minutes ?? undefined,
-      delivery_success_rate: delivery_success_rate ?? undefined,
       timezone,
-      delivery_hours: delivery_hours ?? undefined,
     }
     if(Object.keys(media).length) data.media = media
 

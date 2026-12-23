@@ -9,7 +9,7 @@ const MAX_EMAIL_LENGTH = 254
 const MAX_MESSAGE_LENGTH = 5000
 const allowedTopics = ['general', 'order', 'restaurant', 'partnership', 'account_deletion', 'other'] as const
 type ContactTopic = (typeof allowedTopics)[number]
-const allowedAccountRoles = ['customer', 'vendor', 'driver'] as const
+const allowedAccountRoles = ['customer', 'vendor'] as const
 type AccountRole = (typeof allowedAccountRoles)[number]
 
 const topicLabels: Record<ContactTopic, string> = {
@@ -24,7 +24,6 @@ const topicLabels: Record<ContactTopic, string> = {
 const accountRoleLabels: Record<AccountRole, string> = {
   customer: 'Customer',
   vendor: 'Vendor / restaurant',
-  driver: 'Driver / rider',
 }
 
 type ContactRateEntry = { count: number; resetAt: number }

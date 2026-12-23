@@ -91,7 +91,6 @@ function sanitizeAddressDoc(raw: Record<string, any>): Record<string, any> {
     subpremise: optionalString(raw.subpremise),
     street: optionalString(raw.street),
     floor_unit_room: optionalString(raw.floor_unit_room),
-    delivery_instructions: optionalString(raw.delivery_instructions),
     label: optionalString(raw.label),
     barangay: optionalString(raw.barangay),
     locality,
@@ -105,7 +104,7 @@ function sanitizeAddressDoc(raw: Record<string, any>): Record<string, any> {
     altitude: typeof raw.altitude === 'number' ? raw.altitude : null,
     address_quality_score: typeof raw.address_quality_score === 'number' ? raw.address_quality_score : null,
     geocoding_accuracy: optionalString(raw.geocoding_accuracy),
-    coordinate_source: optionalString(raw.coordinate_source) || 'GOOGLE_GEOCODING',
+    coordinate_source: optionalString(raw.coordinate_source) || 'MANUAL',
     last_geocoded_at: raw.last_geocoded_at ? String(raw.last_geocoded_at) : null,
     verification_method: optionalString(raw.verification_method) || 'UNVERIFIED',
     address_boundary: raw.address_boundary ?? null,
@@ -154,7 +153,7 @@ function badRequest(message: string, details?: unknown) {
   return NextResponse.json({ error: message, details }, { status: 400 })
 }
 
-const ADDRESS_TYPES = new Set(['home', 'work', 'partner', 'billing', 'shipping', 'pickup', 'delivery'])
+const ADDRESS_TYPES = new Set(['home', 'work', 'partner', 'billing', 'shipping', 'pickup'])
 const VERIFICATION_METHODS = new Set(['GPS_CONFIRMED', 'DELIVERY_CONFIRMED', 'USER_CONFIRMED', 'UNVERIFIED'])
 const GEOCODING_ACCURACIES = new Set(['ROOFTOP', 'RANGE_INTERPOLATED', 'GEOMETRIC_CENTER', 'APPROXIMATE'])
 const COORDINATE_SOURCES = new Set(['GPS', 'GOOGLE_GEOCODING', 'MANUAL', 'ESTIMATED'])
@@ -369,7 +368,7 @@ async function buildCustomerAddressesList(payload: Payload, searchParams: URLSea
       caRows(payload, sql`SELECT COALESCE(LOWER(address_type::text),'home') AS s, COUNT(*)::int AS c FROM addresses GROUP BY LOWER(address_type::text)`),
       caRows(payload, sql`SELECT COALESCE(UPPER(verification_method::text),'UNVERIFIED') AS s, COUNT(*)::int AS c FROM addresses GROUP BY UPPER(verification_method::text)`),
       caRows(payload, sql`SELECT COALESCE(UPPER(geocoding_accuracy::text),'APPROXIMATE') AS s, COUNT(*)::int AS c FROM addresses GROUP BY UPPER(geocoding_accuracy::text)`),
-      caRows(payload, sql`SELECT COALESCE(UPPER(coordinate_source::text),'GOOGLE_GEOCODING') AS s, COUNT(*)::int AS c FROM addresses GROUP BY UPPER(coordinate_source::text)`),
+      caRows(payload, sql`SELECT COALESCE(UPPER(coordinate_source::text),'MANUAL') AS s, COUNT(*)::int AS c FROM addresses GROUP BY UPPER(coordinate_source::text)`),
       caRows(payload, sql`SELECT COALESCE(NULLIF(locality,''),'Unknown') AS s, COUNT(*)::int AS c FROM addresses GROUP BY locality ORDER BY COUNT(*) DESC LIMIT 5`),
     ])
 
@@ -471,7 +470,7 @@ async function buildCustomerAddressesList(payload: Payload, searchParams: URLSea
     const geocodingBreakdown: Record<string, number> = {}
     for (const r of geoRows) geocodingBreakdown[String(r.s ?? 'APPROXIMATE').toUpperCase()] = Number(r.c ?? 0)
     const coordinateSourceBreakdown: Record<string, number> = {}
-    for (const r of srcRows) coordinateSourceBreakdown[String(r.s ?? 'GOOGLE_GEOCODING').toUpperCase()] = Number(r.c ?? 0)
+    for (const r of srcRows) coordinateSourceBreakdown[String(r.s ?? 'MANUAL').toUpperCase()] = Number(r.c ?? 0)
     const localityBreakdown: Record<string, number> = {}
     for (const r of locRows) localityBreakdown[String(r.s ?? 'Unknown')] = Number(r.c ?? 0)
     const verifiedCount = Number(stats.verified ?? 0)
@@ -592,7 +591,6 @@ export async function POST(request: NextRequest) {
       'subpremise',
       'street',
       'floor_unit_room',
-      'delivery_instructions',
       'label',
       'barangay',
       'locality',
@@ -645,7 +643,7 @@ export async function POST(request: NextRequest) {
     if (body.isVerified !== undefined) data.is_verified = !!body.isVerified
 
     // default coordinate_source if not set
-    if (!data.coordinate_source) data.coordinate_source = 'GOOGLE_GEOCODING'
+    if (!data.coordinate_source) data.coordinate_source = 'MANUAL'
     if (!data.verification_method) data.verification_method = 'UNVERIFIED'
 
     // If is_default true, unset others for same user (enterprise: only one default per user)
