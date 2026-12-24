@@ -104,6 +104,13 @@ import * as migration_20261204_155800_optional_vendor_legal_registration_fields 
 import * as migration_20261205_153000_product_tags_has_many_relationship from './20261205_153000_product_tags_has_many_relationship';
 import * as migration_20261208_143520_reconcile_jobs_log_and_prod_tags from './20261208_143520_reconcile_jobs_log_and_prod_tags';
 import * as migration_20261211_120000_resync_jobs_log_and_retire_prod_tags_junction from './20261211_120000_resync_jobs_log_and_retire_prod_tags_junction';
+import * as migration_20261223_122004 from './20261223_122004';
+import * as migration_20261223_123645_post_tags from './20261223_123645_post_tags';
+import * as migration_20261223_124330_add_post_category_icon from './20261223_124330_add_post_category_icon';
+import * as migration_20261224_103701 from './20261224_103701';
+import * as migration_20261224_112402 from './20261224_112402';
+import * as migration_20261224_115410 from './20261224_115410';
+import * as migration_20261224_122359 from './20261224_122359';
 
 export const migrations = [
   {
@@ -629,11 +636,46 @@ export const migrations = [
   {
     up: migration_20261208_143520_reconcile_jobs_log_and_prod_tags.up,
     down: migration_20261208_143520_reconcile_jobs_log_and_prod_tags.down,
-    name: '20261208_143520_reconcile_jobs_log_and_prod_tags'
+    name: '20261208_143520_reconcile_jobs_log_and_prod_tags',
   },
   {
     up: migration_20261211_120000_resync_jobs_log_and_retire_prod_tags_junction.up,
     down: migration_20261211_120000_resync_jobs_log_and_retire_prod_tags_junction.down,
-    name: '20261211_120000_resync_jobs_log_and_retire_prod_tags_junction'
+    name: '20261211_120000_resync_jobs_log_and_retire_prod_tags_junction',
+  },
+  {
+    up: migration_20261223_122004.up,
+    down: migration_20261223_122004.down,
+    name: '20261223_122004',
+  },
+  {
+    up: migration_20261223_123645_post_tags.up,
+    down: migration_20261223_123645_post_tags.down,
+    name: '20261223_123645_post_tags',
+  },
+  {
+    up: migration_20261223_124330_add_post_category_icon.up,
+    down: migration_20261223_124330_add_post_category_icon.down,
+    name: '20261223_124330_add_post_category_icon',
+  },
+  {
+    up: migration_20261224_103701.up,
+    down: migration_20261224_103701.down,
+    name: '20261224_103701',
+  },
+  {
+    up: migration_20261224_112402.up,
+    down: migration_20261224_112402.down,
+    name: '20261224_112402',
+  },
+  {
+    up: migration_20261224_115410.up,
+    down: migration_20261224_115410.down,
+    name: '20261224_115410',
+  },
+  {
+    up: migration_20261224_122359.up,
+    down: migration_20261224_122359.down,
+    name: '20261224_122359'
   },
 ];

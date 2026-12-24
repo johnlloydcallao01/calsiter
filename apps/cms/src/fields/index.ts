@@ -130,23 +130,25 @@ export const authorField: Field = {
 // ========================================
 
 /**
- * Tags array field
+ * Post tags relationship
  */
 export const tagsField: Field = {
   name: 'tags',
-  type: 'array',
-  fields: [
-    {
-      name: 'tag',
-      type: 'text',
-      required: true,
-      admin: {
-        description: 'Tag name (e.g., "web development", "tutorial")',
-      },
-    },
-  ],
+  type: 'relationship',
+  relationTo: 'post-tags',
+  hasMany: true,
   admin: {
-    description: 'Keywords and categories for organizing content',
+    description: 'Tags assigned to this post',
+  },
+}
+
+export const postCategoriesField: Field = {
+  name: 'categories',
+  type: 'relationship',
+  relationTo: 'post-categories',
+  hasMany: true,
+  admin: {
+    description: 'Categories assigned to this post',
   },
 }
 
@@ -213,11 +215,12 @@ export const publishingFields: Field[] = [
 ]
 
 /**
- * Content organization fields (featuredImage, tags)
+ * Content organization fields (featuredImage, tags, categories)
  */
 export const organizationFields: Field[] = [
   featuredImageField,
   tagsField,
+  postCategoriesField,
 ]
 
 /**

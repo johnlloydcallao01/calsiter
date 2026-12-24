@@ -49,6 +49,11 @@ import { EmergencyContacts } from './collections/EmergencyContacts'
 import { Addresses } from './collections/Addresses'
 import { Media } from './collections/Media'
 import { Posts } from './collections/Posts'
+import { PostCategories } from './collections/PostCategories'
+import { PostTags } from './collections/PostTags'
+import { Services } from './collections/Services'
+import { CaseStudies } from './collections/CaseStudies'
+import { Testimonials } from './collections/Testimonials'
 import { NotificationTemplates } from './collections/NotificationTemplates'
 import { NotificationEvents } from './collections/NotificationEvents'
 import { UserNotifications } from './collections/UserNotifications'
@@ -137,6 +142,11 @@ export default buildConfig({
 
     // Content & Media
     Media,
+    PostCategories,
+    PostTags,
+    Services,
+    CaseStudies,
+    Testimonials,
     Posts,
 
     // Notifications

@@ -75,6 +75,11 @@ export interface Config {
     'emergency-contacts': EmergencyContact;
     addresses: Address;
     media: Media;
+    'post-categories': PostCategory;
+    'post-tags': PostTag;
+    services: Service;
+    'case-studies': CaseStudy;
+    testimonials: Testimonial;
     posts: Post;
     'notification-templates': NotificationTemplate;
     'notification-events': NotificationEvent;
@@ -136,6 +141,11 @@ export interface Config {
     'emergency-contacts': EmergencyContactsSelect<false> | EmergencyContactsSelect<true>;
     addresses: AddressesSelect<false> | AddressesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'post-categories': PostCategoriesSelect<false> | PostCategoriesSelect<true>;
+    'post-tags': PostTagsSelect<false> | PostTagsSelect<true>;
+    services: ServicesSelect<false> | ServicesSelect<true>;
+    'case-studies': CaseStudiesSelect<false> | CaseStudiesSelect<true>;
+    testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     'notification-templates': NotificationTemplatesSelect<false> | NotificationTemplatesSelect<true>;
     'notification-events': NotificationEventsSelect<false> | NotificationEventsSelect<true>;
@@ -703,6 +713,347 @@ export interface EmergencyContact {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "post-categories".
+ */
+export interface PostCategory {
+  id: number;
+  name: string;
+  slug: string;
+  /**
+   * Visual elements for the category
+   */
+  media?: {
+    /**
+     * Category icon (SVG preferred)
+     */
+    icon?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "post-tags".
+ */
+export interface PostTag {
+  id: number;
+  name: string;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services".
+ */
+export interface Service {
+  id: number;
+  /**
+   * The name of this service or product
+   */
+  name: string;
+  /**
+   * URL-friendly version of the title (used in web addresses)
+   */
+  slug: string;
+  /**
+   * Detailed description of the service or product
+   */
+  description: {
+    root: {
+      type: string;
+      children: {
+        type: string;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Brief description for cards and previews
+   */
+  shortDescription?: string | null;
+  /**
+   * Main image displayed with this content
+   */
+  featuredImage?: (number | null) | Media;
+  /**
+   * Publication status - only published content is visible to the public
+   */
+  status: 'draft' | 'published';
+  /**
+   * When this content was/will be published
+   */
+  publishedAt?: string | null;
+  /**
+   * Controls the order services appear in listings.
+   */
+  displayOrder?: number | null;
+  /**
+   * Search engine optimization settings (all optional)
+   */
+  seo?: {
+    /**
+     * SEO title for search engines (leave empty to use main title) - Max 60 characters recommended
+     */
+    title?: string | null;
+    /**
+     * SEO description for search engines (leave empty to use excerpt) - Max 160 characters recommended
+     */
+    description?: string | null;
+    /**
+     * Primary keyword you want this content to rank for
+     */
+    focusKeyword?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "case-studies".
+ */
+export interface CaseStudy {
+  id: number;
+  /**
+   * The main title/heading for this content
+   */
+  title: string;
+  /**
+   * URL-friendly version of the title (used in web addresses)
+   */
+  slug: string;
+  /**
+   * A concise overview of the client, work, and outcome.
+   */
+  executiveSummary: string;
+  /**
+   * Required cover image displayed with this case study.
+   */
+  featuredImage: number | Media;
+  /**
+   * Use only a client-approved name; leave blank when the client must remain confidential.
+   */
+  clientName?: string | null;
+  /**
+   * Client industry or market.
+   */
+  industry: string;
+  /**
+   * Briefly describe the project or engagement.
+   */
+  engagementType?: string | null;
+  /**
+   * Optional duration, such as “3 months” or “Ongoing”.
+   */
+  projectDuration?: string | null;
+  /**
+   * Services delivered as part of this engagement.
+   */
+  relatedServices?: (number | Service)[] | null;
+  /**
+   * Explain the client’s context, problem, and why it mattered.
+   */
+  challenge: {
+    root: {
+      type: string;
+      children: {
+        type: string;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * List the agreed goals or success criteria.
+   */
+  objectives?:
+    | {
+        objective: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Describe the strategy and reasoning behind the work.
+   */
+  approach: {
+    root: {
+      type: string;
+      children: {
+        type: string;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Explain what was delivered and how the work was carried out.
+   */
+  execution: {
+    root: {
+      type: string;
+      children: {
+        type: string;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Use verified measurements where available; qualitative outcomes are also supported.
+   */
+  results?:
+    | {
+        /**
+         * Outcome or metric, such as “Qualified inquiries” or “Conversion rate”.
+         */
+        metric: string;
+        /**
+         * Verified value or concise qualitative result.
+         */
+        value: string;
+        /**
+         * Optional measurement period, baseline, or supporting context.
+         */
+        context?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Optional supporting project images.
+   */
+  gallery?: (number | Media)[] | null;
+  testimonial?: {
+    quote?: string | null;
+    attributionName?: string | null;
+    attributionRole?: string | null;
+  };
+  /**
+   * Publication status - only published content is visible to the public
+   */
+  status: 'draft' | 'published';
+  /**
+   * When this content was/will be published
+   */
+  publishedAt?: string | null;
+  /**
+   * Controls the order case studies appear in listings.
+   */
+  displayOrder?: number | null;
+  /**
+   * Search engine optimization settings (all optional)
+   */
+  seo?: {
+    /**
+     * SEO title for search engines (leave empty to use main title) - Max 60 characters recommended
+     */
+    title?: string | null;
+    /**
+     * SEO description for search engines (leave empty to use excerpt) - Max 160 characters recommended
+     */
+    description?: string | null;
+    /**
+     * Primary keyword you want this content to rank for
+     */
+    focusKeyword?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials".
+ */
+export interface Testimonial {
+  id: number;
+  /**
+   * The exact client-approved testimonial quote.
+   */
+  quote: string;
+  /**
+   * Name approved for publication.
+   */
+  attributionName: string;
+  /**
+   * Client-approved job title or role.
+   */
+  attributionRole?: string | null;
+  /**
+   * Client-approved organization name.
+   */
+  organization?: string | null;
+  /**
+   * Optional public URL for the organization.
+   */
+  organizationWebsite?: string | null;
+  /**
+   * Optional portrait approved for publication.
+   */
+  portrait?: (number | null) | Media;
+  /**
+   * Optional organization logo approved for publication.
+   */
+  organizationLogo?: (number | null) | Media;
+  /**
+   * Services referenced by this testimonial.
+   */
+  relatedServices?: (number | Service)[] | null;
+  /**
+   * Optional related case study.
+   */
+  caseStudy?: (number | null) | CaseStudy;
+  /**
+   * Confirm the client explicitly approved publishing the quote and attribution.
+   */
+  permissionToPublish: boolean;
+  /**
+   * Use only for clearly labeled fictional examples. Does not represent client approval or a real endorsement.
+   */
+  isIllustrativeSample: boolean;
+  /**
+   * Internal consent reference only; do not enter sensitive personal information.
+   */
+  permissionDetails?: string | null;
+  /**
+   * Publication status - only published content is visible to the public
+   */
+  status: 'draft' | 'published';
+  /**
+   * When this content was/will be published
+   */
+  publishedAt?: string | null;
+  /**
+   * Controls the order testimonials appear in listings.
+   */
+  displayOrder?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts".
  */
 export interface Post {
@@ -742,17 +1093,13 @@ export interface Post {
    */
   featuredImage?: (number | null) | Media;
   /**
-   * Keywords and categories for organizing content
+   * Tags assigned to this post
    */
-  tags?:
-    | {
-        /**
-         * Tag name (e.g., "web development", "tutorial")
-         */
-        tag: string;
-        id?: string | null;
-      }[]
-    | null;
+  tags?: (number | PostTag)[] | null;
+  /**
+   * Categories assigned to this post
+   */
+  categories?: (number | PostCategory)[] | null;
   /**
    * Publication status - only published content is visible to the public
    */
@@ -3040,6 +3387,26 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'post-categories';
+        value: number | PostCategory;
+      } | null)
+    | ({
+        relationTo: 'post-tags';
+        value: number | PostTag;
+      } | null)
+    | ({
+        relationTo: 'services';
+        value: number | Service;
+      } | null)
+    | ({
+        relationTo: 'case-studies';
+        value: number | CaseStudy;
+      } | null)
+    | ({
+        relationTo: 'testimonials';
+        value: number | Testimonial;
+      } | null)
+    | ({
         relationTo: 'posts';
         value: number | Post;
       } | null)
@@ -3452,6 +3819,132 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "post-categories_select".
+ */
+export interface PostCategoriesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  media?:
+    | T
+    | {
+        icon?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "post-tags_select".
+ */
+export interface PostTagsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services_select".
+ */
+export interface ServicesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  description?: T;
+  shortDescription?: T;
+  featuredImage?: T;
+  status?: T;
+  publishedAt?: T;
+  displayOrder?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        focusKeyword?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "case-studies_select".
+ */
+export interface CaseStudiesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  executiveSummary?: T;
+  featuredImage?: T;
+  clientName?: T;
+  industry?: T;
+  engagementType?: T;
+  projectDuration?: T;
+  relatedServices?: T;
+  challenge?: T;
+  objectives?:
+    | T
+    | {
+        objective?: T;
+        id?: T;
+      };
+  approach?: T;
+  execution?: T;
+  results?:
+    | T
+    | {
+        metric?: T;
+        value?: T;
+        context?: T;
+        id?: T;
+      };
+  gallery?: T;
+  testimonial?:
+    | T
+    | {
+        quote?: T;
+        attributionName?: T;
+        attributionRole?: T;
+      };
+  status?: T;
+  publishedAt?: T;
+  displayOrder?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        focusKeyword?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials_select".
+ */
+export interface TestimonialsSelect<T extends boolean = true> {
+  quote?: T;
+  attributionName?: T;
+  attributionRole?: T;
+  organization?: T;
+  organizationWebsite?: T;
+  portrait?: T;
+  organizationLogo?: T;
+  relatedServices?: T;
+  caseStudy?: T;
+  permissionToPublish?: T;
+  isIllustrativeSample?: T;
+  permissionDetails?: T;
+  status?: T;
+  publishedAt?: T;
+  displayOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts_select".
  */
 export interface PostsSelect<T extends boolean = true> {
@@ -3460,12 +3953,8 @@ export interface PostsSelect<T extends boolean = true> {
   content?: T;
   excerpt?: T;
   featuredImage?: T;
-  tags?:
-    | T
-    | {
-        tag?: T;
-        id?: T;
-      };
+  tags?: T;
+  categories?: T;
   status?: T;
   publishedAt?: T;
   author?: T;
