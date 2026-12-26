@@ -9,7 +9,7 @@ export interface MerchantServiceOptions {
 }
 
 export class MerchantClientService {
-  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
   
   /**
    * Fetch merchants from CMS (Client-side) with caching

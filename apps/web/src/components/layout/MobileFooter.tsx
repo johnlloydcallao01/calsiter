@@ -216,7 +216,7 @@ export function MobileFooter() {
                 if (!productId || Number.isNaN(productId)) return;
 
                 const API_BASE =
-                  process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+                  process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
                 const headers: Record<string, string> = {
                   'Content-Type': 'application/json',
                 };

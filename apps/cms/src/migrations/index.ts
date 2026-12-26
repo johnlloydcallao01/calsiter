@@ -111,6 +111,12 @@ import * as migration_20261224_103701 from './20261224_103701';
 import * as migration_20261224_112402 from './20261224_112402';
 import * as migration_20261224_115410 from './20261224_115410';
 import * as migration_20261224_122359 from './20261224_122359';
+import * as migration_20261226_112429_add_portfolios from './20261226_112429_add_portfolios';
+import * as migration_20261226_120000_public_notification_global_state from './20261226_120000_public_notification_global_state';
+import * as migration_20261226_121500_public_notification_seen_at from './20261226_121500_public_notification_seen_at';
+import * as migration_20261226_130149_add_tools from './20261226_130149_add_tools';
+import * as migration_20261226_173000_public_notification_published_default from './20261226_173000_public_notification_published_default';
+import * as migration_20261226_public_notifications from './20261226_public_notifications';
 
 export const migrations = [
   {
@@ -676,6 +682,36 @@ export const migrations = [
   {
     up: migration_20261224_122359.up,
     down: migration_20261224_122359.down,
-    name: '20261224_122359'
+    name: '20261224_122359',
+  },
+  {
+    up: migration_20261226_112429_add_portfolios.up,
+    down: migration_20261226_112429_add_portfolios.down,
+    name: '20261226_112429_add_portfolios',
+  },
+  {
+    up: migration_20261226_120000_public_notification_global_state.up,
+    down: migration_20261226_120000_public_notification_global_state.down,
+    name: '20261226_120000_public_notification_global_state',
+  },
+  {
+    up: migration_20261226_121500_public_notification_seen_at.up,
+    down: migration_20261226_121500_public_notification_seen_at.down,
+    name: '20261226_121500_public_notification_seen_at',
+  },
+  {
+    up: migration_20261226_130149_add_tools.up,
+    down: migration_20261226_130149_add_tools.down,
+    name: '20261226_130149_add_tools',
+  },
+  {
+    up: migration_20261226_173000_public_notification_published_default.up,
+    down: migration_20261226_173000_public_notification_published_default.down,
+    name: '20261226_173000_public_notification_published_default',
+  },
+  {
+    up: migration_20261226_public_notifications.up,
+    down: migration_20261226_public_notifications.down,
+    name: '20261226_public_notifications'
   },
 ];

@@ -102,7 +102,7 @@ export default function SignupScreen() {
         agreeToTerms: data.agreeToTerms,
       };
 
-      const API_URL = process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+      const API_URL = process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
       const response = await fetch(`${API_URL}/customer-register`, {
         method: 'POST',
         headers: {

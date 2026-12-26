@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { htmlLexicalEditor } from '../fields'
 import {
   bustCatalogCache,
   bustCustomerHomeCache,
@@ -120,6 +121,7 @@ export const Products: CollectionConfig = {
     {
       name: 'description',
       type: 'richText',
+      editor: htmlLexicalEditor(),
       admin: {
         description: 'Full product description',
       },

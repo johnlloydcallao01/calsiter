@@ -52,7 +52,7 @@ function getApiBase(): string {
   return (
     process.env.NEXT_PUBLIC_CALSITER_API_URL ||
     (process.env as Record<string, string | undefined>).EXPO_PUBLIC_CALSITER_API_URL ||
-    'http://localhost:3001/api'
+    'http://localhost:3006/api'
   );
 }
 

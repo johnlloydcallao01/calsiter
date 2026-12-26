@@ -94,9 +94,9 @@ spec:
             - name: CALSITER_ADMIN_LOCAL_URL
               value: http://localhost:3002
             - name: CALSITER_WEB_LOCAL_URL
-              value: http://localhost:3000
+              value: http://localhost:3007
             - name: CALSITER_CMS_LOCAL_URL
-              value: http://localhost:3001
+              value: http://localhost:3006
             - name: CALSITER_MOBILE_CUSTOMER_LOCAL_URL
               value: REPLACE_WITH_MOBILE_CUSTOMER_LOCAL_URL
             - name: CALSITER_ADMIN_PROD_URL

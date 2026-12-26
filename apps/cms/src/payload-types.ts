@@ -79,11 +79,14 @@ export interface Config {
     'post-tags': PostTag;
     services: Service;
     'case-studies': CaseStudy;
+    portfolios: Portfolio;
     testimonials: Testimonial;
+    tools: Tool;
     posts: Post;
     'notification-templates': NotificationTemplate;
     'notification-events': NotificationEvent;
     'user-notifications': UserNotification;
+    'public-notifications': PublicNotification;
     'business-zones': BusinessZone;
     vendors: Vendor;
     merchants: Merchant;
@@ -145,11 +148,14 @@ export interface Config {
     'post-tags': PostTagsSelect<false> | PostTagsSelect<true>;
     services: ServicesSelect<false> | ServicesSelect<true>;
     'case-studies': CaseStudiesSelect<false> | CaseStudiesSelect<true>;
+    portfolios: PortfoliosSelect<false> | PortfoliosSelect<true>;
     testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
+    tools: ToolsSelect<false> | ToolsSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     'notification-templates': NotificationTemplatesSelect<false> | NotificationTemplatesSelect<true>;
     'notification-events': NotificationEventsSelect<false> | NotificationEventsSelect<true>;
     'user-notifications': UserNotificationsSelect<false> | UserNotificationsSelect<true>;
+    'public-notifications': PublicNotificationsSelect<false> | PublicNotificationsSelect<true>;
     'business-zones': BusinessZonesSelect<false> | BusinessZonesSelect<true>;
     vendors: VendorsSelect<false> | VendorsSelect<true>;
     merchants: MerchantsSelect<false> | MerchantsSelect<true>;
@@ -984,6 +990,111 @@ export interface CaseStudy {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "portfolios".
+ */
+export interface Portfolio {
+  id: number;
+  /**
+   * The main title/heading for this content
+   */
+  title: string;
+  /**
+   * URL-friendly version of the title (used in web addresses)
+   */
+  slug: string;
+  /**
+   * Concise project overview used in portfolio cards and detail headers.
+   */
+  summary: string;
+  /**
+   * Optional detailed description of the project.
+   */
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: string;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Primary cover image displayed in portfolio listings.
+   */
+  featuredImage: number | Media;
+  /**
+   * Supporting project images.
+   */
+  gallery?: (number | Media)[] | null;
+  /**
+   * Optional client or project name.
+   */
+  clientName?: string | null;
+  /**
+   * Client industry or project market.
+   */
+  industry?: string | null;
+  /**
+   * Services, capabilities, or disciplines represented by the project.
+   */
+  disciplines?:
+    | {
+        discipline: string;
+        id?: string | null;
+      }[]
+    | null;
+  relatedServices?: (number | Service)[] | null;
+  /**
+   * Optional detailed case study associated with this portfolio item.
+   */
+  relatedCaseStudy?: (number | null) | CaseStudy;
+  /**
+   * Optional live-project or external portfolio URL.
+   */
+  projectUrl?: string | null;
+  completionDate?: string | null;
+  /**
+   * Publication status - only published content is visible to the public
+   */
+  status: 'draft' | 'published';
+  /**
+   * When this content was/will be published
+   */
+  publishedAt?: string | null;
+  featured?: boolean | null;
+  /**
+   * Controls the order portfolio items appear in listings.
+   */
+  displayOrder?: number | null;
+  /**
+   * Search engine optimization settings (all optional)
+   */
+  seo?: {
+    /**
+     * SEO title for search engines (leave empty to use main title) - Max 60 characters recommended
+     */
+    title?: string | null;
+    /**
+     * SEO description for search engines (leave empty to use excerpt) - Max 160 characters recommended
+     */
+    description?: string | null;
+    /**
+     * Primary keyword you want this content to rank for
+     */
+    focusKeyword?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "testimonials".
  */
 export interface Testimonial {
@@ -1048,6 +1159,127 @@ export interface Testimonial {
    * Controls the order testimonials appear in listings.
    */
   displayOrder?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tools".
+ */
+export interface Tool {
+  id: number;
+  /**
+   * The tool’s public name.
+   */
+  name: string;
+  /**
+   * URL-friendly version of the title (used in web addresses)
+   */
+  slug: string;
+  /**
+   * Optional company or vendor name.
+   */
+  vendorName?: string | null;
+  /**
+   * Short, one-line description used in directory cards.
+   */
+  tagline: string;
+  /**
+   * Concise overview used in directory listings.
+   */
+  summary: string;
+  /**
+   * Detailed tool description.
+   */
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: string;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Primary public URL for the tool.
+   */
+  websiteUrl: string;
+  documentationUrl?: string | null;
+  pricingUrl?: string | null;
+  /**
+   * Square or near-square tool logo.
+   */
+  logo?: (number | null) | Media;
+  /**
+   * Optional screenshots or product imagery.
+   */
+  screenshots?: (number | Media)[] | null;
+  platforms?: ('web' | 'macos' | 'windows' | 'linux' | 'ios' | 'android' | 'browser-extension' | 'api')[] | null;
+  pricingModels?:
+    | ('free' | 'freemium' | 'paid' | 'subscription' | 'one-time' | 'usage-based' | 'enterprise' | 'contact')[]
+    | null;
+  hasFreeTier?: boolean | null;
+  /**
+   * Optional concise pricing summary.
+   */
+  pricingNote?: string | null;
+  /**
+   * Key capabilities shown on the tool detail page.
+   */
+  features?:
+    | {
+        feature: string;
+        id?: string | null;
+      }[]
+    | null;
+  useCases?:
+    | {
+        useCase: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Publication status - only published content is visible to the public
+   */
+  status: 'draft' | 'published';
+  /**
+   * When this content was/will be published
+   */
+  publishedAt?: string | null;
+  featured?: boolean | null;
+  editorPick?: boolean | null;
+  displayOrder?: number | null;
+  verificationStatus?: ('unverified' | 'checking' | 'verified' | 'outdated') | null;
+  lastVerifiedAt?: string | null;
+  sponsored?: boolean | null;
+  /**
+   * Optional disclosure shown when affiliate or sponsored relationships apply.
+   */
+  affiliateDisclosure?: string | null;
+  /**
+   * Search engine optimization settings (all optional)
+   */
+  seo?: {
+    /**
+     * SEO title for search engines (leave empty to use main title) - Max 60 characters recommended
+     */
+    title?: string | null;
+    /**
+     * SEO description for search engines (leave empty to use excerpt) - Max 160 characters recommended
+     */
+    description?: string | null;
+    /**
+     * Primary keyword you want this content to rank for
+     */
+    focusKeyword?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1199,6 +1431,47 @@ export interface UserNotification {
   readAt?: string | null;
   archivedAt?: string | null;
   isPinned?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "public-notifications".
+ */
+export interface PublicNotification {
+  id: number;
+  title: string;
+  body: string;
+  status: 'draft' | 'published';
+  priority: 'info' | 'warning' | 'critical';
+  /**
+   * Notifications before this time will not appear publicly.
+   */
+  publishedAt?: string | null;
+  /**
+   * Optional. Leave blank to keep the notification visible.
+   */
+  expiresAt?: string | null;
+  /**
+   * Optional internal path or absolute URL opened by the notification.
+   */
+  actionUrl?: string | null;
+  /**
+   * Optional call-to-action label, such as “View update”.
+   */
+  actionLabel?: string | null;
+  /**
+   * Per-notification global read state.
+   */
+  readAt?: string | null;
+  /**
+   * Global bell-recognition state: opening the bell sets this across visible notifications.
+   */
+  seenAt?: string | null;
+  /**
+   * Globally dismisses this public notification for all visitors.
+   */
+  dismissedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3403,8 +3676,16 @@ export interface PayloadLockedDocument {
         value: number | CaseStudy;
       } | null)
     | ({
+        relationTo: 'portfolios';
+        value: number | Portfolio;
+      } | null)
+    | ({
         relationTo: 'testimonials';
         value: number | Testimonial;
+      } | null)
+    | ({
+        relationTo: 'tools';
+        value: number | Tool;
       } | null)
     | ({
         relationTo: 'posts';
@@ -3421,6 +3702,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'user-notifications';
         value: number | UserNotification;
+      } | null)
+    | ({
+        relationTo: 'public-notifications';
+        value: number | PublicNotification;
       } | null)
     | ({
         relationTo: 'business-zones';
@@ -3921,6 +4206,44 @@ export interface CaseStudiesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "portfolios_select".
+ */
+export interface PortfoliosSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  description?: T;
+  featuredImage?: T;
+  gallery?: T;
+  clientName?: T;
+  industry?: T;
+  disciplines?:
+    | T
+    | {
+        discipline?: T;
+        id?: T;
+      };
+  relatedServices?: T;
+  relatedCaseStudy?: T;
+  projectUrl?: T;
+  completionDate?: T;
+  status?: T;
+  publishedAt?: T;
+  featured?: T;
+  displayOrder?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        focusKeyword?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "testimonials_select".
  */
 export interface TestimonialsSelect<T extends boolean = true> {
@@ -3939,6 +4262,58 @@ export interface TestimonialsSelect<T extends boolean = true> {
   status?: T;
   publishedAt?: T;
   displayOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tools_select".
+ */
+export interface ToolsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  vendorName?: T;
+  tagline?: T;
+  summary?: T;
+  description?: T;
+  websiteUrl?: T;
+  documentationUrl?: T;
+  pricingUrl?: T;
+  logo?: T;
+  screenshots?: T;
+  platforms?: T;
+  pricingModels?: T;
+  hasFreeTier?: T;
+  pricingNote?: T;
+  features?:
+    | T
+    | {
+        feature?: T;
+        id?: T;
+      };
+  useCases?:
+    | T
+    | {
+        useCase?: T;
+        id?: T;
+      };
+  status?: T;
+  publishedAt?: T;
+  featured?: T;
+  editorPick?: T;
+  displayOrder?: T;
+  verificationStatus?: T;
+  lastVerifiedAt?: T;
+  sponsored?: T;
+  affiliateDisclosure?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        focusKeyword?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -4021,6 +4396,25 @@ export interface UserNotificationsSelect<T extends boolean = true> {
   readAt?: T;
   archivedAt?: T;
   isPinned?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "public-notifications_select".
+ */
+export interface PublicNotificationsSelect<T extends boolean = true> {
+  title?: T;
+  body?: T;
+  status?: T;
+  priority?: T;
+  publishedAt?: T;
+  expiresAt?: T;
+  actionUrl?: T;
+  actionLabel?: T;
+  readAt?: T;
+  seenAt?: T;
+  dismissedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

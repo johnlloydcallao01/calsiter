@@ -46,7 +46,7 @@ const STORE_HOURS_DAYS: StoreHoursDay[] = [
   { key: 'sunday', label: 'Sunday' },
 ];
 const MERCHANT_INFO_SNAP_POINTS = ['72%', '94%'];
-const API_URL = process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+const API_URL = process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
 const CMS_BASE_URL = API_URL.replace(/\/api\/?$/, '');
 
 function getImageUrl(media: Media | null | undefined): string | null {

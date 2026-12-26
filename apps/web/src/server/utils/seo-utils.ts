@@ -32,7 +32,7 @@ export function generateWebMetadata(params: {
   image?: string;
   path?: string;
 }): WebSEOMetadata {
-  const baseUrl = process.env.NEXT_PUBLIC_CALSITER_APP_URL || 'http://localhost:3000';
+  const baseUrl = process.env.NEXT_PUBLIC_CALSITER_APP_URL || 'http://localhost:3007';
   
   return {
     title: `${params.title} | Calsiter`,
@@ -58,7 +58,7 @@ export function generateWebStructuredData(params: {
   path?: string;
   image?: string;
 }): Record<string, unknown> {
-  const baseUrl = process.env.NEXT_PUBLIC_CALSITER_APP_URL || 'http://localhost:3000';
+  const baseUrl = process.env.NEXT_PUBLIC_CALSITER_APP_URL || 'http://localhost:3007';
   
   return {
     '@context': 'https://schema.org',
@@ -90,7 +90,7 @@ export function generateWebBreadcrumbs(breadcrumbs: Array<{
   name: string;
   path: string;
 }>): Record<string, unknown> {
-  const baseUrl = process.env.NEXT_PUBLIC_CALSITER_APP_URL || 'http://localhost:3000';
+  const baseUrl = process.env.NEXT_PUBLIC_CALSITER_APP_URL || 'http://localhost:3007';
   
   return {
     '@context': 'https://schema.org',
@@ -135,7 +135,7 @@ export function generateWebServiceStructuredData(service: {
   areaServed?: string;
   serviceType?: string;
 }): Record<string, unknown> {
-  const baseUrl = process.env.NEXT_PUBLIC_CALSITER_APP_URL || 'http://localhost:3000';
+  const baseUrl = process.env.NEXT_PUBLIC_CALSITER_APP_URL || 'http://localhost:3007';
   
   return {
     '@context': 'https://schema.org',

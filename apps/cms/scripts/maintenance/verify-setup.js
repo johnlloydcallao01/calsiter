@@ -137,7 +137,7 @@ async function runAllTests() {
   
   if (allPassed) {
     console.log('\n🎉 ALL TESTS PASSED! Your CMS is ready to use!')
-    console.log('🌐 Access your CMS at: http://localhost:3001/admin')
+    console.log('🌐 Access your CMS at: http://localhost:3006/admin')
   } else {
     console.log('\n❌ Some tests failed. Please check the errors above.')
   }

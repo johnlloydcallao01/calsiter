@@ -4,10 +4,10 @@
   "private": true,
   "scripts": {
     "build": "next build",
-    "dev": "next dev",
-    "dev:turbo": "next dev --turbopack",
+    "dev": "next dev -p 3007",
+    "dev:turbo": "next dev --turbopack -p 3007",
     "lint": "eslint .",
-    "start": "next start",
+    "start": "next start -p 3007",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
@@ -21,6 +21,7 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-hot-toast": "^2.6.0",
+    "sanitize-html": "^2.19.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -34,6 +35,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/sanitize-html": "^2.16.2",
     "@typescript-eslint/eslint-plugin": "^8",
     "@typescript-eslint/parser": "^8",
     "autoprefixer": "^10.4.20",

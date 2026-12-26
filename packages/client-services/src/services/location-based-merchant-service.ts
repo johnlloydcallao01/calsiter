@@ -43,7 +43,7 @@ export interface LocationBasedMerchantServiceOptions {
 }
 
 export class LocationBasedMerchantService {
-  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
   private static readonly CALSITER_PAYLOAD_API_KEY = process.env.NEXT_PUBLIC_CALSITER_PAYLOAD_API_KEY || process.env.EXPO_PUBLIC_CALSITER_PAYLOAD_API_KEY || '';
   
   /**

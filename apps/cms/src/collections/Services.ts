@@ -1,6 +1,12 @@
 import type { CollectionConfig } from 'payload'
 import { adminOnly } from '../access'
-import { publishedAtField, seoFields, serviceContentFields, statusField } from '../fields'
+import {
+  htmlLexicalEditor,
+  publishedAtField,
+  seoFields,
+  serviceContentFields,
+  statusField,
+} from '../fields'
 
 export const Services: CollectionConfig = {
   slug: 'services',
@@ -16,7 +22,11 @@ export const Services: CollectionConfig = {
     delete: adminOnly,
   },
   fields: [
-    ...serviceContentFields,
+    ...serviceContentFields.map((field) =>
+      field && 'type' in field && field.type === 'richText'
+        ? { ...field, editor: htmlLexicalEditor() }
+        : field,
+    ),
     statusField,
     publishedAtField,
     {

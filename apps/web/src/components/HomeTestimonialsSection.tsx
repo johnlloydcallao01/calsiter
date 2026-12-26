@@ -1,8 +1,11 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import type { PublishedTestimonial } from '@/lib/testimonials';
+
+const HOME_TESTIMONIAL_LIMIT = 8;
 
 export function HomeTestimonialsSection({
   testimonials,
@@ -19,9 +22,11 @@ export function HomeTestimonialsSection({
   const [isDragging, setIsDragging] = useState(false);
 
   if (testimonials.length === 0) return null;
+  const visibleTestimonials = testimonials.slice(0, HOME_TESTIMONIAL_LIMIT);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLUListElement>) => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    if ((event.target as HTMLElement).closest('a, button, input, select, textarea')) return;
     const track = trackRef.current;
     if (!track) return;
 
@@ -80,7 +85,7 @@ export function HomeTestimonialsSection({
           onPointerCancel={handlePointerEnd}
           aria-label="Client testimonials"
         >
-          {testimonials.map((testimonial) => {
+          {visibleTestimonials.map((testimonial) => {
             const portrait =
               typeof testimonial.portrait === 'object' ? testimonial.portrait : null;
             const portraitUrl = portrait?.cloudinaryURL || portrait?.url;
@@ -157,6 +162,21 @@ export function HomeTestimonialsSection({
               </li>
             );
           })}
+          {testimonials.length > HOME_TESTIMONIAL_LIMIT && (
+            <li className="w-[calc(100%-3rem)] flex-none snap-start sm:w-[calc(50%-2rem)]">
+              <Link
+                href="/testimonials"
+                className="flex h-full min-h-80 items-center justify-center rounded-2xl border border-gray-200 bg-gray-50 p-8 text-center shadow-sm transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+              >
+                <span>
+                  <span className="block text-xl font-bold text-gray-900">Show more</span>
+                  <span className="mt-2 block text-sm text-gray-600">
+                    View all testimonials
+                  </span>
+                </span>
+              </Link>
+            </li>
+          )}
         </ul>
       </div>
     </section>

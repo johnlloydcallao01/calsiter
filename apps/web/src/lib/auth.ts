@@ -16,7 +16,7 @@ import type {
 // CONFIGURATION
 // ========================================
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
 const COLLECTION_SLUG = 'users';
 
 const REQUEST_CONFIG: RequestInit = {

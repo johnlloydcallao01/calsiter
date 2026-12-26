@@ -100,7 +100,7 @@ export interface LocationBasedProductCategoriesServiceOptions {
 }
 
 export class LocationBasedProductCategoriesService {
-  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
   
   /**
    * Fetch location-based product categories from CMS (Client-side) with caching

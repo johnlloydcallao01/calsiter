@@ -11,7 +11,7 @@ import type {
 } from '../types/auth';
 
 export class AuthService {
-  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
   private static readonly COLLECTION_SLUG = 'users';
 
   private static get headers() {

@@ -22,7 +22,7 @@ export interface ProductCategoryResponse {
 }
 
 export class ProductCategoryService {
-  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
   
   /**
    * Fetch product categories from CMS

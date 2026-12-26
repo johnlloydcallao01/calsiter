@@ -19,15 +19,39 @@ type PostThumbnail = {
   alt?: string | null;
 };
 
+export type BlogPostContentNode = {
+  type: string;
+  text?: string;
+  tag?: string;
+  format?: number | string;
+  url?: string;
+  fields?: Record<string, unknown> & {
+    url?: string;
+    newTab?: boolean;
+  };
+  children?: BlogPostContentNode[];
+};
+
+type PopulatedPostAuthor = {
+  firstName?: string | null;
+  lastName?: string | null;
+};
+
 export type BlogPost = {
   id: number;
   title: string;
   slug: string;
+  content?: { root?: BlogPostContentNode } | null;
   excerpt?: string | null;
   publishedAt?: string | null;
   featuredImage?: number | PostThumbnail | null;
   categories?: (number | PopulatedPostCategory)[] | null;
   tags?: (number | PostTag)[] | null;
+  author?: number | PopulatedPostAuthor | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+  } | null;
 };
 
 export async function getPostCategories(): Promise<PostCategory[]> {
@@ -85,4 +109,23 @@ export async function getPublishedPosts(): Promise<BlogPost[]> {
     }
     page = data.nextPage;
   }
+}
+
+export async function getPublishedPostBySlug(slug: string): Promise<BlogPost | null> {
+  const query = new URLSearchParams({
+    limit: '1',
+    depth: '2',
+    'where[slug][equals]': slug,
+    'where[status][equals]': 'published',
+  });
+  const response = await fetch(`${getCmsApiUrl()}/posts?${query.toString()}`, {
+    headers: getCmsHeaders(),
+    next: { revalidate: 300, tags: ['posts', `post-${slug}`] },
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to load blog post "${slug}": ${response.status}`);
+  }
+
+  const data: { docs: BlogPost[] } = await response.json();
+  return data.docs[0] ?? null;
 }

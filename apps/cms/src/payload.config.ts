@@ -1,7 +1,7 @@
 // storage-adapter-import-placeholder
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { payloadCloudPlugin } from '@payloadcms/payload-cloud'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { htmlLexicalEditor } from './fields'
 import { cloudStoragePlugin } from '@payloadcms/plugin-cloud-storage'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -53,10 +53,13 @@ import { PostCategories } from './collections/PostCategories'
 import { PostTags } from './collections/PostTags'
 import { Services } from './collections/Services'
 import { CaseStudies } from './collections/CaseStudies'
+import { Portfolios } from './collections/Portfolios'
 import { Testimonials } from './collections/Testimonials'
+import { Tools } from './collections/Tools'
 import { NotificationTemplates } from './collections/NotificationTemplates'
 import { NotificationEvents } from './collections/NotificationEvents'
 import { UserNotifications } from './collections/UserNotifications'
+import { PublicNotifications } from './collections/PublicNotifications'
 // LMS Collections (removed)
 
 // Food Delivery Collections
@@ -146,13 +149,16 @@ export default buildConfig({
     PostTags,
     Services,
     CaseStudies,
+    Portfolios,
     Testimonials,
+    Tools,
     Posts,
 
     // Notifications
     NotificationTemplates,
     NotificationEvents,
     UserNotifications,
+    PublicNotifications,
 
     // Food Delivery System
     BusinessZones,
@@ -205,7 +211,7 @@ export default buildConfig({
   globals: [
     SystemSettings,
   ],
-  editor: lexicalEditor(),
+  editor: htmlLexicalEditor(),
   secret: payloadSecret,
   cors: [
     // Production web-admin
@@ -531,8 +537,8 @@ export default buildConfig({
               process.env.CALSITER_CMS_PROD_URL,
               process.env.CALSITER_CMS_LOCAL_URL,
               process.env.CALSITER_RESET_PASSWORD_BASE_URL,
-              'http://localhost:3000',
-              'http://localhost:3001',
+              'http://localhost:3007',
+              'http://localhost:3006',
               'http://localhost:3002',
               'http://localhost:3003',
             ].filter((value): value is string => Boolean(value))

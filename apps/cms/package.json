@@ -9,8 +9,8 @@
   "scripts": {
     "build": "cross-env NODE_ENV=production BASELINE_BROWSER_MAPPING_IGNORE_OLD_DATA=true BROWSERSLIST_IGNORE_OLD_DATA=true npm_config_user_agent=npm NODE_OPTIONS=\"--no-deprecation --max-old-space-size=4096\" next build --webpack && node scripts/prepare-standalone.mjs && node scripts/materialize-hoisted-peers.mjs && node scripts/self-contain-standalone.mjs",
     "postinstall": "node scripts/materialize-hoisted-peers.mjs",
-    "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev -p 3001",
-    "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
+    "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev -p 3006",
+    "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev -p 3006",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "lint": "eslint .",

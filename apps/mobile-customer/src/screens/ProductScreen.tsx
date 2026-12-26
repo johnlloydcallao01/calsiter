@@ -132,7 +132,7 @@ export default function ProductScreen() {
     if (!media) return null;
     let url = media.cloudinaryURL || media.url || media.thumbnailURL || null;
     if (url && !url.startsWith('http') && !url.startsWith('data:')) {
-      const apiUrl = process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+      const apiUrl = process.env.EXPO_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
       const baseUrl = apiUrl.replace(/\/api\/?$/, '');
       const normalizedUrl = url.startsWith('/') ? url : `/${url}`;
       url = `${baseUrl}${normalizedUrl}`;

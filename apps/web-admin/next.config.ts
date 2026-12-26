@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
 // 2. .env.development (loaded when NODE_ENV is development)
 // 3. .env (always loaded)
 // No need for manual dotenv configuration
-const cmsApiUrl = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+const cmsApiUrl = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
 const cmsHostname = new URL(cmsApiUrl).hostname;
 const adminDevTunnelUrl = process.env.CALSITER_ADMIN_DEV_TUNNEL_URL;
 

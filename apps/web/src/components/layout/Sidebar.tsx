@@ -22,7 +22,7 @@ export function Sidebar({ isOpen, onScroll }: SidebarProps) {
       label: 'Overview',
       items: [
         { label: 'Home', icon: 'home', href: '/' },
-        { label: 'Our Services', icon: 'consulting', href: '/#our-services' },
+        { label: 'Our Services', icon: 'consulting', href: '/services' },
         { label: 'Our Process', icon: 'strategy', href: '/#our-process' },
         { label: 'Why Choose Us', icon: 'growth', href: '/#why-choose-us' },
         { label: 'Our Company', icon: 'leadership', href: '/#our-company' },
@@ -32,8 +32,8 @@ export function Sidebar({ isOpen, onScroll }: SidebarProps) {
       label: 'Marketing & Content',
       items: [
         { label: 'Posts', icon: 'news', href: '/blog' },
-        { label: 'Case Studies', icon: 'innovation', href: '/#case-studies' },
-        { label: 'Our Portfolios', icon: 'trending', href: '/#our-portfolios' },
+        { label: 'Case Studies', icon: 'innovation', href: '/case-studies' },
+        { label: 'Our Portfolios', icon: 'trending', href: '/portfolios' },
         { label: 'Business Tools', icon: 'integrations', href: '/#business-tools' },
       ],
     },
@@ -42,7 +42,7 @@ export function Sidebar({ isOpen, onScroll }: SidebarProps) {
       items: [
         { label: 'Free Audit', icon: 'api', href: '/#free-audit' },
         { label: 'Contact Us', icon: 'feedback', href: '/#contact-us' },
-        { label: 'Our Testimonials', icon: 'feedback', href: '/#our-testimonials' },
+        { label: 'Our Testimonials', icon: 'feedback', href: '/testimonials' },
         { label: 'FAQs', icon: 'help', href: '/#faqs' },
       ],
     },
@@ -83,6 +83,14 @@ export function Sidebar({ isOpen, onScroll }: SidebarProps) {
                         ? pathname === '/'
                         : item.href === '/blog'
                           ? pathname === '/blog'
+                          : item.href === '/services'
+                            ? pathname === '/services' || pathname.startsWith('/services/')
+                          : item.href === '/case-studies'
+                            ? pathname === '/case-studies' || pathname.startsWith('/case-studies/')
+                          : item.href === '/portfolios'
+                            ? pathname === '/portfolios' || pathname.startsWith('/portfolios/')
+                          : item.href === '/testimonials'
+                            ? pathname === '/testimonials' || pathname.startsWith('/testimonials/')
                           : false
                     }
                     collapsed={!isOpen}

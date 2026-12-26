@@ -2,7 +2,7 @@ import 'server-only';
 import type { Product, ModifierGroup, ModifierOption } from '@/types/product';
 
 export class ProductService {
-  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+  private static readonly API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
 
   static async getProductWithModifiers(productId: string): Promise<Product | null> {
     try {

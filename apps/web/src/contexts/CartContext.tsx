@@ -50,7 +50,7 @@ type CartContextValue = {
 
  const CartContext = createContext<CartContextValue | undefined>(undefined);
 
- const API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+ const API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
 
  export function CartProvider({ children }: { children: React.ReactNode }) {
    const [items, setItems] = useState<CartItem[]>([]);

@@ -2,20 +2,23 @@ import Image from 'next/image';
 import { HomeCaseStudiesSection } from '@/components/HomeCaseStudiesSection';
 import { HomeBlogSections } from '@/components/HomeBlogSections';
 import { HomeServicesSection } from '@/components/HomeServicesSection';
+import { HomePortfoliosSection } from '@/components/HomePortfoliosSection';
 import { HomeTestimonialsSection } from '@/components/HomeTestimonialsSection';
 import { getPostCategories, getPostTags, getPublishedPosts } from '@/lib/blogPosts';
 import { getPublishedCaseStudies } from '@/lib/caseStudies';
 import { getPublishedServices } from '@/lib/services';
+import { getPublishedPortfolios } from '@/lib/portfolios';
 import { getPublishedTestimonials } from '@/lib/testimonials';
 
 export const dynamic = 'force-static';
 
 export default async function Home() {
-  const [categories, allTags, posts, services, caseStudies, testimonials] = await Promise.all([
+  const [categories, allTags, posts, services, portfolios, caseStudies, testimonials] = await Promise.all([
     getPostCategories(),
     getPostTags(),
     getPublishedPosts(),
     getPublishedServices(),
+    getPublishedPortfolios(),
     getPublishedCaseStudies(),
     getPublishedTestimonials(),
   ]);
@@ -61,6 +64,7 @@ export default async function Home() {
 
       <HomeBlogSections categories={categories} tags={tags} posts={posts} />
       <HomeServicesSection services={services} />
+      <HomePortfoliosSection portfolios={portfolios} />
       <HomeCaseStudiesSection caseStudies={caseStudies} />
       <HomeTestimonialsSection testimonials={testimonials} />
     </div>

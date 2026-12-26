@@ -1,6 +1,6 @@
 "use client";
 
-const API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || "http://localhost:3001/api";
+const API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || "http://localhost:3006/api";
 const API_KEY = process.env.NEXT_PUBLIC_CALSITER_PAYLOAD_API_KEY || "";
 
 export function getCurrentUserIdFromStorage(): string | number | null {

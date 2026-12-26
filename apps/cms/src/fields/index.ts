@@ -6,6 +6,37 @@
  */
 
 import type { Field } from 'payload'
+import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
+
+export const htmlLexicalEditor = () =>
+  lexicalEditor({
+    features: ({ defaultFeatures }) => [
+      ...defaultFeatures,
+      BlocksFeature({
+        blocks: [
+          {
+            slug: 'html',
+            labels: {
+              singular: 'HTML',
+              plural: 'HTML blocks',
+            },
+            fields: [
+              {
+                name: 'html',
+                type: 'code',
+                required: true,
+                admin: {
+                  language: 'html',
+                  description:
+                    'Enter HTML for this block. Unsupported or unsafe markup is removed when the page renders.',
+                },
+              },
+            ],
+          },
+        ],
+      }),
+    ],
+  })
 
 // ========================================
 // CONTENT FIELDS
@@ -43,6 +74,7 @@ export const contentField: Field = {
   name: 'content',
   type: 'richText',
   required: true,
+  editor: htmlLexicalEditor(),
   admin: {
     description: 'Main content body with rich text formatting',
   },

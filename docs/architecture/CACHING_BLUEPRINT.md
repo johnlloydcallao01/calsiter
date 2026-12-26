@@ -422,7 +422,7 @@ Your Calsiter caching system is now **100% ready** for production deployment wit
 
 ### **🚀 NEXT STEPS**
 
-1. **Test the system**: Visit `http://localhost:3001/api/cache/test`
+1. **Test the system**: Visit `http://localhost:3006/api/cache/test`
 2. **Integrate with existing APIs**: Add cache middleware to your routes
 3. **Monitor performance**: Track hit rates and response times
 4. **Scale as needed**: Upgrade Upstash plan when you exceed free tier

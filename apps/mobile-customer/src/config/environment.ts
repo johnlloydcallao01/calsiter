@@ -6,7 +6,7 @@ export const supabaseConfig = {
 };
 
 export const appConfig = {
-  webUrl: process.env.EXPO_PUBLIC_CALSITER_APP_URL?.trim() || 'http://localhost:3000',
+  webUrl: process.env.EXPO_PUBLIC_CALSITER_APP_URL?.trim() || 'http://localhost:3007',
 };
 
 export const isSupabaseRealtimeEnabled = (): boolean => {

@@ -1,6 +1,7 @@
 import type { CollectionConfig, Field } from 'payload'
 import { adminOnly } from '../access'
 import {
+  htmlLexicalEditor,
   publishedAtField,
   seoFields,
   slugField,
@@ -84,6 +85,7 @@ export const CaseStudies: CollectionConfig = {
     {
       name: 'challenge',
       type: 'richText',
+      editor: htmlLexicalEditor(),
       required: true,
       admin: {
         description: 'Explain the client’s context, problem, and why it mattered.',
@@ -107,6 +109,7 @@ export const CaseStudies: CollectionConfig = {
     {
       name: 'approach',
       type: 'richText',
+      editor: htmlLexicalEditor(),
       required: true,
       admin: {
         description: 'Describe the strategy and reasoning behind the work.',
@@ -115,6 +118,7 @@ export const CaseStudies: CollectionConfig = {
     {
       name: 'execution',
       type: 'richText',
+      editor: htmlLexicalEditor(),
       required: true,
       admin: {
         description: 'Explain what was delivered and how the work was carried out.',

@@ -120,7 +120,7 @@ export default function ProductDetailClient({ merchantSlugId, productId }: Produ
 
       setShowCartBar(true);
 
-      const API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+      const API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       const apiKey = process.env.NEXT_PUBLIC_CALSITER_PAYLOAD_API_KEY;
       if (apiKey) headers['Authorization'] = `users API-Key ${apiKey}`;
@@ -175,7 +175,7 @@ export default function ProductDetailClient({ merchantSlugId, productId }: Produ
           : null;
         if (!merchantIdNum || Number.isNaN(merchantIdNum)) return;
         if (!productIdNum || Number.isNaN(productIdNum)) return;
-        const API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+        const API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         const apiKey = process.env.NEXT_PUBLIC_CALSITER_PAYLOAD_API_KEY;
         if (apiKey) headers['Authorization'] = `users API-Key ${apiKey}`;
@@ -327,7 +327,7 @@ export default function ProductDetailClient({ merchantSlugId, productId }: Produ
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    const API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3001/api';
+    const API_BASE = process.env.NEXT_PUBLIC_CALSITER_API_URL || 'http://localhost:3006/api';
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     const apiKey = process.env.NEXT_PUBLIC_CALSITER_PAYLOAD_API_KEY;
     if (apiKey) headers['Authorization'] = `users API-Key ${apiKey}`;

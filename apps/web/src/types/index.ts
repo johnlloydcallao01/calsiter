@@ -28,6 +28,7 @@ export interface CategoryCircleProps {
 export interface HeaderProps {
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
+  showSidebarToggle?: boolean;
   onSearch?: (query: string) => void;
 }
 
