@@ -4,10 +4,15 @@ import { adminOnly } from '../access'
 export const PostTags: CollectionConfig = {
   slug: 'post-tags',
   dbName: 'blog_post_tags',
+  labels: {
+    singular: 'Tag',
+    plural: 'Tags',
+  },
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'slug'],
     group: 'Content',
+    description: 'Shared tags for posts, services, portfolios, case studies, tools, and testimonials.',
   },
   access: {
     read: () => true,

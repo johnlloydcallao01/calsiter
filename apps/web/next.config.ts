@@ -2,6 +2,18 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   typedRoutes: false,
+  images: {
+    localPatterns: [
+      {
+        pathname: '/full-text-logo.png',
+        search: '?v=ac2f67785588',
+      },
+      {
+        pathname: '/logo.png',
+        search: '?v=6ab0628a905f',
+      },
+    ],
+  },
 
   async headers() {
     return [

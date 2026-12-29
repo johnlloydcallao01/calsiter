@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import type { HeaderProps } from '@/types';
-import logo from '../../../public/full-text-logo.png';
 import { SearchBar } from '@/components/search/SearchBar';
 import { PublicNotificationsBell } from '@/components/notifications/PublicNotificationsBell';
 
@@ -30,10 +29,10 @@ export function Header({
           )}
           <a href="/" aria-label="Calsiter home" className="shrink-0">
             <Image
-              src={logo}
+              src="/full-text-logo.png?v=ac2f67785588"
               alt="Calsiter"
-              width={logo.width}
-              height={logo.height}
+              width={400}
+              height={100}
               priority
               className="h-6 w-auto object-contain lg:h-8"
             />

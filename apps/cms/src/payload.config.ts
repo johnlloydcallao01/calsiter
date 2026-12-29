@@ -7,7 +7,7 @@ import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import crypto from 'crypto'
-import { cloudinaryAdapter } from './storage/cloudinary-adapter'
+import { cloudinaryAdapter, getCloudinaryConfigFromEnv } from './storage/cloudinary-adapter'
 import { authLogger, createAuthLogContext } from './utils/auth-logger'
 import { merchantLocationBasedDisplayHandler } from './endpoints/merchantLocationBasedDisplay'
 import { merchantLocationBasedProductCategoriesHandler } from './endpoints/merchantLocationBasedProductCategories'
@@ -48,6 +48,7 @@ import { UserEvents } from './collections/UserEvents'
 import { EmergencyContacts } from './collections/EmergencyContacts'
 import { Addresses } from './collections/Addresses'
 import { Media } from './collections/Media'
+import { AuditAttachments } from './collections/AuditAttachments'
 import { Posts } from './collections/Posts'
 import { PostCategories } from './collections/PostCategories'
 import { PostTags } from './collections/PostTags'
@@ -55,6 +56,8 @@ import { Services } from './collections/Services'
 import { CaseStudies } from './collections/CaseStudies'
 import { Portfolios } from './collections/Portfolios'
 import { Testimonials } from './collections/Testimonials'
+import { ConsultationRequests } from './collections/ConsultationRequests'
+import { FreeAuditRequests } from './collections/FreeAuditRequests'
 import { Tools } from './collections/Tools'
 import { NotificationTemplates } from './collections/NotificationTemplates'
 import { NotificationEvents } from './collections/NotificationEvents'
@@ -145,12 +148,15 @@ export default buildConfig({
 
     // Content & Media
     Media,
+    AuditAttachments,
     PostCategories,
     PostTags,
     Services,
     CaseStudies,
     Portfolios,
     Testimonials,
+    ConsultationRequests,
+    FreeAuditRequests,
     Tools,
     Posts,
 
@@ -1105,10 +1111,14 @@ export default buildConfig({
       collections: {
         media: {
           adapter: cloudinaryAdapter({
-            cloudName: process.env.CALSITER_CLOUDINARY_CLOUD_NAME!,
-            apiKey: process.env.CALSITER_CLOUDINARY_API_KEY!,
-            apiSecret: process.env.CALSITER_CLOUDINARY_API_SECRET!,
+            ...getCloudinaryConfigFromEnv(),
             folder: 'main-uploads',
+          }),
+        },
+        'audit-attachments': {
+          adapter: cloudinaryAdapter({
+            ...getCloudinaryConfigFromEnv(),
+            folder: 'free-audit-attachments',
           }),
         },
       },

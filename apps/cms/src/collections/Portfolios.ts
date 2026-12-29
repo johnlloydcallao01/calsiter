@@ -5,6 +5,7 @@ import {
   publishedAtField,
   seoFields,
   slugField,
+  contentTaxonomyFields,
   statusField,
   titleField,
 } from '../fields'
@@ -89,6 +90,7 @@ export const Portfolios: CollectionConfig = {
         },
       ],
     },
+    ...contentTaxonomyFields,
     {
       name: 'relatedServices',
       type: 'relationship',

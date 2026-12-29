@@ -86,11 +86,10 @@ spec:
               value: REPLACE_WITH_CALSITER_SUPABASE_URL
             - name: CALSITER_SUPABASE_ANON_KEY
               value: REPLACE_WITH_CALSITER_SUPABASE_ANON_KEY
-            # Public Cloudinary identifier, read at RUNTIME (server-only; NOT
-            # NEXT_PUBLIC_CALSITER_, so no rebuild is needed when this changes).
+            # Public Cloudinary identifier, read at runtime (server-only).
             # Set this to Calsiter's own Cloudinary account identifier.
-            - name: CALSITER_CLOUDINARY_CLOUD_NAME
-              value: REPLACE_WITH_CALSITER_CLOUDINARY_CLOUD_NAME
+            - name: CLOUDINARY_CLOUD_NAME
+              value: REPLACE_WITH_CLOUDINARY_CLOUD_NAME
             - name: CALSITER_ADMIN_LOCAL_URL
               value: http://localhost:3002
             - name: CALSITER_WEB_LOCAL_URL
@@ -184,12 +183,12 @@ spec:
                 secretKeyRef:
                   name: calsiter-supabase-service-role-key
                   key: latest
-            - name: CALSITER_CLOUDINARY_API_KEY
+            - name: CLOUDINARY_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: calsiter-cloudinary-api-key
                   key: latest
-            - name: CALSITER_CLOUDINARY_API_SECRET
+            - name: CLOUDINARY_API_SECRET
               valueFrom:
                 secretKeyRef:
                   name: calsiter-cloudinary-api-secret

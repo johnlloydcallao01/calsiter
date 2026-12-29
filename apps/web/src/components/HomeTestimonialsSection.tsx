@@ -60,7 +60,11 @@ export function HomeTestimonialsSection({
   };
 
   return (
-    <section id="our-testimonials" aria-labelledby="home-testimonials-title" className="scroll-mt-20">
+    <section
+      id="our-testimonials"
+      aria-labelledby="home-testimonials-title"
+      className="scroll-mt-20 mb-[15px]"
+    >
       <div className="mb-5">
         <h2 id="home-testimonials-title" className="text-xl font-bold text-gray-900 sm:text-2xl">
           Client Testimonials

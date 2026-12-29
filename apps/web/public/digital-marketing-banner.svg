@@ -3,7 +3,7 @@
     <linearGradient id="background" x1="0" y1="0" x2="1600" y2="380" gradientUnits="userSpaceOnUse">
       <stop stop-color="#111111"/>
       <stop offset=".58" stop-color="#111111"/>
-      <stop offset="1" stop-color="#d71c1a"/>
+      <stop offset="1" stop-color="#be123c"/>
     </linearGradient>
     <linearGradient id="accent" x1="1050" y1="40" x2="1490" y2="340" gradientUnits="userSpaceOnUse">
       <stop stop-color="#FB7185"/>

@@ -1,14 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PostTag } from '@/lib/blogPosts';
+import type { ContentTag } from '@/lib/contentTaxonomy';
 
-export function PostTagCarousel({
+export function ContentTagCarousel({
   tags,
   selectedTagSlug,
   onTagSelect,
 }: {
-  tags: PostTag[];
+  tags: ContentTag[];
   selectedTagSlug: string | null;
   onTagSelect: (slug: string) => void;
 }) {
@@ -109,7 +109,7 @@ export function PostTagCarousel({
         <button
           type="button"
           onClick={() => scroll(-1)}
-          aria-label="Scroll post tags left"
+          aria-label="Scroll content tags left"
           className="absolute left-2 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-gray-600 shadow-lg transition-colors hover:bg-gray-50 lg:flex"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -121,7 +121,7 @@ export function PostTagCarousel({
         <button
           type="button"
           onClick={() => scroll(1)}
-          aria-label="Scroll post tags right"
+          aria-label="Scroll content tags right"
           className="absolute right-2 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-gray-600 shadow-lg transition-colors hover:bg-gray-50 lg:flex"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -139,7 +139,7 @@ export function PostTagCarousel({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
-          aria-label="Post tags"
+          aria-label="Content tags"
         >
           {tags.map((tag) => (
             <li key={tag.id} className="flex-none">

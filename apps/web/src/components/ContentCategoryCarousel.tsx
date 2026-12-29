@@ -2,26 +2,14 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ContentCategory } from '@/lib/contentTaxonomy';
 
-export type PostCategory = {
-  id: number;
-  name: string;
-  slug: string;
-  media?: {
-    icon?: {
-      url?: string | null;
-      cloudinaryURL?: string | null;
-      alt?: string | null;
-    } | null;
-  } | null;
-};
-
-export function PostCategoryCarousel({
+export function ContentCategoryCarousel({
   categories,
   selectedCategorySlug,
   onCategorySelect,
 }: {
-  categories: PostCategory[];
+  categories: ContentCategory[];
   selectedCategorySlug: string | null;
   onCategorySelect: (slug: string) => void;
 }) {
@@ -152,17 +140,13 @@ export function PostCategoryCarousel({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
-          aria-label="Post categories"
+          aria-label="Content categories"
         >
           {categories.map((category) => {
             const icon = category.media?.icon;
             const imageUrl =
               (typeof icon?.cloudinaryURL === 'string' && icon.cloudinaryURL) ||
               (typeof icon?.url === 'string' && icon.url);
-
-            if (!imageUrl) {
-              throw new Error(`Post category "${category.name}" does not have an icon image.`);
-            }
 
             return (
               <li key={category.id} className="w-16 flex-none min-[1500px]:w-20">
@@ -180,16 +164,22 @@ export function PostCategoryCarousel({
                   }}
                   className="group flex w-full flex-col items-center space-y-2 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
                 >
-                  <div className="relative h-16 w-16 overflow-hidden rounded-full bg-gray-100 transition-transform duration-200 group-hover:scale-105 min-[1500px]:h-20 min-[1500px]:w-20">
-                    <Image
-                      src={imageUrl}
-                      alt={icon?.alt || category.name}
-                      fill
-                      unoptimized
-                      sizes="80px"
-                      draggable={false}
-                      className={`rounded-full object-cover ${selectedCategorySlug === category.slug ? 'ring-2 ring-rose-600 ring-offset-2' : ''}`}
-                    />
+                  <div
+                    className={`relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-lg font-semibold text-gray-500 transition-transform duration-200 group-hover:scale-105 min-[1500px]:h-20 min-[1500px]:w-20 ${selectedCategorySlug === category.slug ? 'ring-2 ring-rose-600 ring-offset-2' : ''}`}
+                  >
+                    {imageUrl ? (
+                      <Image
+                        src={imageUrl}
+                        alt={icon?.alt || category.name}
+                        fill
+                        unoptimized
+                        sizes="80px"
+                        draggable={false}
+                        className="rounded-full object-cover"
+                      />
+                    ) : (
+                      <span aria-hidden="true">{category.name.charAt(0).toUpperCase()}</span>
+                    )}
                   </div>
                   <span
                     className={`w-full whitespace-nowrap text-center text-xs font-medium leading-tight transition-colors group-hover:text-gray-900 min-[1500px]:text-sm ${selectedCategorySlug === category.slug ? 'text-rose-700' : 'text-gray-600'}`}

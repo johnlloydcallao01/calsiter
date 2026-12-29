@@ -33,8 +33,8 @@ $Secrets = [ordered]@{
   'CALSITER_UPSTASH_REDIS_REST_TOKEN' = 'calsiter-upstash-redis-rest-token'
   'CALSITER_LOGGING_WEBHOOK_URL' = 'calsiter-logging-webhook-url'
   'CALSITER_SUPABASE_SERVICE_ROLE_KEY' = 'calsiter-supabase-service-role-key'
-  'CALSITER_CLOUDINARY_API_KEY' = 'calsiter-cloudinary-api-key'
-  'CALSITER_CLOUDINARY_API_SECRET' = 'calsiter-cloudinary-api-secret'
+  'CLOUDINARY_API_KEY' = 'calsiter-cloudinary-api-key'
+  'CLOUDINARY_API_SECRET' = 'calsiter-cloudinary-api-secret'
   'CALSITER_GOOGLE_MAPS_API_KEY' = 'calsiter-google-maps-api-key'
   'CALSITER_GOOGLE_MAPS_SERVER_API_KEY' = 'calsiter-google-maps-server-api-key'
   'CALSITER_LOGGING_API_KEY' = 'calsiter-logging-api-key'
@@ -78,7 +78,8 @@ Get-Content -LiteralPath $EnvFile | ForEach-Object {
   }
   if ([string]::IsNullOrEmpty($key) -or $key.Contains('=') -or $key.StartsWith('X_GOOGLE_')) { Write-Output "WARN: skipping invalid key '$key'"; return }
   if ($SkipKeys -contains $key) { Write-Output "WARN: skipping reserved key $key"; return }
-  if ($key -ne 'NODE_ENV' -and -not $key.StartsWith('CALSITER_') -and -not $key.StartsWith('NEXT_PUBLIC_CALSITER_') -and -not $key.StartsWith('EXPO_PUBLIC_CALSITER_')) {
+  $isCloudinaryKey = @('CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET') -contains $key
+  if ($key -ne 'NODE_ENV' -and -not $key.StartsWith('CALSITER_') -and -not $key.StartsWith('NEXT_PUBLIC_CALSITER_') -and -not $key.StartsWith('EXPO_PUBLIC_CALSITER_') -and -not $isCloudinaryKey) {
     throw "Refusing to sync non-Calsiter environment key '$key'."
   }
   if (-not $AllowedKeys.ContainsKey($key)) {

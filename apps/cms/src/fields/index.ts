@@ -161,28 +161,30 @@ export const authorField: Field = {
 // ORGANIZATION FIELDS
 // ========================================
 
-/**
- * Post tags relationship
- */
-export const tagsField: Field = {
+export const contentTagsField: Field = {
   name: 'tags',
   type: 'relationship',
   relationTo: 'post-tags',
   hasMany: true,
   admin: {
-    description: 'Tags assigned to this post',
+    description: 'Shared tags used to describe and discover this content.',
   },
 }
 
-export const postCategoriesField: Field = {
+export const contentCategoriesField: Field = {
   name: 'categories',
   type: 'relationship',
   relationTo: 'post-categories',
   hasMany: true,
   admin: {
-    description: 'Categories assigned to this post',
+    description: 'Shared categories used to organize and discover this content.',
   },
 }
+
+export const contentTaxonomyFields: Field[] = [
+  contentCategoriesField,
+  contentTagsField,
+]
 
 // ========================================
 // SEO FIELDS
@@ -251,8 +253,7 @@ export const publishingFields: Field[] = [
  */
 export const organizationFields: Field[] = [
   featuredImageField,
-  tagsField,
-  postCategoriesField,
+  ...contentTaxonomyFields,
 ]
 
 /**

@@ -7,18 +7,114 @@ const RATE_WINDOW_SECONDS = 15 * 60
 const MAX_NAME_LENGTH = 100
 const MAX_EMAIL_LENGTH = 254
 const MAX_MESSAGE_LENGTH = 5000
-const allowedTopics = ['general', 'order', 'restaurant', 'partnership', 'account_deletion', 'other'] as const
+const MAX_COMPANY_LENGTH = 120
+const MAX_BUSINESS_WEBSITE_LENGTH = 255
+const MAX_PHONE_LENGTH = 32
+const MAX_SERVICE_INTEREST_LENGTH = 120
+const MAX_AUDIT_ATTACHMENT_COUNT = 3
+const MAX_AUDIT_ATTACHMENT_SIZE = 10 * 1024 * 1024
+const MAX_AUDIT_ATTACHMENT_TOTAL_SIZE = 20 * 1024 * 1024
+const allowedTopics = ['general', 'consultation', 'audit', 'order', 'restaurant', 'partnership', 'account_deletion', 'other'] as const
 type ContactTopic = (typeof allowedTopics)[number]
 const allowedAccountRoles = ['customer', 'vendor'] as const
 type AccountRole = (typeof allowedAccountRoles)[number]
+const allowedConsultationTimeframes = [
+  'no_fixed_timeline',
+  'within_1_month',
+  'within_1_to_3_months',
+  'later',
+] as const
+type ConsultationTimeframe = (typeof allowedConsultationTimeframes)[number]
+const allowedAuditFocuses = [
+  'seo',
+  'website_experience',
+  'paid_campaigns',
+  'content_brand',
+  'analytics_tracking',
+  'not_sure',
+] as const
+type AuditFocus = (typeof allowedAuditFocuses)[number]
+const allowedAuditGoals = [
+  'more_qualified_leads',
+  'more_sales',
+  'improve_local_visibility',
+  'improve_website_conversions',
+  'improve_campaign_performance',
+  'improve_measurement',
+  'not_sure',
+] as const
+type AuditGoal = (typeof allowedAuditGoals)[number]
+const allowedPaidPlatforms = ['google_ads', 'meta_ads', 'tiktok_ads', 'linkedin_ads', 'other'] as const
+type PaidPlatform = (typeof allowedPaidPlatforms)[number]
+const allowedConversionGoals = [
+  'lead_form',
+  'phone_calls',
+  'online_sales',
+  'bookings',
+  'other',
+  'not_sure',
+] as const
+type ConversionGoal = (typeof allowedConversionGoals)[number]
+const allowedAuditAttachmentTypes: Record<string, { extension: string; mimeType: string }> = {
+  '.pdf': { extension: '.pdf', mimeType: 'application/pdf' },
+  '.jpg': { extension: '.jpg', mimeType: 'image/jpeg' },
+  '.jpeg': { extension: '.jpeg', mimeType: 'image/jpeg' },
+  '.png': { extension: '.png', mimeType: 'image/png' },
+  '.webp': { extension: '.webp', mimeType: 'image/webp' },
+}
 
 const topicLabels: Record<ContactTopic, string> = {
   general: 'General question',
+  consultation: 'Free consultation request',
+  audit: 'Free digital marketing audit request',
   order: 'Order support',
   restaurant: 'Restaurant partnership',
   partnership: 'Business partnership',
   account_deletion: 'Account deletion request',
   other: 'Other',
+}
+
+const auditFocusLabels: Record<AuditFocus, string> = {
+  seo: 'SEO & search visibility',
+  website_experience: 'Website experience & conversion',
+  paid_campaigns: 'Paid campaigns',
+  content_brand: 'Content & brand',
+  analytics_tracking: 'Analytics & tracking',
+  not_sure: 'Not sure yet',
+}
+
+const auditGoalLabels: Record<AuditGoal, string> = {
+  more_qualified_leads: 'Get more qualified leads',
+  more_sales: 'Increase sales',
+  improve_local_visibility: 'Improve local visibility',
+  improve_website_conversions: 'Improve website conversions',
+  improve_campaign_performance: 'Improve campaign performance',
+  improve_measurement: 'Understand measurement and tracking',
+  not_sure: 'Not sure yet',
+}
+
+const paidPlatformLabels: Record<PaidPlatform, string> = {
+  google_ads: 'Google Ads',
+  meta_ads: 'Meta Ads',
+  tiktok_ads: 'TikTok Ads',
+  linkedin_ads: 'LinkedIn Ads',
+  other: 'Other',
+}
+
+const conversionGoalLabels: Record<ConversionGoal, string> = {
+  lead_form: 'Lead form submissions',
+  phone_calls: 'Phone calls',
+  online_sales: 'Online sales',
+  bookings: 'Bookings or appointments',
+  other: 'Other',
+  not_sure: 'Not sure yet',
+}
+
+const consultationTimeframeLabels: Record<ConsultationTimeframe, string> = {
+  no_fixed_timeline: 'No fixed timeline',
+  within_1_month: 'Within a month',
+  within_1_to_3_months: 'In 1–3 months',
+  later: 'Later',
 }
 
 const accountRoleLabels: Record<AccountRole, string> = {
@@ -107,6 +203,32 @@ function isEmail(value: string): boolean {
   return value.length <= MAX_EMAIL_LENGTH && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
+function isValidBusinessWebsite(value: string): boolean {
+  if (!value || value.length > MAX_BUSINESS_WEBSITE_LENGTH) return false
+
+  try {
+    const url = new URL(value.includes('://') ? value : `https://${value}`)
+    return (
+      (url.protocol === 'https:' || url.protocol === 'http:') &&
+      url.hostname.includes('.') &&
+      !url.username &&
+      !url.password
+    )
+  } catch {
+    return false
+  }
+}
+
+function isValidCompetitorList(value: string): boolean {
+  if (!value) return true
+  const websites = value.split(/\r?\n/).map((website) => website.trim()).filter(Boolean)
+  return websites.length <= 3 && websites.every(isValidBusinessWebsite)
+}
+
+function isConsultationTimeframe(value: string): value is ConsultationTimeframe {
+  return allowedConsultationTimeframes.some((timeframe) => timeframe === value)
+}
+
 async function readJsonBody(req: PayloadRequest): Promise<Record<string, unknown> | null> {
   try {
     const request = req as unknown as { json?: () => Promise<unknown>; body?: unknown }
@@ -119,6 +241,40 @@ async function readJsonBody(req: PayloadRequest): Promise<Record<string, unknown
   } catch {
     return null
   }
+}
+
+async function readContactRequest(req: PayloadRequest): Promise<{
+  body: Record<string, unknown>
+  attachments: File[]
+} | null> {
+  if (!req.headers.get('content-type')?.toLowerCase().includes('multipart/form-data')) {
+    const body = await readJsonBody(req)
+    return body ? { body, attachments: [] } : null
+  }
+
+  try {
+    const request = req as unknown as { formData?: () => Promise<FormData> }
+    if (typeof request.formData !== 'function') return null
+
+    const formData = await request.formData()
+    const body: Record<string, unknown> = {}
+    formData.forEach((value, key) => {
+      if (key !== 'attachments' && typeof value === 'string') body[key] = value
+    })
+    const attachments = formData.getAll('attachments').filter(
+      (value): value is File => value instanceof File && value.size > 0,
+    )
+    return { body, attachments }
+  } catch {
+    return null
+  }
+}
+
+function getAuditAttachmentMimeType(file: File): string | null {
+  const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase()
+  const allowedType = allowedAuditAttachmentTypes[extension]
+  if (!allowedType || (file.type && file.type !== allowedType.mimeType)) return null
+  return allowedType.mimeType
 }
 
 export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest): Promise<Response> => {
@@ -137,10 +293,11 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
       )
     }
 
-    const body = await readJsonBody(req)
-    if (!body) {
+    const requestBody = await readContactRequest(req)
+    if (!requestBody) {
       return Response.json({ error: 'Please submit a valid contact form.' }, { status: 400 })
     }
+    const { body, attachments } = requestBody
 
     const honeypot = typeof body.website === 'string' ? body.website.trim() : ''
     if (honeypot) {
@@ -151,96 +308,476 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
     const topic = typeof body.topic === 'string' ? body.topic : ''
     const message = typeof body.message === 'string' ? body.message.trim() : ''
+    const company = typeof body.company === 'string' ? body.company.trim() : ''
+    const businessWebsite = typeof body.businessWebsite === 'string' ? body.businessWebsite.trim() : ''
+    const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
+    const serviceInterest = typeof body.serviceInterest === 'string' ? body.serviceInterest.trim() : ''
+    const timeframe = typeof body.timeframe === 'string' ? body.timeframe : ''
+    const source = body.source === 'contact-page' ? 'contact-page' : 'homepage'
+    const consent = body.consent === true || body.consent === 'true'
     const accountRole = typeof body.accountRole === 'string' ? body.accountRole : ''
     const confirmedDeletion = body.confirmedDeletion === true
+    const auditFocus = typeof body.auditFocus === 'string' ? body.auditFocus : ''
+    const primaryGoal = typeof body.primaryGoal === 'string' ? body.primaryGoal : ''
+    const targetArea = typeof body.targetArea === 'string' ? body.targetArea.trim() : ''
+    const competitorUrls = typeof body.competitorUrls === 'string' ? body.competitorUrls.trim() : ''
+    const paidPlatform = typeof body.paidPlatform === 'string' ? body.paidPlatform : ''
+    const priorityPageUrl = typeof body.priorityPageUrl === 'string' ? body.priorityPageUrl.trim() : ''
+    const conversionGoal = typeof body.conversionGoal === 'string' ? body.conversionGoal : ''
+    const analyticsTools = typeof body.analyticsTools === 'string' ? body.analyticsTools.trim() : ''
+    const targetAudience = typeof body.targetAudience === 'string' ? body.targetAudience.trim() : ''
+
+    const invalidConsultationDetails =
+      topic === 'consultation' &&
+      (
+        !consent ||
+        company.length > MAX_COMPANY_LENGTH ||
+        businessWebsite.length > MAX_BUSINESS_WEBSITE_LENGTH ||
+        (phone.length > 0 &&
+          (phone.length > MAX_PHONE_LENGTH || !/^[+0-9()\s.-]{7,32}$/.test(phone))) ||
+        serviceInterest.length > MAX_SERVICE_INTEREST_LENGTH ||
+        (timeframe !== '' && !isConsultationTimeframe(timeframe))
+      )
+
+    const auditValidationErrors = topic === 'audit'
+      ? [
+          name.length < 2 || name.length > MAX_NAME_LENGTH ? 'your name' : null,
+          !isEmail(email) ? 'a valid work email' : null,
+          !consent ? 'contact consent' : null,
+          company.length > MAX_COMPANY_LENGTH ? 'company' : null,
+          businessWebsite && !isValidBusinessWebsite(businessWebsite) ? 'website to review' : null,
+          !allowedAuditFocuses.includes(auditFocus as AuditFocus) ? 'audit focus' : null,
+          !allowedAuditGoals.includes(primaryGoal as AuditGoal) ? 'primary goal' : null,
+          targetArea.length > 255 ? 'target area' : null,
+          competitorUrls.length > 800 || !isValidCompetitorList(competitorUrls)
+            ? 'up to three valid competitor website URLs, one per line'
+            : null,
+          analyticsTools.length > 255 ? 'analytics tools' : null,
+          targetAudience.length > 255 ? 'target audience' : null,
+          phone.length > 0 &&
+          (phone.length > MAX_PHONE_LENGTH || !/^[+0-9()\s.-]{7,32}$/.test(phone))
+            ? 'phone number'
+            : null,
+          auditFocus === 'paid_campaigns' &&
+          paidPlatform !== '' &&
+          !allowedPaidPlatforms.includes(paidPlatform as PaidPlatform)
+            ? 'ad platform'
+            : null,
+          auditFocus === 'website_experience' &&
+          priorityPageUrl !== '' &&
+          !isValidBusinessWebsite(priorityPageUrl)
+            ? 'priority page URL'
+            : null,
+          auditFocus === 'website_experience' &&
+          conversionGoal !== '' &&
+          !allowedConversionGoals.includes(conversionGoal as ConversionGoal)
+            ? 'desired conversion'
+            : null,
+          message.length > MAX_MESSAGE_LENGTH ? 'additional context' : null,
+          attachments.length > MAX_AUDIT_ATTACHMENT_COUNT ? 'up to three supporting files' : null,
+          attachments.some((file) => !getAuditAttachmentMimeType(file))
+            ? 'PDF, JPG, PNG, or WebP supporting files'
+            : null,
+          attachments.some((file) => file.size > MAX_AUDIT_ATTACHMENT_SIZE)
+            ? 'files no larger than 10 MB each'
+            : null,
+          attachments.reduce((total, file) => total + file.size, 0) > MAX_AUDIT_ATTACHMENT_TOTAL_SIZE
+            ? 'combined file size no larger than 20 MB'
+            : null,
+        ].filter((field): field is string => field !== null)
+      : []
+    const invalidAuditDetails = topic === 'audit' && auditValidationErrors.length > 0
 
     if (
       name.length < 2 ||
       name.length > MAX_NAME_LENGTH ||
       !isEmail(email) ||
       !allowedTopics.includes(topic as ContactTopic) ||
+      invalidConsultationDetails ||
+      invalidAuditDetails ||
       (topic === 'account_deletion' && (
         !allowedAccountRoles.includes(accountRole as AccountRole) ||
         !confirmedDeletion
       )) ||
-      (topic !== 'account_deletion' && message.length < 10) ||
+      (topic !== 'account_deletion' && topic !== 'audit' && message.length < 10) ||
       message.length > MAX_MESSAGE_LENGTH
     ) {
       return Response.json(
-        { error: 'Please check the required form fields and try again.' },
+        {
+          error: topic === 'audit' && auditValidationErrors.length > 0
+            ? `Please check: ${auditValidationErrors.join(', ')}.`
+            : 'Please check the required form fields and try again.',
+        },
         { status: 400 },
       )
     }
 
+    if (attachments.length > 0 && topic !== 'audit') {
+      return Response.json({ error: 'File uploads are only accepted with free audit requests.' }, { status: 400 })
+    }
+
+    const consultationRequest = topic === 'consultation'
+      ? await req.payload.create({
+          collection: 'consultation-requests',
+          data: {
+            name,
+            email,
+            company: company || undefined,
+            businessWebsite: businessWebsite || undefined,
+            phone: phone || undefined,
+            serviceInterest: serviceInterest || 'Not sure yet',
+            timeframe: isConsultationTimeframe(timeframe) ? timeframe : 'no_fixed_timeline',
+            message,
+            consent,
+            consentedAt: new Date().toISOString(),
+            source,
+            notificationStatus: 'pending',
+          },
+          overrideAccess: true,
+          req,
+        })
+      : null
+    let auditRequest: { id: number } | null = null
+    if (topic === 'audit') {
+      const uploadedAttachmentIds: number[] = []
+      try {
+        for (const file of attachments) {
+          const mimeType = getAuditAttachmentMimeType(file)
+          if (!mimeType) throw new Error('Unsupported audit attachment type.')
+          const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase()
+          const filename = `${randomUUID()}${extension}`
+          const media = await req.payload.create({
+            collection: 'audit-attachments',
+            data: { alt: 'Free audit supporting file' },
+            file: {
+              data: Buffer.from(await file.arrayBuffer()),
+              mimetype: mimeType,
+              name: filename,
+              size: file.size,
+            },
+            overrideAccess: true,
+            req,
+          })
+          uploadedAttachmentIds.push(media.id)
+        }
+
+        auditRequest = await req.payload.create({
+          collection: 'free-audit-requests',
+          data: {
+            name,
+            email,
+            company: company || undefined,
+            businessWebsite,
+            attachments: uploadedAttachmentIds,
+            phone: phone || undefined,
+            auditFocus: auditFocus as AuditFocus,
+            primaryGoal: primaryGoal as AuditGoal,
+            targetArea: auditFocus === 'seo' ? targetArea || undefined : undefined,
+            competitorUrls: competitorUrls || undefined,
+            paidPlatform:
+              auditFocus === 'paid_campaigns' && paidPlatform
+                ? (paidPlatform as PaidPlatform)
+                : undefined,
+            priorityPageUrl:
+              auditFocus === 'website_experience' ? priorityPageUrl || undefined : undefined,
+            conversionGoal:
+              auditFocus === 'website_experience' && conversionGoal
+                ? (conversionGoal as ConversionGoal)
+                : undefined,
+            analyticsTools: auditFocus === 'analytics_tracking' ? analyticsTools || undefined : undefined,
+            targetAudience: auditFocus === 'content_brand' ? targetAudience || undefined : undefined,
+            message: message || undefined,
+            consent,
+            consentedAt: new Date().toISOString(),
+            source: 'free-audit',
+            reviewStatus: 'new',
+            notificationStatus: 'pending',
+          },
+          overrideAccess: true,
+          req,
+        })
+      } catch (error) {
+        for (const attachmentId of uploadedAttachmentIds) {
+          try {
+            await req.payload.delete({
+              collection: 'audit-attachments',
+              id: attachmentId,
+              overrideAccess: true,
+              req,
+            })
+          } catch (cleanupError) {
+            console.error(
+              `[website-contact:${requestId}] Failed to clean up audit attachment ${attachmentId}:`,
+              cleanupError instanceof Error ? cleanupError.message : 'Unknown error',
+            )
+          }
+        }
+        throw error
+      }
+    }
+    const updateNotificationStatus = async (
+      notificationStatus: 'sent' | 'failed' | 'not_configured',
+    ): Promise<boolean> => {
+      try {
+        if (consultationRequest) {
+          await req.payload.update({
+            collection: 'consultation-requests',
+            id: consultationRequest.id,
+            data: { notificationStatus },
+            overrideAccess: true,
+            req,
+          })
+        } else if (auditRequest) {
+          await req.payload.update({
+            collection: 'free-audit-requests',
+            id: auditRequest.id,
+            data: { notificationStatus },
+            overrideAccess: true,
+            req,
+          })
+        } else {
+          return true
+        }
+        return true
+      } catch (error) {
+        console.error(
+          `[website-contact:${requestId}] Request was saved, but its notification status could not be updated:`,
+          error instanceof Error ? error.message : 'Unknown error',
+        )
+        return false
+      }
+    }
+    const hasSavedLead = Boolean(consultationRequest || auditRequest)
+
     const apiKey = process.env.CALSITER_RESEND_API_KEY
-    if (!apiKey) {
-      console.error(`[website-contact:${requestId}] Resend is not configured.`)
+    const fromEmail = process.env.CALSITER_RESEND_FROM_EMAIL
+    const fromName = process.env.CALSITER_EMAIL_FROM_NAME || 'Calsiter'
+    const toEmail = process.env.CALSITER_CONTACT_TO_EMAIL
+    if (!apiKey || !fromEmail || !toEmail) {
+      console.error(`[website-contact:${requestId}] Resend sender, recipient, or API key is not configured.`)
+      if (hasSavedLead) {
+        const statusUpdated = await updateNotificationStatus('not_configured')
+        return Response.json({
+          success: true,
+          message: statusUpdated
+            ? topic === 'audit'
+              ? 'Your free audit request was saved, but our email notification is not configured. The team can still review your request.'
+              : 'Your request was saved, but our email notification is not configured. The team can still review your request.'
+            : topic === 'audit'
+              ? 'Your free audit request was saved. We could not confirm the email notification status, but the team can still review your request.'
+              : 'Your request was saved. We could not confirm the email notification status, but the team can still review your request.',
+        })
+      }
       return Response.json(
         { error: 'The contact form is temporarily unavailable. Please try again later.' },
         { status: 503 },
       )
     }
 
-    const fromEmail = process.env.CALSITER_RESEND_FROM_EMAIL
-    const fromName = process.env.CALSITER_EMAIL_FROM_NAME || 'Calsiter'
-    const toEmail = process.env.CALSITER_CONTACT_TO_EMAIL
-    if (!fromEmail || !toEmail) {
-      console.error(`[website-contact:${requestId}] Sender or recipient email is not configured.`)
-      return Response.json(
-        { error: 'The contact form is temporarily unavailable. Please try again later.' },
-        { status: 503 },
-      )
-    }
     const safeName = escapeHtml(name)
     const safeEmail = escapeHtml(email)
-    const messageContent = message || 'No additional details provided.'
+    const messageContent = message || (
+      topic === 'audit' ? 'No additional context provided.' : 'No additional details provided.'
+    )
     const safeMessage = escapeHtml(messageContent).replace(/\r\n|\r|\n/g, '<br>')
     const accountRoleLabel = topic === 'account_deletion'
       ? accountRoleLabels[accountRole as AccountRole]
       : null
-
-    const resendResponse = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      signal: AbortSignal.timeout(10_000),
-      body: JSON.stringify({
-        from: `${fromName} <${fromEmail}>`,
-        to: [toEmail],
-        reply_to: email,
-        subject: `Calsiter website contact: ${topicLabels[topic as ContactTopic]}`,
-        text: [
-          `Name: ${name}`,
-          `Email: ${email}`,
-          `Topic: ${topicLabels[topic as ContactTopic]}`,
-          ...(accountRoleLabel ? [`Account type: ${accountRoleLabel}`, 'Deletion confirmation: Yes'] : []),
-          '',
-          messageContent,
-        ].join('\n'),
-        html: [
-          '<h2>New Calsiter website message</h2>',
-          `<p><strong>Name:</strong> ${safeName}</p>`,
-          `<p><strong>Email:</strong> ${safeEmail}</p>`,
-          `<p><strong>Topic:</strong> ${topicLabels[topic as ContactTopic]}</p>`,
-          ...(accountRoleLabel
-            ? [
-                `<p><strong>Account type:</strong> ${accountRoleLabel}</p>`,
-                '<p><strong>Deletion confirmation:</strong> Yes</p>',
-              ]
+    const timeframeLabel = isConsultationTimeframe(timeframe)
+      ? consultationTimeframeLabels[timeframe]
+      : consultationTimeframeLabels.no_fixed_timeline
+    const consultationDetails = topic === 'consultation'
+      ? [
+          `Company: ${company || 'Not provided'}`,
+          `Website: ${businessWebsite || 'Not provided'}`,
+          `Phone: ${phone || 'Not provided'}`,
+          `Service of interest: ${serviceInterest || 'Not sure yet'}`,
+          `Preferred timeframe: ${timeframeLabel}`,
+          'Contact consent: Yes',
+        ]
+      : []
+    const consultationDetailsHtml = topic === 'consultation'
+      ? [
+          `<p><strong>Company:</strong> ${escapeHtml(company || 'Not provided')}</p>`,
+          `<p><strong>Website:</strong> ${escapeHtml(businessWebsite || 'Not provided')}</p>`,
+          `<p><strong>Phone:</strong> ${escapeHtml(phone || 'Not provided')}</p>`,
+          `<p><strong>Service of interest:</strong> ${escapeHtml(serviceInterest || 'Not sure yet')}</p>`,
+          `<p><strong>Preferred timeframe:</strong> ${escapeHtml(timeframeLabel)}</p>`,
+          '<p><strong>Contact consent:</strong> Yes</p>',
+        ]
+      : []
+    const auditFocusLabel = topic === 'audit'
+      ? auditFocusLabels[auditFocus as AuditFocus]
+      : null
+    const auditGoalLabel = topic === 'audit'
+      ? auditGoalLabels[primaryGoal as AuditGoal]
+      : null
+    const paidPlatformLabel =
+      topic === 'audit' &&
+      auditFocus === 'paid_campaigns' &&
+      allowedPaidPlatforms.includes(paidPlatform as PaidPlatform)
+      ? paidPlatformLabels[paidPlatform as PaidPlatform]
+      : null
+    const conversionGoalLabel =
+      topic === 'audit' &&
+      auditFocus === 'website_experience' &&
+      allowedConversionGoals.includes(conversionGoal as ConversionGoal)
+      ? conversionGoalLabels[conversionGoal as ConversionGoal]
+      : null
+    const auditDetails = topic === 'audit'
+      ? [
+          `Company: ${company || 'Not provided'}`,
+          `Website: ${businessWebsite || 'Not provided'}`,
+          ...(attachments.length > 0 ? [`Supporting files: ${attachments.length} attached to the CMS request`] : []),
+          `Review focus: ${auditFocusLabel}`,
+          `Primary goal: ${auditGoalLabel}`,
+          `Phone: ${phone || 'Not provided'}`,
+          ...(auditFocus === 'seo' && targetArea ? [`Target area: ${targetArea}`] : []),
+          ...(competitorUrls ? [`Competitor websites:\n${competitorUrls}`] : []),
+          ...(paidPlatformLabel ? [`Paid platform: ${paidPlatformLabel}`] : []),
+          ...(auditFocus === 'website_experience' && priorityPageUrl
+            ? [`Priority page: ${priorityPageUrl}`]
             : []),
-          `<p><strong>Message:</strong><br>${safeMessage}</p>`,
-        ].join(''),
-      }),
-    })
+          ...(conversionGoalLabel ? [`Conversion goal: ${conversionGoalLabel}`] : []),
+          ...(auditFocus === 'analytics_tracking' && analyticsTools
+            ? [`Analytics tools: ${analyticsTools}`]
+            : []),
+          ...(auditFocus === 'content_brand' && targetAudience
+            ? [`Target audience: ${targetAudience}`]
+            : []),
+          'Contact consent: Yes',
+        ]
+      : []
+    const auditDetailsHtml = topic === 'audit'
+      ? [
+          `<p><strong>Company:</strong> ${escapeHtml(company || 'Not provided')}</p>`,
+          `<p><strong>Website:</strong> ${escapeHtml(businessWebsite || 'Not provided')}</p>`,
+          ...(attachments.length > 0
+            ? [`<p><strong>Supporting files:</strong> ${attachments.length} attached to the CMS request</p>`]
+            : []),
+          `<p><strong>Review focus:</strong> ${escapeHtml(auditFocusLabel || '')}</p>`,
+          `<p><strong>Primary goal:</strong> ${escapeHtml(auditGoalLabel || '')}</p>`,
+          `<p><strong>Phone:</strong> ${escapeHtml(phone || 'Not provided')}</p>`,
+          ...(auditFocus === 'seo' && targetArea
+            ? [`<p><strong>Target area:</strong> ${escapeHtml(targetArea)}</p>`]
+            : []),
+          ...(competitorUrls
+            ? [`<p><strong>Competitor websites:</strong><br>${escapeHtml(competitorUrls).replace(/\r\n|\r|\n/g, '<br>')}</p>`]
+            : []),
+          ...(paidPlatformLabel
+            ? [`<p><strong>Paid platform:</strong> ${escapeHtml(paidPlatformLabel)}</p>`]
+            : []),
+          ...(auditFocus === 'website_experience' && priorityPageUrl
+            ? [`<p><strong>Priority page:</strong> ${escapeHtml(priorityPageUrl)}</p>`]
+            : []),
+          ...(conversionGoalLabel
+            ? [`<p><strong>Conversion goal:</strong> ${escapeHtml(conversionGoalLabel)}</p>`]
+            : []),
+          ...(auditFocus === 'analytics_tracking' && analyticsTools
+            ? [`<p><strong>Analytics tools:</strong> ${escapeHtml(analyticsTools)}</p>`]
+            : []),
+          ...(auditFocus === 'content_brand' && targetAudience
+            ? [`<p><strong>Target audience:</strong> ${escapeHtml(targetAudience)}</p>`]
+            : []),
+          '<p><strong>Contact consent:</strong> Yes</p>',
+        ]
+      : []
+
+    let resendResponse: Response
+    try {
+      resendResponse = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        signal: AbortSignal.timeout(10_000),
+        body: JSON.stringify({
+          from: `${fromName} <${fromEmail}>`,
+          to: [toEmail],
+          reply_to: email,
+          subject: `Calsiter website contact: ${topicLabels[topic as ContactTopic]}`,
+          text: [
+            `Name: ${name}`,
+            `Email: ${email}`,
+            `Topic: ${topicLabels[topic as ContactTopic]}`,
+            ...consultationDetails,
+            ...auditDetails,
+            ...(accountRoleLabel ? [`Account type: ${accountRoleLabel}`, 'Deletion confirmation: Yes'] : []),
+            '',
+            messageContent,
+          ].join('\n'),
+          html: [
+            '<h2>New Calsiter website message</h2>',
+            `<p><strong>Name:</strong> ${safeName}</p>`,
+            `<p><strong>Email:</strong> ${safeEmail}</p>`,
+            `<p><strong>Topic:</strong> ${topicLabels[topic as ContactTopic]}</p>`,
+            ...consultationDetailsHtml,
+            ...auditDetailsHtml,
+            ...(accountRoleLabel
+              ? [
+                  `<p><strong>Account type:</strong> ${accountRoleLabel}</p>`,
+                  '<p><strong>Deletion confirmation:</strong> Yes</p>',
+                ]
+              : []),
+            `<p><strong>Message:</strong><br>${safeMessage}</p>`,
+          ].join(''),
+        }),
+      })
+    } catch (error) {
+      if (hasSavedLead) {
+        console.error(
+          `[website-contact:${requestId}] Resend request failed:`,
+          error instanceof Error ? error.message : 'Unknown error',
+        )
+        const statusUpdated = await updateNotificationStatus('failed')
+        return Response.json({
+          success: true,
+          message: statusUpdated
+            ? topic === 'audit'
+              ? 'Your free audit request was saved, but we could not send the email notification. The team can still review your request.'
+              : 'Your request was saved, but we could not send the email notification. The team can still review your request.'
+            : topic === 'audit'
+              ? 'Your free audit request was saved, but we could not confirm the email notification status. The team can still review your request.'
+              : 'Your request was saved, but we could not confirm the email notification status. The team can still review your request.',
+        })
+      }
+      throw error
+    }
 
     if (!resendResponse.ok) {
       console.error(`[website-contact:${requestId}] Resend returned status ${resendResponse.status}.`)
+      if (hasSavedLead) {
+        const statusUpdated = await updateNotificationStatus('failed')
+        return Response.json({
+          success: true,
+          message: statusUpdated
+            ? topic === 'audit'
+              ? 'Your free audit request was saved, but we could not send the email notification. The team can still review your request.'
+              : 'Your request was saved, but we could not send the email notification. The team can still review your request.'
+            : topic === 'audit'
+              ? 'Your free audit request was saved, but we could not confirm the email notification status. The team can still review your request.'
+              : 'Your request was saved, but we could not confirm the email notification status. The team can still review your request.',
+        })
+      }
       return Response.json(
         { error: 'We could not send your message right now. Please try again later.' },
         { status: 502 },
       )
+    }
+
+    if (hasSavedLead) {
+      const statusUpdated = await updateNotificationStatus('sent')
+      return Response.json({
+        success: true,
+        message: statusUpdated
+          ? topic === 'audit'
+            ? 'Your free audit request has been saved. We’ll review it and follow up by email.'
+            : 'Your consultation request has been saved. We’ll review it and follow up by email.'
+          : topic === 'audit'
+            ? 'Your free audit request was saved and sent. We could not confirm the email notification status.'
+            : 'Your consultation request was saved and sent. We could not confirm the email notification status.',
+      })
     }
 
     return Response.json({ success: true, message: 'Your message has been sent.' })

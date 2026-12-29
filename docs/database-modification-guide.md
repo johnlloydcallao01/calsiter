@@ -88,6 +88,12 @@ When you need to change available choices:
 3. Generate and run migration
 4. May need custom migration for data conversion
 
+### Payload Drafts and Versioned Collections
+
+For collections configured with `versions: { drafts: true }`, use the Payload Local API for imports, seed scripts, and other writes. Directly inserting into a collection's base table does not create its corresponding latest version snapshot, which the Payload admin list uses for versioned collections. A row can therefore exist in the database and public API but be absent from the admin list.
+
+When adding drafts to a collection that already has data, include a migration that creates version snapshots for existing documents. Use Payload's version-aware APIs and pass the migration `req` so the work participates in the migration transaction. Verify that every base document has a latest version afterward. See [Payload Drafts](https://payloadcms.com/docs/versions/drafts) and [Payload Migrations](https://payloadcms.com/docs/database/migrations).
+
 ## Team Safety Rules
 
 ### ✅ ALWAYS DO:

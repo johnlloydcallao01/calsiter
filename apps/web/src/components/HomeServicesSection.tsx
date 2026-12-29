@@ -9,7 +9,11 @@ export function HomeServicesSection({ services }: { services: PublishedService[]
   const visibleServices = services.slice(0, HOME_SERVICE_LIMIT);
 
   return (
-    <section id="our-services" aria-labelledby="home-services-title" className="scroll-mt-20">
+    <section
+      id="our-services"
+      aria-labelledby="home-services-title"
+      className="scroll-mt-20 mb-[15px]"
+    >
       <div className="mb-5">
         <h2 id="home-services-title" className="text-xl font-bold text-gray-900 sm:text-2xl">
           Our Services

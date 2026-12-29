@@ -1,4 +1,5 @@
 import { getCmsApiUrl, getCmsHeaders } from '@/lib/cmsApi';
+import type { ContentTaxonomyRelations } from '@/lib/contentTaxonomy';
 
 type CaseStudyImage = {
   url?: string | null;
@@ -30,7 +31,7 @@ export type RichTextContent = {
   root?: CaseStudyContentNode;
 };
 
-export type PublishedCaseStudy = {
+export type PublishedCaseStudy = ContentTaxonomyRelations & {
   id: number;
   title: string;
   slug: string;
@@ -58,19 +59,33 @@ export type PublishedCaseStudy = {
 };
 
 export async function getPublishedCaseStudies(): Promise<PublishedCaseStudy[]> {
-  const response = await fetch(
-    `${getCmsApiUrl()}/case-studies?limit=100&depth=1&sort=displayOrder&where%5Bstatus%5D%5Bequals%5D=published`,
-    {
-      headers: getCmsHeaders(),
-      next: { revalidate: 300, tags: ['case-studies'] },
-    },
-  );
-  if (!response.ok) {
-    throw new Error(`Failed to load case studies: ${response.status}`);
-  }
+  const caseStudies: PublishedCaseStudy[] = [];
+  let page = 1;
 
-  const data: { docs: PublishedCaseStudy[] } = await response.json();
-  return data.docs;
+  while (true) {
+    const response = await fetch(
+      `${getCmsApiUrl()}/case-studies?limit=100&page=${page}&depth=1&sort=displayOrder&where%5Bstatus%5D%5Bequals%5D=published`,
+      {
+        headers: getCmsHeaders(),
+        next: { revalidate: 300, tags: ['case-studies'] },
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`Failed to load case studies: ${response.status}`);
+    }
+
+    const data: {
+      docs: PublishedCaseStudy[];
+      hasNextPage: boolean;
+      nextPage: number | null;
+    } = await response.json();
+    caseStudies.push(...data.docs);
+    if (!data.hasNextPage) return caseStudies;
+    if (!data.nextPage || data.nextPage <= page) {
+      throw new Error('The CMS returned an invalid next page for case studies.');
+    }
+    page = data.nextPage;
+  }
 }
 
 export async function getPublishedCaseStudyBySlug(

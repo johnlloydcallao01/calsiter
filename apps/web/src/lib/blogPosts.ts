@@ -1,17 +1,5 @@
-import type { PostCategory } from '@/components/PostCategoryCarousel';
 import { getCmsApiUrl, getCmsHeaders } from '@/lib/cmsApi';
-
-type PopulatedPostCategory = {
-  id: number;
-  name: string;
-  slug: string;
-};
-
-export type PostTag = {
-  id: number;
-  name: string;
-  slug: string;
-};
+import type { ContentTaxonomyRelations } from '@/lib/contentTaxonomy';
 
 type PostThumbnail = {
   url?: string | null;
@@ -37,7 +25,7 @@ type PopulatedPostAuthor = {
   lastName?: string | null;
 };
 
-export type BlogPost = {
+export type BlogPost = ContentTaxonomyRelations & {
   id: number;
   title: string;
   slug: string;
@@ -45,40 +33,12 @@ export type BlogPost = {
   excerpt?: string | null;
   publishedAt?: string | null;
   featuredImage?: number | PostThumbnail | null;
-  categories?: (number | PopulatedPostCategory)[] | null;
-  tags?: (number | PostTag)[] | null;
   author?: number | PopulatedPostAuthor | null;
   seo?: {
     title?: string | null;
     description?: string | null;
   } | null;
 };
-
-export async function getPostCategories(): Promise<PostCategory[]> {
-  const response = await fetch(`${getCmsApiUrl()}/post-categories?limit=100&depth=1&sort=name`, {
-    headers: getCmsHeaders(),
-    next: { revalidate: 300, tags: ['post-categories'] },
-  });
-  if (!response.ok) {
-    throw new Error(`Failed to load post categories: ${response.status}`);
-  }
-
-  const data: { docs: PostCategory[] } = await response.json();
-  return data.docs;
-}
-
-export async function getPostTags(): Promise<PostTag[]> {
-  const response = await fetch(`${getCmsApiUrl()}/post-tags?limit=1000&sort=name`, {
-    headers: getCmsHeaders(),
-    next: { revalidate: 300, tags: ['post-tags'] },
-  });
-  if (!response.ok) {
-    throw new Error(`Failed to load post tags: ${response.status}`);
-  }
-
-  const data: { docs: PostTag[] } = await response.json();
-  return data.docs;
-}
 
 export async function getPublishedPosts(): Promise<BlogPost[]> {
   const posts: BlogPost[] = [];

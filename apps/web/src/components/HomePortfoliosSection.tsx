@@ -9,7 +9,11 @@ export function HomePortfoliosSection({ portfolios }: { portfolios: PublishedPor
   const visiblePortfolios = portfolios.slice(0, HOME_PORTFOLIO_LIMIT);
 
   return (
-    <section id="our-portfolios" aria-labelledby="home-portfolios-title" className="scroll-mt-20">
+    <section
+      id="our-portfolios"
+      aria-labelledby="home-portfolios-title"
+      className="scroll-mt-20 mb-[15px]"
+    >
       <div className="mb-5">
         <h2 id="home-portfolios-title" className="text-xl font-bold text-gray-900 sm:text-2xl">
           Our Portfolios

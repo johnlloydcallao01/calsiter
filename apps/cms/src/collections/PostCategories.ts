@@ -3,10 +3,15 @@ import { adminOnly } from '../access'
 
 export const PostCategories: CollectionConfig = {
   slug: 'post-categories',
+  labels: {
+    singular: 'Category',
+    plural: 'Categories',
+  },
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'slug'],
     group: 'Content',
+    description: 'Shared categories for posts, services, portfolios, case studies, tools, and testimonials.',
   },
   access: {
     read: () => true,

@@ -16,9 +16,9 @@ const requiredEnvVars = [
   'CALSITER_SUPABASE_URL',
   'CALSITER_SUPABASE_ANON_KEY',
   'CALSITER_SUPABASE_SERVICE_ROLE_KEY',
-  'CALSITER_CLOUDINARY_CLOUD_NAME',
-  'CALSITER_CLOUDINARY_API_KEY',
-  'CALSITER_CLOUDINARY_API_SECRET',
+  'CLOUDINARY_CLOUD_NAME',
+  'CLOUDINARY_API_KEY',
+  'CLOUDINARY_API_SECRET',
   'CALSITER_RESEND_API_KEY',
   'CALSITER_RESEND_FROM_EMAIL',
   'CALSITER_ENABLE_EMAIL_NOTIFICATIONS',
@@ -70,15 +70,15 @@ console.log('\n☁️  Cloudinary Connection Test:')
 async function testCloudinary() {
   try {
     cloudinary.config({
-      cloud_name: process.env.CALSITER_CLOUDINARY_CLOUD_NAME,
-      api_key: process.env.CALSITER_CLOUDINARY_API_KEY,
-      api_secret: process.env.CALSITER_CLOUDINARY_API_SECRET,
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
     })
 
     // Test API connection
     const result = await cloudinary.api.ping()
     console.log('✅ Cloudinary connection successful')
-    console.log(`✅ Cloud name: ${process.env.CALSITER_CLOUDINARY_CLOUD_NAME}`)
+    console.log(`✅ Cloud name: ${process.env.CLOUDINARY_CLOUD_NAME}`)
     return true
   } catch (error) {
     console.log(`❌ Cloudinary connection failed: ${error.message}`)

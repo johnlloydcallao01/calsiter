@@ -4,6 +4,7 @@ import {
   htmlLexicalEditor,
   publishedAtField,
   seoFields,
+  contentTaxonomyFields,
   serviceContentFields,
   statusField,
 } from '../fields'
@@ -27,6 +28,7 @@ export const Services: CollectionConfig = {
         ? { ...field, editor: htmlLexicalEditor() }
         : field,
     ),
+    ...contentTaxonomyFields,
     statusField,
     publishedAtField,
     {

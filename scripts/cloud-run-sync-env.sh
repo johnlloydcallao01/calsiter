@@ -39,8 +39,8 @@ declare -A SECRETS=(
   [CALSITER_UPSTASH_REDIS_REST_TOKEN]="calsiter-upstash-redis-rest-token"
   [CALSITER_LOGGING_WEBHOOK_URL]="calsiter-logging-webhook-url"
   [CALSITER_SUPABASE_SERVICE_ROLE_KEY]="calsiter-supabase-service-role-key"
-  [CALSITER_CLOUDINARY_API_KEY]="calsiter-cloudinary-api-key"
-  [CALSITER_CLOUDINARY_API_SECRET]="calsiter-cloudinary-api-secret"
+  [CLOUDINARY_API_KEY]="calsiter-cloudinary-api-key"
+  [CLOUDINARY_API_SECRET]="calsiter-cloudinary-api-secret"
   [CALSITER_GOOGLE_MAPS_API_KEY]="calsiter-google-maps-api-key"
   [CALSITER_GOOGLE_MAPS_SERVER_API_KEY]="calsiter-google-maps-server-api-key"
   [CALSITER_LOGGING_API_KEY]="calsiter-logging-api-key"
@@ -97,7 +97,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   [[ -z "$key" || "$key" == *"="* || "$key" == X_GOOGLE_* ]] && { echo "WARN: skipping invalid key '$key'"; continue; }
   skip=false; for s in "${SKIP_KEYS[@]}"; do [[ "$key" == "$s" ]] && skip=true; done
   [[ "$skip" == true ]] && { echo "WARN: skipping reserved key $key"; continue; }
-  if [[ "$key" != "NODE_ENV" && "$key" != CALSITER_* && "$key" != NEXT_PUBLIC_CALSITER_* && "$key" != EXPO_PUBLIC_CALSITER_* ]]; then
+  if [[ "$key" != "NODE_ENV" && "$key" != CALSITER_* && "$key" != NEXT_PUBLIC_CALSITER_* && "$key" != EXPO_PUBLIC_CALSITER_* && "$key" != "CLOUDINARY_CLOUD_NAME" && "$key" != "CLOUDINARY_API_KEY" && "$key" != "CLOUDINARY_API_SECRET" ]]; then
     echo "ERROR: refusing to sync non-Calsiter environment key '$key'." >&2
     exit 1
   fi

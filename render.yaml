@@ -22,11 +22,11 @@ services:
         sync: false
       - key: CALSITER_SUPABASE_SERVICE_ROLE_KEY
         sync: false
-      - key: CALSITER_CLOUDINARY_CLOUD_NAME
+      - key: CLOUDINARY_CLOUD_NAME
         sync: false
-      - key: CALSITER_CLOUDINARY_API_KEY
+      - key: CLOUDINARY_API_KEY
         sync: false
-      - key: CALSITER_CLOUDINARY_API_SECRET
+      - key: CLOUDINARY_API_SECRET
         sync: false
       - key: CALSITER_ADMIN_PROD_URL
         sync: false

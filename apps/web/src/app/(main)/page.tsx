@@ -1,39 +1,35 @@
 import Image from 'next/image';
-import { HomeCaseStudiesSection } from '@/components/HomeCaseStudiesSection';
-import { HomeBlogSections } from '@/components/HomeBlogSections';
-import { HomeServicesSection } from '@/components/HomeServicesSection';
-import { HomePortfoliosSection } from '@/components/HomePortfoliosSection';
-import { HomeTestimonialsSection } from '@/components/HomeTestimonialsSection';
-import { getPostCategories, getPostTags, getPublishedPosts } from '@/lib/blogPosts';
+import Link from 'next/link';
+import { FreeConsultationModal } from '@/components/FreeConsultationModal';
+import { HomeContentBrowser } from '@/components/HomeContentBrowser';
+import { getPublishedPosts } from '@/lib/blogPosts';
 import { getPublishedCaseStudies } from '@/lib/caseStudies';
+import { getContentCategories, getContentTags } from '@/lib/contentTaxonomy';
 import { getPublishedServices } from '@/lib/services';
 import { getPublishedPortfolios } from '@/lib/portfolios';
+import { getPublishedTools } from '@/lib/tools';
 import { getPublishedTestimonials } from '@/lib/testimonials';
 
 export const dynamic = 'force-static';
 
 export default async function Home() {
-  const [categories, allTags, posts, services, portfolios, caseStudies, testimonials] = await Promise.all([
-    getPostCategories(),
-    getPostTags(),
-    getPublishedPosts(),
-    getPublishedServices(),
-    getPublishedPortfolios(),
-    getPublishedCaseStudies(),
-    getPublishedTestimonials(),
-  ]);
-  const assignedTagIDs = new Set(
-    posts.flatMap((post) =>
-      (post.tags ?? []).map((tag) => (typeof tag === 'number' ? tag : tag.id)),
-    ),
-  );
-  const tags = allTags.filter((tag) => assignedTagIDs.has(tag.id));
+  const [categories, tags, posts, services, portfolios, caseStudies, tools, testimonials] =
+    await Promise.all([
+      getContentCategories(),
+      getContentTags(),
+      getPublishedPosts(),
+      getPublishedServices(),
+      getPublishedPortfolios(),
+      getPublishedCaseStudies(),
+      getPublishedTools(),
+      getPublishedTestimonials(),
+    ]);
 
   return (
-    <div className="m-[10px] flex flex-col gap-[10px]">
+    <div className="m-[10px] flex flex-col">
       <section
         aria-labelledby="home-banner-title"
-        className="relative isolate flex h-36 items-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#111111] via-[#111111] to-[#d71c1a] px-6 shadow-sm sm:h-44 sm:px-10 lg:h-52 lg:px-12"
+        className="relative isolate mb-[15px] flex min-h-36 items-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#111111] via-[#111111] to-[#be123c] px-6 py-5 shadow-sm sm:min-h-44 sm:px-10 sm:py-6 lg:min-h-52 lg:px-12 lg:py-8"
       >
         <Image
           src="/digital-marketing-banner.svg"
@@ -47,26 +43,37 @@ export default async function Home() {
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-rose-200 sm:text-sm">
             Calsiter Digital
           </p>
-          <h1 id="home-banner-title" className="text-xl font-bold leading-tight sm:text-2xl lg:text-3xl">
+          <h1
+            id="home-banner-title"
+            className="text-xl font-bold leading-tight sm:text-2xl lg:text-3xl"
+          >
             Grow your brand with Calsiter.
           </h1>
           <p className="mt-2 hidden text-sm text-gray-200 sm:block">
             Digital marketing built around measurable growth.
           </p>
-          <button
-            type="button"
-            className="mt-3 inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-[#d71c1a] to-[#111111] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:from-[#bd1917] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d71c1a]"
-          >
-            Our Services
-          </button>
+          <div className="mt-3 flex flex-col items-start gap-2 sm:flex-row">
+            <FreeConsultationModal serviceOptions={services.map((service) => service.name)} />
+            <Link
+              href="/services"
+              className="inline-flex items-center justify-center rounded-lg border border-white/70 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              Our Services
+            </Link>
+          </div>
         </div>
       </section>
 
-      <HomeBlogSections categories={categories} tags={tags} posts={posts} />
-      <HomeServicesSection services={services} />
-      <HomePortfoliosSection portfolios={portfolios} />
-      <HomeCaseStudiesSection caseStudies={caseStudies} />
-      <HomeTestimonialsSection testimonials={testimonials} />
+      <HomeContentBrowser
+        categories={categories}
+        tags={tags}
+        posts={posts}
+        services={services}
+        portfolios={portfolios}
+        caseStudies={caseStudies}
+        tools={tools}
+        testimonials={testimonials}
+      />
     </div>
   );
 }

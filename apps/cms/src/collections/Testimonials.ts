@@ -1,6 +1,6 @@
 import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
 import { adminOnly } from '../access'
-import { publishedAtField, statusField } from '../fields'
+import { contentTaxonomyFields, publishedAtField, statusField } from '../fields'
 
 const publicTestimonialWhere: Where = {
   and: [
@@ -114,6 +114,7 @@ export const Testimonials: CollectionConfig = {
         description: 'Optional related case study.',
       },
     },
+    ...contentTaxonomyFields,
     {
       name: 'permissionToPublish',
       type: 'checkbox',

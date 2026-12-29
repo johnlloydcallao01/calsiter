@@ -117,6 +117,19 @@ import * as migration_20261226_121500_public_notification_seen_at from './202612
 import * as migration_20261226_130149_add_tools from './20261226_130149_add_tools';
 import * as migration_20261226_173000_public_notification_published_default from './20261226_173000_public_notification_published_default';
 import * as migration_20261226_public_notifications from './20261226_public_notifications';
+import * as migration_20261228_001328 from './20261228_001328';
+import * as migration_20261228_063403 from './20261228_063403';
+import * as migration_20261228_071918 from './20261228_071918';
+import * as migration_20261228_073012 from './20261228_073012';
+import * as migration_20261228_081255 from './20261228_081255';
+import * as migration_20261228_085600_portfolio_admin_versions from './20261228_085600_portfolio_admin_versions';
+import * as migration_20261228_090500_backfill_missing_latest_versions from './20261228_090500_backfill_missing_latest_versions';
+import * as migration_20261228_093200_assign_service_taxonomy from './20261228_093200_assign_service_taxonomy';
+import * as migration_20261228_094500_assign_portfolio_taxonomy from './20261228_094500_assign_portfolio_taxonomy';
+import * as migration_20261228_103200_assign_case_study_taxonomy from './20261228_103200_assign_case_study_taxonomy';
+import * as migration_20261228_105000_assign_tool_taxonomy from './20261228_105000_assign_tool_taxonomy';
+import * as migration_20261228_110500_publish_all_tools from './20261228_110500_publish_all_tools';
+import * as migration_20261228_111000_assign_testimonial_taxonomy from './20261228_111000_assign_testimonial_taxonomy';
 
 export const migrations = [
   {
@@ -712,6 +725,71 @@ export const migrations = [
   {
     up: migration_20261226_public_notifications.up,
     down: migration_20261226_public_notifications.down,
-    name: '20261226_public_notifications'
+    name: '20261226_public_notifications',
+  },
+  {
+    up: migration_20261228_001328.up,
+    down: migration_20261228_001328.down,
+    name: '20261228_001328',
+  },
+  {
+    up: migration_20261228_063403.up,
+    down: migration_20261228_063403.down,
+    name: '20261228_063403',
+  },
+  {
+    up: migration_20261228_071918.up,
+    down: migration_20261228_071918.down,
+    name: '20261228_071918',
+  },
+  {
+    up: migration_20261228_073012.up,
+    down: migration_20261228_073012.down,
+    name: '20261228_073012',
+  },
+  {
+    up: migration_20261228_081255.up,
+    down: migration_20261228_081255.down,
+    name: '20261228_081255',
+  },
+  {
+    up: migration_20261228_085600_portfolio_admin_versions.up,
+    down: migration_20261228_085600_portfolio_admin_versions.down,
+    name: '20261228_085600_portfolio_admin_versions',
+  },
+  {
+    up: migration_20261228_090500_backfill_missing_latest_versions.up,
+    down: migration_20261228_090500_backfill_missing_latest_versions.down,
+    name: '20261228_090500_backfill_missing_latest_versions',
+  },
+  {
+    up: migration_20261228_093200_assign_service_taxonomy.up,
+    down: migration_20261228_093200_assign_service_taxonomy.down,
+    name: '20261228_093200_assign_service_taxonomy',
+  },
+  {
+    up: migration_20261228_094500_assign_portfolio_taxonomy.up,
+    down: migration_20261228_094500_assign_portfolio_taxonomy.down,
+    name: '20261228_094500_assign_portfolio_taxonomy',
+  },
+  {
+    up: migration_20261228_103200_assign_case_study_taxonomy.up,
+    down: migration_20261228_103200_assign_case_study_taxonomy.down,
+    name: '20261228_103200_assign_case_study_taxonomy',
+  },
+  {
+    up: migration_20261228_105000_assign_tool_taxonomy.up,
+    down: migration_20261228_105000_assign_tool_taxonomy.down,
+    name: '20261228_105000_assign_tool_taxonomy',
+  },
+  {
+    up: migration_20261228_110500_publish_all_tools.up,
+    down: migration_20261228_110500_publish_all_tools.down,
+    name: '20261228_110500_publish_all_tools',
+  },
+  {
+    up: migration_20261228_111000_assign_testimonial_taxonomy.up,
+    down: migration_20261228_111000_assign_testimonial_taxonomy.down,
+    name: '20261228_111000_assign_testimonial_taxonomy'
   },
 ];

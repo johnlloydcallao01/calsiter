@@ -56,10 +56,11 @@ What it does (without ever printing values):
 
 1. Parses `apps/cms/.env` (ignores comments/blanks, splits on first `=`,
    strips matching quotes, skips `PORT`, `GOOGLE_APPLICATION_CREDENTIALS`,
-   `X_GOOGLE_*`, and refuses any other non-Calsiter key).
+   `X_GOOGLE_*`, and refuses keys outside the Calsiter namespace except for
+   the three `CLOUDINARY_*` variables).
 2. For each configured secret (`DATABASE_URI`, `CALSITER_PAYLOAD_SECRET`,
    `CALSITER_PAYLOAD_API_KEY`, `CALSITER_PAYLOAD_JOBS_RUN_SECRET`, `CALSITER_UPSTASH_REDIS_REST_TOKEN`,
-   `CALSITER_SUPABASE_SERVICE_ROLE_KEY`, `CALSITER_CLOUDINARY_API_KEY/SECRET`,
+   `CALSITER_SUPABASE_SERVICE_ROLE_KEY`, `CLOUDINARY_API_KEY/SECRET`,
    `CALSITER_GOOGLE_MAPS_API_KEY/SERVER_API_KEY`, `CALSITER_LOGGING_API_KEY/WEBHOOK_URL`,
    `CALSITER_RESEND_API_KEY`, `CALSITER_PAYMONGO_*`, and `CALSITER_LALAMOVE_*`),
    creates the `calsiter-*` Secret Manager secret if missing, or
@@ -73,10 +74,9 @@ What it does (without ever printing values):
 
 After it prints `Done`, server-only vars are live immediately. If you changed
 any `NEXT_PUBLIC_CALSITER_*` value, trigger a rebuild (`git push` / Console
-redeploy) so the client bundle picks it up. `CALSITER_CLOUDINARY_CLOUD_NAME` is
-NOT `NEXT_PUBLIC_CALSITER_`: it is read at runtime by the Cloudinary storage adapter
-(`apps/cms/src/payload.config.ts`), so a runtime var update takes effect
-without a rebuild.
+redeploy) so the client bundle picks it up. `CLOUDINARY_CLOUD_NAME` is read at
+runtime by the Cloudinary storage adapter (`apps/cms/src/payload.config.ts`),
+so a runtime var update takes effect without a rebuild.
 
 ## Manual alternative (Console / gcloud / YAML)
 

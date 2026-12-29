@@ -1,98 +1,50 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { PortfoliosDirectory } from '@/components/PortfoliosDirectory';
+import { getContentCategories, getContentTags } from '@/lib/contentTaxonomy';
 import { getPublishedPortfolios } from '@/lib/portfolios';
 
 export const metadata = {
   title: 'Portfolios | Calsiter',
-  description: 'Browse Calsiter’s portfolio of digital work.',
+  description:
+    'Explore portfolio projects across websites, search, advertising, and digital strategy. Search by industry, category, or topic.',
 };
 
 export const dynamic = 'force-static';
 
 export default async function PortfoliosPage() {
-  const portfolios = await getPublishedPortfolios();
+  const [portfolios, categories, tags] = await Promise.all([
+    getPublishedPortfolios(),
+    getContentCategories(),
+    getContentTags(),
+  ]);
 
   return (
-    <div className="m-[10px]">
-      <header className="mb-[10px]">
-        <div className="flex items-center gap-3">
+    <div className="p-[10px]">
+      <header className="relative isolate overflow-hidden rounded-3xl bg-gray-950 p-[10px] text-white shadow-sm">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-28 -top-32 h-96 w-96 rounded-full bg-rose-700/25 blur-3xl"
+        />
+        <div className="relative">
           <Link
             href="/"
-            aria-label="Back to home"
-            title="Back to home"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-sm transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+            className="mb-5 inline-flex items-center gap-2 rounded-lg text-sm font-medium text-rose-200 transition-colors hover:text-rose-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400"
           >
-            <ArrowLeft aria-hidden="true" size={20} strokeWidth={2} />
+            <ArrowLeft aria-hidden="true" size={18} />
+            Home
           </Link>
-          <h1 className="text-2xl font-bold text-gray-900">All portfolios</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            <span className="text-rose-300">Portfolios</span> for your next stage
+          </h1>
+          <p className="mt-2 text-base leading-relaxed text-gray-300 sm:text-lg">
+            Selected work across websites, search, advertising, and digital strategy. Search by
+            industry, category, or topic.
+          </p>
         </div>
-        <p className="mt-1 text-sm text-gray-600">
-          Browse selected work across websites, search, advertising, and digital strategy.
-        </p>
       </header>
 
-      {portfolios.length > 0 ? (
-        <section aria-label="All portfolios">
-          <h2 className="sr-only">Portfolios</h2>
-          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            {portfolios.map((portfolio) => {
-              const image = typeof portfolio.featuredImage === 'object' ? portfolio.featuredImage : null;
-              const imageUrl = image?.cloudinaryURL || image?.url;
-              const disciplines = (portfolio.disciplines ?? [])
-                .map((item) => item.discipline)
-                .filter((discipline): discipline is string => Boolean(discipline));
-
-              return (
-                <article
-                  key={portfolio.id}
-                  className="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md"
-                >
-                  {imageUrl && (
-                    <div className="relative aspect-[16/9] w-full bg-gray-100">
-                      <Image
-                        src={imageUrl}
-                        alt={image?.alt || portfolio.title}
-                        fill
-                        unoptimized
-                        sizes="(max-width: 639px) 50vw, (max-width: 1023px) 25vw, 25vw"
-                        className="object-cover"
-                      />
-                    </div>
-                  )}
-                  <div className="flex h-full flex-col p-4">
-                    {(portfolio.industry || disciplines[0]) && (
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-rose-700">
-                        {portfolio.industry || disciplines[0]}
-                      </p>
-                    )}
-                    <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-gray-900">
-                      {portfolio.title}
-                    </h3>
-                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-gray-600">
-                      {portfolio.summary}
-                    </p>
-                    {portfolio.projectUrl && (
-                      <a
-                        href={portfolio.projectUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-auto inline-flex pt-3 text-sm font-semibold text-rose-700 hover:text-rose-800"
-                      >
-                        View project
-                      </a>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      ) : (
-        <p className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-600">
-          No portfolios are available yet.
-        </p>
-      )}
+      <PortfoliosDirectory portfolios={portfolios} categories={categories} tags={tags} />
     </div>
   );
 }

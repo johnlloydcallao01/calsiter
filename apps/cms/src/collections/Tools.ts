@@ -5,6 +5,7 @@ import {
   publishedAtField,
   seoFields,
   slugField,
+  contentTaxonomyFields,
   statusField,
 } from '../fields'
 
@@ -193,6 +194,7 @@ export const Tools: CollectionConfig = {
         },
       ],
     },
+    ...contentTaxonomyFields,
     statusField,
     publishedAtField,
     {

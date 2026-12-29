@@ -103,6 +103,127 @@ export const enum_addresses_address_type = pgEnum('enum_addresses_address_type',
   'shipping',
   'pickup',
 ])
+export const enum_services_status = pgEnum('enum_services_status', ['draft', 'published'])
+export const enum__services_v_version_status = pgEnum('enum__services_v_version_status', [
+  'draft',
+  'published',
+])
+export const enum_case_studies_status = pgEnum('enum_case_studies_status', ['draft', 'published'])
+export const enum__case_studies_v_version_status = pgEnum('enum__case_studies_v_version_status', [
+  'draft',
+  'published',
+])
+export const enum_portfolios_status = pgEnum('enum_portfolios_status', ['draft', 'published'])
+export const enum__portfolios_v_version_status = pgEnum('enum__portfolios_v_version_status', [
+  'draft',
+  'published',
+])
+export const enum_testimonials_status = pgEnum('enum_testimonials_status', ['draft', 'published'])
+export const enum__testimonials_v_version_status = pgEnum('enum__testimonials_v_version_status', [
+  'draft',
+  'published',
+])
+export const enum_consultation_requests_timeframe = pgEnum('enum_consultation_requests_timeframe', [
+  'no_fixed_timeline',
+  'within_1_month',
+  'within_1_to_3_months',
+  'later',
+])
+export const enum_consultation_requests_notification_status = pgEnum(
+  'enum_consultation_requests_notification_status',
+  ['pending', 'sent', 'failed', 'not_configured'],
+)
+export const enum_free_audit_requests_audit_focus = pgEnum('enum_free_audit_requests_audit_focus', [
+  'seo',
+  'website_experience',
+  'paid_campaigns',
+  'content_brand',
+  'analytics_tracking',
+  'not_sure',
+])
+export const enum_free_audit_requests_primary_goal = pgEnum(
+  'enum_free_audit_requests_primary_goal',
+  [
+    'more_qualified_leads',
+    'more_sales',
+    'improve_local_visibility',
+    'improve_website_conversions',
+    'improve_campaign_performance',
+    'improve_measurement',
+    'not_sure',
+  ],
+)
+export const enum_free_audit_requests_paid_platform = pgEnum(
+  'enum_free_audit_requests_paid_platform',
+  ['google_ads', 'meta_ads', 'tiktok_ads', 'linkedin_ads', 'other'],
+)
+export const enum_free_audit_requests_conversion_goal = pgEnum(
+  'enum_free_audit_requests_conversion_goal',
+  ['lead_form', 'phone_calls', 'online_sales', 'bookings', 'other', 'not_sure'],
+)
+export const enum_free_audit_requests_review_status = pgEnum(
+  'enum_free_audit_requests_review_status',
+  ['new', 'in_review', 'completed', 'not_a_fit'],
+)
+export const enum_free_audit_requests_notification_status = pgEnum(
+  'enum_free_audit_requests_notification_status',
+  ['pending', 'sent', 'failed', 'not_configured'],
+)
+export const enum_tools_platforms = pgEnum('enum_tools_platforms', [
+  'web',
+  'macos',
+  'windows',
+  'linux',
+  'ios',
+  'android',
+  'browser-extension',
+  'api',
+])
+export const enum_tools_pricing_models = pgEnum('enum_tools_pricing_models', [
+  'free',
+  'freemium',
+  'paid',
+  'subscription',
+  'one-time',
+  'usage-based',
+  'enterprise',
+  'contact',
+])
+export const enum_tools_status = pgEnum('enum_tools_status', ['draft', 'published'])
+export const enum_tools_verification_status = pgEnum('enum_tools_verification_status', [
+  'unverified',
+  'checking',
+  'verified',
+  'outdated',
+])
+export const enum__tools_v_version_platforms = pgEnum('enum__tools_v_version_platforms', [
+  'web',
+  'macos',
+  'windows',
+  'linux',
+  'ios',
+  'android',
+  'browser-extension',
+  'api',
+])
+export const enum__tools_v_version_pricing_models = pgEnum('enum__tools_v_version_pricing_models', [
+  'free',
+  'freemium',
+  'paid',
+  'subscription',
+  'one-time',
+  'usage-based',
+  'enterprise',
+  'contact',
+])
+export const enum__tools_v_version_status = pgEnum('enum__tools_v_version_status', [
+  'draft',
+  'published',
+])
+export const enum__tools_v_version_verification_status = pgEnum(
+  'enum__tools_v_version_verification_status',
+  ['unverified', 'checking', 'verified', 'outdated'],
+)
 export const enum_posts_status = pgEnum('enum_posts_status', ['draft', 'published'])
 export const enum__posts_v_version_status = pgEnum('enum__posts_v_version_status', [
   'draft',
@@ -151,6 +272,15 @@ export const enum_user_notifications_status = pgEnum('enum_user_notifications_st
   'read',
   'dismissed',
   'hidden',
+])
+export const enum_public_notifications_status = pgEnum('enum_public_notifications_status', [
+  'draft',
+  'published',
+])
+export const enum_public_notifications_priority = pgEnum('enum_public_notifications_priority', [
+  'info',
+  'warning',
+  'critical',
 ])
 export const enum_vendors_business_type = pgEnum('enum_vendors_business_type', [
   'restaurant',
@@ -821,21 +951,1502 @@ export const media = pgTable(
   }),
 )
 
-export const posts_tags = pgTable(
-  'posts_tags',
+export const post_categories = pgTable(
+  'post_categories',
+  {
+    id: serial('id').primaryKey(),
+    name: varchar('name').notNull(),
+    slug: varchar('slug').notNull(),
+    media_icon: integer('media_icon_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => ({
+    post_categories_name_idx: uniqueIndex('post_categories_name_idx').on(columns.name),
+    post_categories_slug_idx: uniqueIndex('post_categories_slug_idx').on(columns.slug),
+    post_categories_media_media_icon_idx: index('post_categories_media_media_icon_idx').on(
+      columns.media_icon,
+    ),
+    post_categories_updated_at_idx: index('post_categories_updated_at_idx').on(columns.updatedAt),
+    post_categories_created_at_idx: index('post_categories_created_at_idx').on(columns.createdAt),
+  }),
+)
+
+export const blog_post_tags = pgTable(
+  'blog_post_tags',
+  {
+    id: serial('id').primaryKey(),
+    name: varchar('name').notNull(),
+    slug: varchar('slug').notNull(),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => ({
+    blog_post_tags_name_idx: uniqueIndex('blog_post_tags_name_idx').on(columns.name),
+    blog_post_tags_slug_idx: uniqueIndex('blog_post_tags_slug_idx').on(columns.slug),
+    blog_post_tags_updated_at_idx: index('blog_post_tags_updated_at_idx').on(columns.updatedAt),
+    blog_post_tags_created_at_idx: index('blog_post_tags_created_at_idx').on(columns.createdAt),
+  }),
+)
+
+export const services = pgTable(
+  'services',
+  {
+    id: serial('id').primaryKey(),
+    name: varchar('name'),
+    slug: varchar('slug'),
+    description: jsonb('description'),
+    shortDescription: varchar('short_description'),
+    featuredImage: integer('featured_image_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    status: enum_services_status('status').default('draft'),
+    publishedAt: timestamp('published_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    displayOrder: numeric('display_order').default('0'),
+    seo_title: varchar('seo_title'),
+    seo_description: varchar('seo_description'),
+    seo_focusKeyword: varchar('seo_focus_keyword'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    _status: enum_services_status('_status').default('draft'),
+  },
+  (columns) => ({
+    services_slug_idx: uniqueIndex('services_slug_idx').on(columns.slug),
+    services_featured_image_idx: index('services_featured_image_idx').on(columns.featuredImage),
+    services_updated_at_idx: index('services_updated_at_idx').on(columns.updatedAt),
+    services_created_at_idx: index('services_created_at_idx').on(columns.createdAt),
+    services__status_idx: index('services__status_idx').on(columns._status),
+  }),
+)
+
+export const services_rels = pgTable(
+  'services_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+  },
+  (columns) => ({
+    order: index('services_rels_order_idx').on(columns.order),
+    parentIdx: index('services_rels_parent_idx').on(columns.parent),
+    pathIdx: index('services_rels_path_idx').on(columns.path),
+    services_rels_post_categories_id_idx: index('services_rels_post_categories_id_idx').on(
+      columns['post-categoriesID'],
+    ),
+    services_rels_blog_post_tags_id_idx: index('services_rels_blog_post_tags_id_idx').on(
+      columns['post-tagsID'],
+    ),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [services.id],
+      name: 'services_rels_parent_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: 'services_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: 'services_rels_post_tags_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _services_v = pgTable(
+  '_services_v',
+  {
+    id: serial('id').primaryKey(),
+    parent: integer('parent_id').references(() => services.id, {
+      onDelete: 'set null',
+    }),
+    version_name: varchar('version_name'),
+    version_slug: varchar('version_slug'),
+    version_description: jsonb('version_description'),
+    version_shortDescription: varchar('version_short_description'),
+    version_featuredImage: integer('version_featured_image_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    version_status: enum__services_v_version_status('version_status').default('draft'),
+    version_publishedAt: timestamp('version_published_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_displayOrder: numeric('version_display_order').default('0'),
+    version_seo_title: varchar('version_seo_title'),
+    version_seo_description: varchar('version_seo_description'),
+    version_seo_focusKeyword: varchar('version_seo_focus_keyword'),
+    version_updatedAt: timestamp('version_updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_createdAt: timestamp('version_created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version__status: enum__services_v_version_status('version__status').default('draft'),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    latest: boolean('latest'),
+  },
+  (columns) => ({
+    _services_v_parent_idx: index('_services_v_parent_idx').on(columns.parent),
+    _services_v_version_version_slug_idx: index('_services_v_version_version_slug_idx').on(
+      columns.version_slug,
+    ),
+    _services_v_version_version_featured_image_idx: index(
+      '_services_v_version_version_featured_image_idx',
+    ).on(columns.version_featuredImage),
+    _services_v_version_version_updated_at_idx: index(
+      '_services_v_version_version_updated_at_idx',
+    ).on(columns.version_updatedAt),
+    _services_v_version_version_created_at_idx: index(
+      '_services_v_version_version_created_at_idx',
+    ).on(columns.version_createdAt),
+    _services_v_version_version__status_idx: index('_services_v_version_version__status_idx').on(
+      columns.version__status,
+    ),
+    _services_v_created_at_idx: index('_services_v_created_at_idx').on(columns.createdAt),
+    _services_v_updated_at_idx: index('_services_v_updated_at_idx').on(columns.updatedAt),
+    _services_v_latest_idx: index('_services_v_latest_idx').on(columns.latest),
+  }),
+)
+
+export const _services_v_rels = pgTable(
+  '_services_v_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+  },
+  (columns) => ({
+    order: index('_services_v_rels_order_idx').on(columns.order),
+    parentIdx: index('_services_v_rels_parent_idx').on(columns.parent),
+    pathIdx: index('_services_v_rels_path_idx').on(columns.path),
+    _services_v_rels_post_categories_id_idx: index('_services_v_rels_post_categories_id_idx').on(
+      columns['post-categoriesID'],
+    ),
+    _services_v_rels_blog_post_tags_id_idx: index('_services_v_rels_blog_post_tags_id_idx').on(
+      columns['post-tagsID'],
+    ),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [_services_v.id],
+      name: '_services_v_rels_parent_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: '_services_v_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: '_services_v_rels_post_tags_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const case_studies_objectives = pgTable(
+  'case_studies_objectives',
   {
     _order: integer('_order').notNull(),
     _parentID: integer('_parent_id').notNull(),
     id: varchar('id').primaryKey(),
-    tag: varchar('tag'),
+    objective: varchar('objective'),
   },
   (columns) => ({
-    _orderIdx: index('posts_tags_order_idx').on(columns._order),
-    _parentIDIdx: index('posts_tags_parent_id_idx').on(columns._parentID),
+    _orderIdx: index('case_studies_objectives_order_idx').on(columns._order),
+    _parentIDIdx: index('case_studies_objectives_parent_id_idx').on(columns._parentID),
     _parentIDFk: foreignKey({
       columns: [columns['_parentID']],
-      foreignColumns: [posts.id],
-      name: 'posts_tags_parent_id_fk',
+      foreignColumns: [case_studies.id],
+      name: 'case_studies_objectives_parent_id_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const case_studies_results = pgTable(
+  'case_studies_results',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    metric: varchar('metric'),
+    value: varchar('value'),
+    context: varchar('context'),
+  },
+  (columns) => ({
+    _orderIdx: index('case_studies_results_order_idx').on(columns._order),
+    _parentIDIdx: index('case_studies_results_parent_id_idx').on(columns._parentID),
+    _parentIDFk: foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [case_studies.id],
+      name: 'case_studies_results_parent_id_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const case_studies = pgTable(
+  'case_studies',
+  {
+    id: serial('id').primaryKey(),
+    title: varchar('title'),
+    slug: varchar('slug'),
+    executiveSummary: varchar('executive_summary'),
+    featuredImage: integer('featured_image_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    clientName: varchar('client_name'),
+    industry: varchar('industry'),
+    engagementType: varchar('engagement_type'),
+    projectDuration: varchar('project_duration'),
+    challenge: jsonb('challenge'),
+    approach: jsonb('approach'),
+    execution: jsonb('execution'),
+    testimonial_quote: varchar('testimonial_quote'),
+    testimonial_attributionName: varchar('testimonial_attribution_name'),
+    testimonial_attributionRole: varchar('testimonial_attribution_role'),
+    status: enum_case_studies_status('status').default('draft'),
+    publishedAt: timestamp('published_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    displayOrder: numeric('display_order').default('0'),
+    seo_title: varchar('seo_title'),
+    seo_description: varchar('seo_description'),
+    seo_focusKeyword: varchar('seo_focus_keyword'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    _status: enum_case_studies_status('_status').default('draft'),
+  },
+  (columns) => ({
+    case_studies_slug_idx: uniqueIndex('case_studies_slug_idx').on(columns.slug),
+    case_studies_featured_image_idx: index('case_studies_featured_image_idx').on(
+      columns.featuredImage,
+    ),
+    case_studies_updated_at_idx: index('case_studies_updated_at_idx').on(columns.updatedAt),
+    case_studies_created_at_idx: index('case_studies_created_at_idx').on(columns.createdAt),
+    case_studies__status_idx: index('case_studies__status_idx').on(columns._status),
+  }),
+)
+
+export const case_studies_rels = pgTable(
+  'case_studies_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    servicesID: integer('services_id'),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+    mediaID: integer('media_id'),
+  },
+  (columns) => ({
+    order: index('case_studies_rels_order_idx').on(columns.order),
+    parentIdx: index('case_studies_rels_parent_idx').on(columns.parent),
+    pathIdx: index('case_studies_rels_path_idx').on(columns.path),
+    case_studies_rels_services_id_idx: index('case_studies_rels_services_id_idx').on(
+      columns.servicesID,
+    ),
+    case_studies_rels_post_categories_id_idx: index('case_studies_rels_post_categories_id_idx').on(
+      columns['post-categoriesID'],
+    ),
+    case_studies_rels_blog_post_tags_id_idx: index('case_studies_rels_blog_post_tags_id_idx').on(
+      columns['post-tagsID'],
+    ),
+    case_studies_rels_media_id_idx: index('case_studies_rels_media_id_idx').on(columns.mediaID),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [case_studies.id],
+      name: 'case_studies_rels_parent_fk',
+    }).onDelete('cascade'),
+    servicesIdFk: foreignKey({
+      columns: [columns['servicesID']],
+      foreignColumns: [services.id],
+      name: 'case_studies_rels_services_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: 'case_studies_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: 'case_studies_rels_post_tags_fk',
+    }).onDelete('cascade'),
+    mediaIdFk: foreignKey({
+      columns: [columns['mediaID']],
+      foreignColumns: [media.id],
+      name: 'case_studies_rels_media_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _case_studies_v_version_objectives = pgTable(
+  '_case_studies_v_version_objectives',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: serial('id').primaryKey(),
+    objective: varchar('objective'),
+    _uuid: varchar('_uuid'),
+  },
+  (columns) => ({
+    _orderIdx: index('_case_studies_v_version_objectives_order_idx').on(columns._order),
+    _parentIDIdx: index('_case_studies_v_version_objectives_parent_id_idx').on(columns._parentID),
+    _parentIDFk: foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [_case_studies_v.id],
+      name: '_case_studies_v_version_objectives_parent_id_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _case_studies_v_version_results = pgTable(
+  '_case_studies_v_version_results',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: serial('id').primaryKey(),
+    metric: varchar('metric'),
+    value: varchar('value'),
+    context: varchar('context'),
+    _uuid: varchar('_uuid'),
+  },
+  (columns) => ({
+    _orderIdx: index('_case_studies_v_version_results_order_idx').on(columns._order),
+    _parentIDIdx: index('_case_studies_v_version_results_parent_id_idx').on(columns._parentID),
+    _parentIDFk: foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [_case_studies_v.id],
+      name: '_case_studies_v_version_results_parent_id_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _case_studies_v = pgTable(
+  '_case_studies_v',
+  {
+    id: serial('id').primaryKey(),
+    parent: integer('parent_id').references(() => case_studies.id, {
+      onDelete: 'set null',
+    }),
+    version_title: varchar('version_title'),
+    version_slug: varchar('version_slug'),
+    version_executiveSummary: varchar('version_executive_summary'),
+    version_featuredImage: integer('version_featured_image_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    version_clientName: varchar('version_client_name'),
+    version_industry: varchar('version_industry'),
+    version_engagementType: varchar('version_engagement_type'),
+    version_projectDuration: varchar('version_project_duration'),
+    version_challenge: jsonb('version_challenge'),
+    version_approach: jsonb('version_approach'),
+    version_execution: jsonb('version_execution'),
+    version_testimonial_quote: varchar('version_testimonial_quote'),
+    version_testimonial_attributionName: varchar('version_testimonial_attribution_name'),
+    version_testimonial_attributionRole: varchar('version_testimonial_attribution_role'),
+    version_status: enum__case_studies_v_version_status('version_status').default('draft'),
+    version_publishedAt: timestamp('version_published_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_displayOrder: numeric('version_display_order').default('0'),
+    version_seo_title: varchar('version_seo_title'),
+    version_seo_description: varchar('version_seo_description'),
+    version_seo_focusKeyword: varchar('version_seo_focus_keyword'),
+    version_updatedAt: timestamp('version_updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_createdAt: timestamp('version_created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version__status: enum__case_studies_v_version_status('version__status').default('draft'),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    latest: boolean('latest'),
+  },
+  (columns) => ({
+    _case_studies_v_parent_idx: index('_case_studies_v_parent_idx').on(columns.parent),
+    _case_studies_v_version_version_slug_idx: index('_case_studies_v_version_version_slug_idx').on(
+      columns.version_slug,
+    ),
+    _case_studies_v_version_version_featured_image_idx: index(
+      '_case_studies_v_version_version_featured_image_idx',
+    ).on(columns.version_featuredImage),
+    _case_studies_v_version_version_updated_at_idx: index(
+      '_case_studies_v_version_version_updated_at_idx',
+    ).on(columns.version_updatedAt),
+    _case_studies_v_version_version_created_at_idx: index(
+      '_case_studies_v_version_version_created_at_idx',
+    ).on(columns.version_createdAt),
+    _case_studies_v_version_version__status_idx: index(
+      '_case_studies_v_version_version__status_idx',
+    ).on(columns.version__status),
+    _case_studies_v_created_at_idx: index('_case_studies_v_created_at_idx').on(columns.createdAt),
+    _case_studies_v_updated_at_idx: index('_case_studies_v_updated_at_idx').on(columns.updatedAt),
+    _case_studies_v_latest_idx: index('_case_studies_v_latest_idx').on(columns.latest),
+  }),
+)
+
+export const _case_studies_v_rels = pgTable(
+  '_case_studies_v_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    servicesID: integer('services_id'),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+    mediaID: integer('media_id'),
+  },
+  (columns) => ({
+    order: index('_case_studies_v_rels_order_idx').on(columns.order),
+    parentIdx: index('_case_studies_v_rels_parent_idx').on(columns.parent),
+    pathIdx: index('_case_studies_v_rels_path_idx').on(columns.path),
+    _case_studies_v_rels_services_id_idx: index('_case_studies_v_rels_services_id_idx').on(
+      columns.servicesID,
+    ),
+    _case_studies_v_rels_post_categories_id_idx: index(
+      '_case_studies_v_rels_post_categories_id_idx',
+    ).on(columns['post-categoriesID']),
+    _case_studies_v_rels_blog_post_tags_id_idx: index(
+      '_case_studies_v_rels_blog_post_tags_id_idx',
+    ).on(columns['post-tagsID']),
+    _case_studies_v_rels_media_id_idx: index('_case_studies_v_rels_media_id_idx').on(
+      columns.mediaID,
+    ),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [_case_studies_v.id],
+      name: '_case_studies_v_rels_parent_fk',
+    }).onDelete('cascade'),
+    servicesIdFk: foreignKey({
+      columns: [columns['servicesID']],
+      foreignColumns: [services.id],
+      name: '_case_studies_v_rels_services_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: '_case_studies_v_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: '_case_studies_v_rels_post_tags_fk',
+    }).onDelete('cascade'),
+    mediaIdFk: foreignKey({
+      columns: [columns['mediaID']],
+      foreignColumns: [media.id],
+      name: '_case_studies_v_rels_media_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const portfolios_disciplines = pgTable(
+  'portfolios_disciplines',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    discipline: varchar('discipline'),
+  },
+  (columns) => ({
+    _orderIdx: index('portfolios_disciplines_order_idx').on(columns._order),
+    _parentIDIdx: index('portfolios_disciplines_parent_id_idx').on(columns._parentID),
+    _parentIDFk: foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [portfolios.id],
+      name: 'portfolios_disciplines_parent_id_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const portfolios = pgTable(
+  'portfolios',
+  {
+    id: serial('id').primaryKey(),
+    title: varchar('title'),
+    slug: varchar('slug'),
+    summary: varchar('summary'),
+    description: jsonb('description'),
+    featuredImage: integer('featured_image_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    clientName: varchar('client_name'),
+    industry: varchar('industry'),
+    relatedCaseStudy: integer('related_case_study_id').references(() => case_studies.id, {
+      onDelete: 'set null',
+    }),
+    projectUrl: varchar('project_url'),
+    completionDate: timestamp('completion_date', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    status: enum_portfolios_status('status').default('draft'),
+    publishedAt: timestamp('published_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    featured: boolean('featured').default(false),
+    displayOrder: numeric('display_order').default('0'),
+    seo_title: varchar('seo_title'),
+    seo_description: varchar('seo_description'),
+    seo_focusKeyword: varchar('seo_focus_keyword'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    _status: enum_portfolios_status('_status').default('draft'),
+  },
+  (columns) => ({
+    portfolios_slug_idx: uniqueIndex('portfolios_slug_idx').on(columns.slug),
+    portfolios_featured_image_idx: index('portfolios_featured_image_idx').on(columns.featuredImage),
+    portfolios_related_case_study_idx: index('portfolios_related_case_study_idx').on(
+      columns.relatedCaseStudy,
+    ),
+    portfolios_updated_at_idx: index('portfolios_updated_at_idx').on(columns.updatedAt),
+    portfolios_created_at_idx: index('portfolios_created_at_idx').on(columns.createdAt),
+    portfolios__status_idx: index('portfolios__status_idx').on(columns._status),
+  }),
+)
+
+export const portfolios_rels = pgTable(
+  'portfolios_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    mediaID: integer('media_id'),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+    servicesID: integer('services_id'),
+  },
+  (columns) => ({
+    order: index('portfolios_rels_order_idx').on(columns.order),
+    parentIdx: index('portfolios_rels_parent_idx').on(columns.parent),
+    pathIdx: index('portfolios_rels_path_idx').on(columns.path),
+    portfolios_rels_media_id_idx: index('portfolios_rels_media_id_idx').on(columns.mediaID),
+    portfolios_rels_post_categories_id_idx: index('portfolios_rels_post_categories_id_idx').on(
+      columns['post-categoriesID'],
+    ),
+    portfolios_rels_blog_post_tags_id_idx: index('portfolios_rels_blog_post_tags_id_idx').on(
+      columns['post-tagsID'],
+    ),
+    portfolios_rels_services_id_idx: index('portfolios_rels_services_id_idx').on(
+      columns.servicesID,
+    ),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [portfolios.id],
+      name: 'portfolios_rels_parent_fk',
+    }).onDelete('cascade'),
+    mediaIdFk: foreignKey({
+      columns: [columns['mediaID']],
+      foreignColumns: [media.id],
+      name: 'portfolios_rels_media_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: 'portfolios_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: 'portfolios_rels_post_tags_fk',
+    }).onDelete('cascade'),
+    servicesIdFk: foreignKey({
+      columns: [columns['servicesID']],
+      foreignColumns: [services.id],
+      name: 'portfolios_rels_services_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _portfolios_v_version_disciplines = pgTable(
+  '_portfolios_v_version_disciplines',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: serial('id').primaryKey(),
+    discipline: varchar('discipline'),
+    _uuid: varchar('_uuid'),
+  },
+  (columns) => ({
+    _orderIdx: index('_portfolios_v_version_disciplines_order_idx').on(columns._order),
+    _parentIDIdx: index('_portfolios_v_version_disciplines_parent_id_idx').on(columns._parentID),
+    _parentIDFk: foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [_portfolios_v.id],
+      name: '_portfolios_v_version_disciplines_parent_id_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _portfolios_v = pgTable(
+  '_portfolios_v',
+  {
+    id: serial('id').primaryKey(),
+    parent: integer('parent_id').references(() => portfolios.id, {
+      onDelete: 'set null',
+    }),
+    version_title: varchar('version_title'),
+    version_slug: varchar('version_slug'),
+    version_summary: varchar('version_summary'),
+    version_description: jsonb('version_description'),
+    version_featuredImage: integer('version_featured_image_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    version_clientName: varchar('version_client_name'),
+    version_industry: varchar('version_industry'),
+    version_relatedCaseStudy: integer('version_related_case_study_id').references(
+      () => case_studies.id,
+      {
+        onDelete: 'set null',
+      },
+    ),
+    version_projectUrl: varchar('version_project_url'),
+    version_completionDate: timestamp('version_completion_date', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_status: enum__portfolios_v_version_status('version_status').default('draft'),
+    version_publishedAt: timestamp('version_published_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_featured: boolean('version_featured').default(false),
+    version_displayOrder: numeric('version_display_order').default('0'),
+    version_seo_title: varchar('version_seo_title'),
+    version_seo_description: varchar('version_seo_description'),
+    version_seo_focusKeyword: varchar('version_seo_focus_keyword'),
+    version_updatedAt: timestamp('version_updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_createdAt: timestamp('version_created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version__status: enum__portfolios_v_version_status('version__status').default('draft'),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    latest: boolean('latest'),
+  },
+  (columns) => ({
+    _portfolios_v_parent_idx: index('_portfolios_v_parent_idx').on(columns.parent),
+    _portfolios_v_version_version_slug_idx: index('_portfolios_v_version_version_slug_idx').on(
+      columns.version_slug,
+    ),
+    _portfolios_v_version_version_featured_image_idx: index(
+      '_portfolios_v_version_version_featured_image_idx',
+    ).on(columns.version_featuredImage),
+    _portfolios_v_version_version_related_case_study_idx: index(
+      '_portfolios_v_version_version_related_case_study_idx',
+    ).on(columns.version_relatedCaseStudy),
+    _portfolios_v_version_version_updated_at_idx: index(
+      '_portfolios_v_version_version_updated_at_idx',
+    ).on(columns.version_updatedAt),
+    _portfolios_v_version_version_created_at_idx: index(
+      '_portfolios_v_version_version_created_at_idx',
+    ).on(columns.version_createdAt),
+    _portfolios_v_version_version__status_idx: index(
+      '_portfolios_v_version_version__status_idx',
+    ).on(columns.version__status),
+    _portfolios_v_created_at_idx: index('_portfolios_v_created_at_idx').on(columns.createdAt),
+    _portfolios_v_updated_at_idx: index('_portfolios_v_updated_at_idx').on(columns.updatedAt),
+    _portfolios_v_latest_idx: index('_portfolios_v_latest_idx').on(columns.latest),
+  }),
+)
+
+export const _portfolios_v_rels = pgTable(
+  '_portfolios_v_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    mediaID: integer('media_id'),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+    servicesID: integer('services_id'),
+  },
+  (columns) => ({
+    order: index('_portfolios_v_rels_order_idx').on(columns.order),
+    parentIdx: index('_portfolios_v_rels_parent_idx').on(columns.parent),
+    pathIdx: index('_portfolios_v_rels_path_idx').on(columns.path),
+    _portfolios_v_rels_media_id_idx: index('_portfolios_v_rels_media_id_idx').on(columns.mediaID),
+    _portfolios_v_rels_post_categories_id_idx: index(
+      '_portfolios_v_rels_post_categories_id_idx',
+    ).on(columns['post-categoriesID']),
+    _portfolios_v_rels_blog_post_tags_id_idx: index('_portfolios_v_rels_blog_post_tags_id_idx').on(
+      columns['post-tagsID'],
+    ),
+    _portfolios_v_rels_services_id_idx: index('_portfolios_v_rels_services_id_idx').on(
+      columns.servicesID,
+    ),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [_portfolios_v.id],
+      name: '_portfolios_v_rels_parent_fk',
+    }).onDelete('cascade'),
+    mediaIdFk: foreignKey({
+      columns: [columns['mediaID']],
+      foreignColumns: [media.id],
+      name: '_portfolios_v_rels_media_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: '_portfolios_v_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: '_portfolios_v_rels_post_tags_fk',
+    }).onDelete('cascade'),
+    servicesIdFk: foreignKey({
+      columns: [columns['servicesID']],
+      foreignColumns: [services.id],
+      name: '_portfolios_v_rels_services_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const testimonials = pgTable(
+  'testimonials',
+  {
+    id: serial('id').primaryKey(),
+    quote: varchar('quote'),
+    attributionName: varchar('attribution_name'),
+    attributionRole: varchar('attribution_role'),
+    organization: varchar('organization'),
+    organizationWebsite: varchar('organization_website'),
+    portrait: integer('portrait_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    organizationLogo: integer('organization_logo_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    caseStudy: integer('case_study_id').references(() => case_studies.id, {
+      onDelete: 'set null',
+    }),
+    permissionToPublish: boolean('permission_to_publish').default(false),
+    isIllustrativeSample: boolean('is_illustrative_sample').default(false),
+    permissionDetails: varchar('permission_details'),
+    status: enum_testimonials_status('status').default('draft'),
+    publishedAt: timestamp('published_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    displayOrder: numeric('display_order').default('0'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    _status: enum_testimonials_status('_status').default('draft'),
+  },
+  (columns) => ({
+    testimonials_portrait_idx: index('testimonials_portrait_idx').on(columns.portrait),
+    testimonials_organization_logo_idx: index('testimonials_organization_logo_idx').on(
+      columns.organizationLogo,
+    ),
+    testimonials_case_study_idx: index('testimonials_case_study_idx').on(columns.caseStudy),
+    testimonials_updated_at_idx: index('testimonials_updated_at_idx').on(columns.updatedAt),
+    testimonials_created_at_idx: index('testimonials_created_at_idx').on(columns.createdAt),
+    testimonials__status_idx: index('testimonials__status_idx').on(columns._status),
+  }),
+)
+
+export const testimonials_rels = pgTable(
+  'testimonials_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    servicesID: integer('services_id'),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+  },
+  (columns) => ({
+    order: index('testimonials_rels_order_idx').on(columns.order),
+    parentIdx: index('testimonials_rels_parent_idx').on(columns.parent),
+    pathIdx: index('testimonials_rels_path_idx').on(columns.path),
+    testimonials_rels_services_id_idx: index('testimonials_rels_services_id_idx').on(
+      columns.servicesID,
+    ),
+    testimonials_rels_post_categories_id_idx: index('testimonials_rels_post_categories_id_idx').on(
+      columns['post-categoriesID'],
+    ),
+    testimonials_rels_blog_post_tags_id_idx: index('testimonials_rels_blog_post_tags_id_idx').on(
+      columns['post-tagsID'],
+    ),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [testimonials.id],
+      name: 'testimonials_rels_parent_fk',
+    }).onDelete('cascade'),
+    servicesIdFk: foreignKey({
+      columns: [columns['servicesID']],
+      foreignColumns: [services.id],
+      name: 'testimonials_rels_services_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: 'testimonials_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: 'testimonials_rels_post_tags_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _testimonials_v = pgTable(
+  '_testimonials_v',
+  {
+    id: serial('id').primaryKey(),
+    parent: integer('parent_id').references(() => testimonials.id, {
+      onDelete: 'set null',
+    }),
+    version_quote: varchar('version_quote'),
+    version_attributionName: varchar('version_attribution_name'),
+    version_attributionRole: varchar('version_attribution_role'),
+    version_organization: varchar('version_organization'),
+    version_organizationWebsite: varchar('version_organization_website'),
+    version_portrait: integer('version_portrait_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    version_organizationLogo: integer('version_organization_logo_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    version_caseStudy: integer('version_case_study_id').references(() => case_studies.id, {
+      onDelete: 'set null',
+    }),
+    version_permissionToPublish: boolean('version_permission_to_publish').default(false),
+    version_isIllustrativeSample: boolean('version_is_illustrative_sample').default(false),
+    version_permissionDetails: varchar('version_permission_details'),
+    version_status: enum__testimonials_v_version_status('version_status').default('draft'),
+    version_publishedAt: timestamp('version_published_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_displayOrder: numeric('version_display_order').default('0'),
+    version_updatedAt: timestamp('version_updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_createdAt: timestamp('version_created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version__status: enum__testimonials_v_version_status('version__status').default('draft'),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    latest: boolean('latest'),
+  },
+  (columns) => ({
+    _testimonials_v_parent_idx: index('_testimonials_v_parent_idx').on(columns.parent),
+    _testimonials_v_version_version_portrait_idx: index(
+      '_testimonials_v_version_version_portrait_idx',
+    ).on(columns.version_portrait),
+    _testimonials_v_version_version_organization_logo_idx: index(
+      '_testimonials_v_version_version_organization_logo_idx',
+    ).on(columns.version_organizationLogo),
+    _testimonials_v_version_version_case_study_idx: index(
+      '_testimonials_v_version_version_case_study_idx',
+    ).on(columns.version_caseStudy),
+    _testimonials_v_version_version_updated_at_idx: index(
+      '_testimonials_v_version_version_updated_at_idx',
+    ).on(columns.version_updatedAt),
+    _testimonials_v_version_version_created_at_idx: index(
+      '_testimonials_v_version_version_created_at_idx',
+    ).on(columns.version_createdAt),
+    _testimonials_v_version_version__status_idx: index(
+      '_testimonials_v_version_version__status_idx',
+    ).on(columns.version__status),
+    _testimonials_v_created_at_idx: index('_testimonials_v_created_at_idx').on(columns.createdAt),
+    _testimonials_v_updated_at_idx: index('_testimonials_v_updated_at_idx').on(columns.updatedAt),
+    _testimonials_v_latest_idx: index('_testimonials_v_latest_idx').on(columns.latest),
+  }),
+)
+
+export const _testimonials_v_rels = pgTable(
+  '_testimonials_v_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    servicesID: integer('services_id'),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+  },
+  (columns) => ({
+    order: index('_testimonials_v_rels_order_idx').on(columns.order),
+    parentIdx: index('_testimonials_v_rels_parent_idx').on(columns.parent),
+    pathIdx: index('_testimonials_v_rels_path_idx').on(columns.path),
+    _testimonials_v_rels_services_id_idx: index('_testimonials_v_rels_services_id_idx').on(
+      columns.servicesID,
+    ),
+    _testimonials_v_rels_post_categories_id_idx: index(
+      '_testimonials_v_rels_post_categories_id_idx',
+    ).on(columns['post-categoriesID']),
+    _testimonials_v_rels_blog_post_tags_id_idx: index(
+      '_testimonials_v_rels_blog_post_tags_id_idx',
+    ).on(columns['post-tagsID']),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [_testimonials_v.id],
+      name: '_testimonials_v_rels_parent_fk',
+    }).onDelete('cascade'),
+    servicesIdFk: foreignKey({
+      columns: [columns['servicesID']],
+      foreignColumns: [services.id],
+      name: '_testimonials_v_rels_services_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: '_testimonials_v_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: '_testimonials_v_rels_post_tags_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const consultation_requests = pgTable(
+  'consultation_requests',
+  {
+    id: serial('id').primaryKey(),
+    name: varchar('name').notNull(),
+    email: varchar('email').notNull(),
+    company: varchar('company'),
+    phone: varchar('phone'),
+    businessWebsite: varchar('business_website'),
+    serviceInterest: varchar('service_interest'),
+    timeframe: enum_consultation_requests_timeframe('timeframe')
+      .notNull()
+      .default('no_fixed_timeline'),
+    message: varchar('message').notNull(),
+    consent: boolean('consent').notNull().default(false),
+    consentedAt: timestamp('consented_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }).notNull(),
+    source: varchar('source').notNull().default('homepage'),
+    notificationStatus: enum_consultation_requests_notification_status('notification_status')
+      .notNull()
+      .default('pending'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => ({
+    consultation_requests_updated_at_idx: index('consultation_requests_updated_at_idx').on(
+      columns.updatedAt,
+    ),
+    consultation_requests_created_at_idx: index('consultation_requests_created_at_idx').on(
+      columns.createdAt,
+    ),
+  }),
+)
+
+export const free_audit_requests = pgTable(
+  'free_audit_requests',
+  {
+    id: serial('id').primaryKey(),
+    name: varchar('name').notNull(),
+    email: varchar('email').notNull(),
+    company: varchar('company'),
+    phone: varchar('phone'),
+    businessWebsite: varchar('business_website').notNull(),
+    auditFocus: enum_free_audit_requests_audit_focus('audit_focus').notNull(),
+    primaryGoal: enum_free_audit_requests_primary_goal('primary_goal')
+      .notNull()
+      .default('not_sure'),
+    targetArea: varchar('target_area'),
+    competitorUrls: varchar('competitor_urls'),
+    paidPlatform: enum_free_audit_requests_paid_platform('paid_platform'),
+    priorityPageUrl: varchar('priority_page_url'),
+    conversionGoal: enum_free_audit_requests_conversion_goal('conversion_goal'),
+    analyticsTools: varchar('analytics_tools'),
+    targetAudience: varchar('target_audience'),
+    message: varchar('message'),
+    consent: boolean('consent').notNull().default(false),
+    consentedAt: timestamp('consented_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }).notNull(),
+    source: varchar('source').notNull().default('free-audit'),
+    reviewStatus: enum_free_audit_requests_review_status('review_status').notNull().default('new'),
+    notificationStatus: enum_free_audit_requests_notification_status('notification_status')
+      .notNull()
+      .default('pending'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => ({
+    free_audit_requests_updated_at_idx: index('free_audit_requests_updated_at_idx').on(
+      columns.updatedAt,
+    ),
+    free_audit_requests_created_at_idx: index('free_audit_requests_created_at_idx').on(
+      columns.createdAt,
+    ),
+  }),
+)
+
+export const tools_platforms = pgTable(
+  'tools_platforms',
+  {
+    order: integer('order').notNull(),
+    parent: integer('parent_id').notNull(),
+    value: enum_tools_platforms('value'),
+    id: serial('id').primaryKey(),
+  },
+  (columns) => ({
+    orderIdx: index('tools_platforms_order_idx').on(columns.order),
+    parentIdx: index('tools_platforms_parent_idx').on(columns.parent),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [tools.id],
+      name: 'tools_platforms_parent_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const tools_pricing_models = pgTable(
+  'tools_pricing_models',
+  {
+    order: integer('order').notNull(),
+    parent: integer('parent_id').notNull(),
+    value: enum_tools_pricing_models('value'),
+    id: serial('id').primaryKey(),
+  },
+  (columns) => ({
+    orderIdx: index('tools_pricing_models_order_idx').on(columns.order),
+    parentIdx: index('tools_pricing_models_parent_idx').on(columns.parent),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [tools.id],
+      name: 'tools_pricing_models_parent_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const tools_features = pgTable(
+  'tools_features',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    feature: varchar('feature'),
+  },
+  (columns) => ({
+    _orderIdx: index('tools_features_order_idx').on(columns._order),
+    _parentIDIdx: index('tools_features_parent_id_idx').on(columns._parentID),
+    _parentIDFk: foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [tools.id],
+      name: 'tools_features_parent_id_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const tools_use_cases = pgTable(
+  'tools_use_cases',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    useCase: varchar('use_case'),
+  },
+  (columns) => ({
+    _orderIdx: index('tools_use_cases_order_idx').on(columns._order),
+    _parentIDIdx: index('tools_use_cases_parent_id_idx').on(columns._parentID),
+    _parentIDFk: foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [tools.id],
+      name: 'tools_use_cases_parent_id_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const tools = pgTable(
+  'tools',
+  {
+    id: serial('id').primaryKey(),
+    name: varchar('name'),
+    slug: varchar('slug'),
+    vendorName: varchar('vendor_name'),
+    tagline: varchar('tagline'),
+    summary: varchar('summary'),
+    description: jsonb('description'),
+    websiteUrl: varchar('website_url'),
+    documentationUrl: varchar('documentation_url'),
+    pricingUrl: varchar('pricing_url'),
+    logo: integer('logo_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    hasFreeTier: boolean('has_free_tier').default(false),
+    pricingNote: varchar('pricing_note'),
+    status: enum_tools_status('status').default('draft'),
+    publishedAt: timestamp('published_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    featured: boolean('featured').default(false),
+    editorPick: boolean('editor_pick').default(false),
+    displayOrder: numeric('display_order').default('0'),
+    verificationStatus: enum_tools_verification_status('verification_status').default('unverified'),
+    lastVerifiedAt: timestamp('last_verified_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    sponsored: boolean('sponsored').default(false),
+    affiliateDisclosure: varchar('affiliate_disclosure'),
+    seo_title: varchar('seo_title'),
+    seo_description: varchar('seo_description'),
+    seo_focusKeyword: varchar('seo_focus_keyword'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    _status: enum_tools_status('_status').default('draft'),
+  },
+  (columns) => ({
+    tools_slug_idx: uniqueIndex('tools_slug_idx').on(columns.slug),
+    tools_logo_idx: index('tools_logo_idx').on(columns.logo),
+    tools_updated_at_idx: index('tools_updated_at_idx').on(columns.updatedAt),
+    tools_created_at_idx: index('tools_created_at_idx').on(columns.createdAt),
+    tools__status_idx: index('tools__status_idx').on(columns._status),
+  }),
+)
+
+export const tools_rels = pgTable(
+  'tools_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    mediaID: integer('media_id'),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+  },
+  (columns) => ({
+    order: index('tools_rels_order_idx').on(columns.order),
+    parentIdx: index('tools_rels_parent_idx').on(columns.parent),
+    pathIdx: index('tools_rels_path_idx').on(columns.path),
+    tools_rels_media_id_idx: index('tools_rels_media_id_idx').on(columns.mediaID),
+    tools_rels_post_categories_id_idx: index('tools_rels_post_categories_id_idx').on(
+      columns['post-categoriesID'],
+    ),
+    tools_rels_blog_post_tags_id_idx: index('tools_rels_blog_post_tags_id_idx').on(
+      columns['post-tagsID'],
+    ),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [tools.id],
+      name: 'tools_rels_parent_fk',
+    }).onDelete('cascade'),
+    mediaIdFk: foreignKey({
+      columns: [columns['mediaID']],
+      foreignColumns: [media.id],
+      name: 'tools_rels_media_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: 'tools_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: 'tools_rels_post_tags_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _tools_v_version_platforms = pgTable(
+  '_tools_v_version_platforms',
+  {
+    order: integer('order').notNull(),
+    parent: integer('parent_id').notNull(),
+    value: enum__tools_v_version_platforms('value'),
+    id: serial('id').primaryKey(),
+  },
+  (columns) => ({
+    orderIdx: index('_tools_v_version_platforms_order_idx').on(columns.order),
+    parentIdx: index('_tools_v_version_platforms_parent_idx').on(columns.parent),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [_tools_v.id],
+      name: '_tools_v_version_platforms_parent_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _tools_v_version_pricing_models = pgTable(
+  '_tools_v_version_pricing_models',
+  {
+    order: integer('order').notNull(),
+    parent: integer('parent_id').notNull(),
+    value: enum__tools_v_version_pricing_models('value'),
+    id: serial('id').primaryKey(),
+  },
+  (columns) => ({
+    orderIdx: index('_tools_v_version_pricing_models_order_idx').on(columns.order),
+    parentIdx: index('_tools_v_version_pricing_models_parent_idx').on(columns.parent),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [_tools_v.id],
+      name: '_tools_v_version_pricing_models_parent_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _tools_v_version_features = pgTable(
+  '_tools_v_version_features',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: serial('id').primaryKey(),
+    feature: varchar('feature'),
+    _uuid: varchar('_uuid'),
+  },
+  (columns) => ({
+    _orderIdx: index('_tools_v_version_features_order_idx').on(columns._order),
+    _parentIDIdx: index('_tools_v_version_features_parent_id_idx').on(columns._parentID),
+    _parentIDFk: foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [_tools_v.id],
+      name: '_tools_v_version_features_parent_id_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _tools_v_version_use_cases = pgTable(
+  '_tools_v_version_use_cases',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: serial('id').primaryKey(),
+    useCase: varchar('use_case'),
+    _uuid: varchar('_uuid'),
+  },
+  (columns) => ({
+    _orderIdx: index('_tools_v_version_use_cases_order_idx').on(columns._order),
+    _parentIDIdx: index('_tools_v_version_use_cases_parent_id_idx').on(columns._parentID),
+    _parentIDFk: foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [_tools_v.id],
+      name: '_tools_v_version_use_cases_parent_id_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const _tools_v = pgTable(
+  '_tools_v',
+  {
+    id: serial('id').primaryKey(),
+    parent: integer('parent_id').references(() => tools.id, {
+      onDelete: 'set null',
+    }),
+    version_name: varchar('version_name'),
+    version_slug: varchar('version_slug'),
+    version_vendorName: varchar('version_vendor_name'),
+    version_tagline: varchar('version_tagline'),
+    version_summary: varchar('version_summary'),
+    version_description: jsonb('version_description'),
+    version_websiteUrl: varchar('version_website_url'),
+    version_documentationUrl: varchar('version_documentation_url'),
+    version_pricingUrl: varchar('version_pricing_url'),
+    version_logo: integer('version_logo_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    version_hasFreeTier: boolean('version_has_free_tier').default(false),
+    version_pricingNote: varchar('version_pricing_note'),
+    version_status: enum__tools_v_version_status('version_status').default('draft'),
+    version_publishedAt: timestamp('version_published_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_featured: boolean('version_featured').default(false),
+    version_editorPick: boolean('version_editor_pick').default(false),
+    version_displayOrder: numeric('version_display_order').default('0'),
+    version_verificationStatus: enum__tools_v_version_verification_status(
+      'version_verification_status',
+    ).default('unverified'),
+    version_lastVerifiedAt: timestamp('version_last_verified_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_sponsored: boolean('version_sponsored').default(false),
+    version_affiliateDisclosure: varchar('version_affiliate_disclosure'),
+    version_seo_title: varchar('version_seo_title'),
+    version_seo_description: varchar('version_seo_description'),
+    version_seo_focusKeyword: varchar('version_seo_focus_keyword'),
+    version_updatedAt: timestamp('version_updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version_createdAt: timestamp('version_created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }),
+    version__status: enum__tools_v_version_status('version__status').default('draft'),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    latest: boolean('latest'),
+  },
+  (columns) => ({
+    _tools_v_parent_idx: index('_tools_v_parent_idx').on(columns.parent),
+    _tools_v_version_version_slug_idx: index('_tools_v_version_version_slug_idx').on(
+      columns.version_slug,
+    ),
+    _tools_v_version_version_logo_idx: index('_tools_v_version_version_logo_idx').on(
+      columns.version_logo,
+    ),
+    _tools_v_version_version_updated_at_idx: index('_tools_v_version_version_updated_at_idx').on(
+      columns.version_updatedAt,
+    ),
+    _tools_v_version_version_created_at_idx: index('_tools_v_version_version_created_at_idx').on(
+      columns.version_createdAt,
+    ),
+    _tools_v_version_version__status_idx: index('_tools_v_version_version__status_idx').on(
+      columns.version__status,
+    ),
+    _tools_v_created_at_idx: index('_tools_v_created_at_idx').on(columns.createdAt),
+    _tools_v_updated_at_idx: index('_tools_v_updated_at_idx').on(columns.updatedAt),
+    _tools_v_latest_idx: index('_tools_v_latest_idx').on(columns.latest),
+  }),
+)
+
+export const _tools_v_rels = pgTable(
+  '_tools_v_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    mediaID: integer('media_id'),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+  },
+  (columns) => ({
+    order: index('_tools_v_rels_order_idx').on(columns.order),
+    parentIdx: index('_tools_v_rels_parent_idx').on(columns.parent),
+    pathIdx: index('_tools_v_rels_path_idx').on(columns.path),
+    _tools_v_rels_media_id_idx: index('_tools_v_rels_media_id_idx').on(columns.mediaID),
+    _tools_v_rels_post_categories_id_idx: index('_tools_v_rels_post_categories_id_idx').on(
+      columns['post-categoriesID'],
+    ),
+    _tools_v_rels_blog_post_tags_id_idx: index('_tools_v_rels_blog_post_tags_id_idx').on(
+      columns['post-tagsID'],
+    ),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [_tools_v.id],
+      name: '_tools_v_rels_parent_fk',
+    }).onDelete('cascade'),
+    mediaIdFk: foreignKey({
+      columns: [columns['mediaID']],
+      foreignColumns: [media.id],
+      name: '_tools_v_rels_media_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: '_tools_v_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: '_tools_v_rels_post_tags_fk',
     }).onDelete('cascade'),
   }),
 )
@@ -877,22 +2488,40 @@ export const posts = pgTable(
   }),
 )
 
-export const _posts_v_version_tags = pgTable(
-  '_posts_v_version_tags',
+export const posts_rels = pgTable(
+  'posts_rels',
   {
-    _order: integer('_order').notNull(),
-    _parentID: integer('_parent_id').notNull(),
     id: serial('id').primaryKey(),
-    tag: varchar('tag'),
-    _uuid: varchar('_uuid'),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
   },
   (columns) => ({
-    _orderIdx: index('_posts_v_version_tags_order_idx').on(columns._order),
-    _parentIDIdx: index('_posts_v_version_tags_parent_id_idx').on(columns._parentID),
-    _parentIDFk: foreignKey({
-      columns: [columns['_parentID']],
-      foreignColumns: [_posts_v.id],
-      name: '_posts_v_version_tags_parent_id_fk',
+    order: index('posts_rels_order_idx').on(columns.order),
+    parentIdx: index('posts_rels_parent_idx').on(columns.parent),
+    pathIdx: index('posts_rels_path_idx').on(columns.path),
+    posts_rels_post_categories_id_idx: index('posts_rels_post_categories_id_idx').on(
+      columns['post-categoriesID'],
+    ),
+    posts_rels_blog_post_tags_id_idx: index('posts_rels_blog_post_tags_id_idx').on(
+      columns['post-tagsID'],
+    ),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [posts.id],
+      name: 'posts_rels_parent_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: 'posts_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: 'posts_rels_post_tags_fk',
     }).onDelete('cascade'),
   }),
 )
@@ -965,6 +2594,44 @@ export const _posts_v = pgTable(
     _posts_v_created_at_idx: index('_posts_v_created_at_idx').on(columns.createdAt),
     _posts_v_updated_at_idx: index('_posts_v_updated_at_idx').on(columns.updatedAt),
     _posts_v_latest_idx: index('_posts_v_latest_idx').on(columns.latest),
+  }),
+)
+
+export const _posts_v_rels = pgTable(
+  '_posts_v_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+  },
+  (columns) => ({
+    order: index('_posts_v_rels_order_idx').on(columns.order),
+    parentIdx: index('_posts_v_rels_parent_idx').on(columns.parent),
+    pathIdx: index('_posts_v_rels_path_idx').on(columns.path),
+    _posts_v_rels_post_categories_id_idx: index('_posts_v_rels_post_categories_id_idx').on(
+      columns['post-categoriesID'],
+    ),
+    _posts_v_rels_blog_post_tags_id_idx: index('_posts_v_rels_blog_post_tags_id_idx').on(
+      columns['post-tagsID'],
+    ),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [_posts_v.id],
+      name: '_posts_v_rels_parent_fk',
+    }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: '_posts_v_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: '_posts_v_rels_post_tags_fk',
+    }).onDelete('cascade'),
   }),
 )
 
@@ -1110,6 +2777,38 @@ export const user_notifications = pgTable(
       columns.updatedAt,
     ),
     user_notifications_created_at_idx: index('user_notifications_created_at_idx').on(
+      columns.createdAt,
+    ),
+  }),
+)
+
+export const public_notifications = pgTable(
+  'public_notifications',
+  {
+    id: serial('id').primaryKey(),
+    title: varchar('title').notNull(),
+    body: varchar('body').notNull(),
+    status: enum_public_notifications_status('status').notNull().default('published'),
+    priority: enum_public_notifications_priority('priority').notNull().default('info'),
+    publishedAt: timestamp('published_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    expiresAt: timestamp('expires_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    actionUrl: varchar('action_url'),
+    actionLabel: varchar('action_label'),
+    readAt: timestamp('read_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    seenAt: timestamp('seen_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    dismissedAt: timestamp('dismissed_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => ({
+    public_notifications_updated_at_idx: index('public_notifications_updated_at_idx').on(
+      columns.updatedAt,
+    ),
+    public_notifications_created_at_idx: index('public_notifications_created_at_idx').on(
       columns.createdAt,
     ),
   }),
@@ -3399,10 +5098,20 @@ export const payload_locked_documents_rels = pgTable(
     'emergency-contactsID': integer('emergency_contacts_id'),
     addressesID: integer('addresses_id'),
     mediaID: integer('media_id'),
+    'post-categoriesID': integer('post_categories_id'),
+    'post-tagsID': integer('blog_post_tags_id'),
+    servicesID: integer('services_id'),
+    'case-studiesID': integer('case_studies_id'),
+    portfoliosID: integer('portfolios_id'),
+    testimonialsID: integer('testimonials_id'),
+    'consultation-requestsID': integer('consultation_requests_id'),
+    'free-audit-requestsID': integer('free_audit_requests_id'),
+    toolsID: integer('tools_id'),
     postsID: integer('posts_id'),
     'notification-templatesID': integer('notification_templates_id'),
     'notification-eventsID': integer('notification_events_id'),
     'user-notificationsID': integer('user_notifications_id'),
+    'public-notificationsID': integer('public_notifications_id'),
     'business-zonesID': integer('business_zones_id'),
     vendorsID: integer('vendors_id'),
     merchantsID: integer('merchants_id'),
@@ -3483,6 +5192,33 @@ export const payload_locked_documents_rels = pgTable(
     payload_locked_documents_rels_media_id_idx: index(
       'payload_locked_documents_rels_media_id_idx',
     ).on(columns.mediaID),
+    payload_locked_documents_rels_post_categories_id_idx: index(
+      'payload_locked_documents_rels_post_categories_id_idx',
+    ).on(columns['post-categoriesID']),
+    payload_locked_documents_rels_blog_post_tags_id_idx: index(
+      'payload_locked_documents_rels_blog_post_tags_id_idx',
+    ).on(columns['post-tagsID']),
+    payload_locked_documents_rels_services_id_idx: index(
+      'payload_locked_documents_rels_services_id_idx',
+    ).on(columns.servicesID),
+    payload_locked_documents_rels_case_studies_id_idx: index(
+      'payload_locked_documents_rels_case_studies_id_idx',
+    ).on(columns['case-studiesID']),
+    payload_locked_documents_rels_portfolios_id_idx: index(
+      'payload_locked_documents_rels_portfolios_id_idx',
+    ).on(columns.portfoliosID),
+    payload_locked_documents_rels_testimonials_id_idx: index(
+      'payload_locked_documents_rels_testimonials_id_idx',
+    ).on(columns.testimonialsID),
+    payload_locked_documents_rels_consultation_requests_id_idx: index(
+      'payload_locked_documents_rels_consultation_requests_id_idx',
+    ).on(columns['consultation-requestsID']),
+    payload_locked_documents_rels_free_audit_requests_id_idx: index(
+      'payload_locked_documents_rels_free_audit_requests_id_idx',
+    ).on(columns['free-audit-requestsID']),
+    payload_locked_documents_rels_tools_id_idx: index(
+      'payload_locked_documents_rels_tools_id_idx',
+    ).on(columns.toolsID),
     payload_locked_documents_rels_posts_id_idx: index(
       'payload_locked_documents_rels_posts_id_idx',
     ).on(columns.postsID),
@@ -3495,6 +5231,9 @@ export const payload_locked_documents_rels = pgTable(
     payload_locked_documents_rels_user_notifications_id_idx: index(
       'payload_locked_documents_rels_user_notifications_id_idx',
     ).on(columns['user-notificationsID']),
+    payload_locked_documents_rels_public_notifications_id_idx: index(
+      'payload_locked_documents_rels_public_notifications_id_idx',
+    ).on(columns['public-notificationsID']),
     payload_locked_documents_rels_business_zones_id_idx: index(
       'payload_locked_documents_rels_business_zones_id_idx',
     ).on(columns['business-zonesID']),
@@ -3669,6 +5408,51 @@ export const payload_locked_documents_rels = pgTable(
       foreignColumns: [media.id],
       name: 'payload_locked_documents_rels_media_fk',
     }).onDelete('cascade'),
+    'post-categoriesIdFk': foreignKey({
+      columns: [columns['post-categoriesID']],
+      foreignColumns: [post_categories.id],
+      name: 'payload_locked_documents_rels_post_categories_fk',
+    }).onDelete('cascade'),
+    'post-tagsIdFk': foreignKey({
+      columns: [columns['post-tagsID']],
+      foreignColumns: [blog_post_tags.id],
+      name: 'payload_locked_documents_rels_post_tags_fk',
+    }).onDelete('cascade'),
+    servicesIdFk: foreignKey({
+      columns: [columns['servicesID']],
+      foreignColumns: [services.id],
+      name: 'payload_locked_documents_rels_services_fk',
+    }).onDelete('cascade'),
+    'case-studiesIdFk': foreignKey({
+      columns: [columns['case-studiesID']],
+      foreignColumns: [case_studies.id],
+      name: 'payload_locked_documents_rels_case_studies_fk',
+    }).onDelete('cascade'),
+    portfoliosIdFk: foreignKey({
+      columns: [columns['portfoliosID']],
+      foreignColumns: [portfolios.id],
+      name: 'payload_locked_documents_rels_portfolios_fk',
+    }).onDelete('cascade'),
+    testimonialsIdFk: foreignKey({
+      columns: [columns['testimonialsID']],
+      foreignColumns: [testimonials.id],
+      name: 'payload_locked_documents_rels_testimonials_fk',
+    }).onDelete('cascade'),
+    'consultation-requestsIdFk': foreignKey({
+      columns: [columns['consultation-requestsID']],
+      foreignColumns: [consultation_requests.id],
+      name: 'payload_locked_documents_rels_consultation_requests_fk',
+    }).onDelete('cascade'),
+    'free-audit-requestsIdFk': foreignKey({
+      columns: [columns['free-audit-requestsID']],
+      foreignColumns: [free_audit_requests.id],
+      name: 'payload_locked_documents_rels_free_audit_requests_fk',
+    }).onDelete('cascade'),
+    toolsIdFk: foreignKey({
+      columns: [columns['toolsID']],
+      foreignColumns: [tools.id],
+      name: 'payload_locked_documents_rels_tools_fk',
+    }).onDelete('cascade'),
     postsIdFk: foreignKey({
       columns: [columns['postsID']],
       foreignColumns: [posts.id],
@@ -3688,6 +5472,11 @@ export const payload_locked_documents_rels = pgTable(
       columns: [columns['user-notificationsID']],
       foreignColumns: [user_notifications.id],
       name: 'payload_locked_documents_rels_user_notifications_fk',
+    }).onDelete('cascade'),
+    'public-notificationsIdFk': foreignKey({
+      columns: [columns['public-notificationsID']],
+      foreignColumns: [public_notifications.id],
+      name: 'payload_locked_documents_rels_public_notifications_fk',
     }).onDelete('cascade'),
     'business-zonesIdFk': foreignKey({
       columns: [columns['business-zonesID']],
@@ -4081,11 +5870,577 @@ export const relations_addresses = relations(addresses, ({ one }) => ({
   }),
 }))
 export const relations_media = relations(media, () => ({}))
-export const relations_posts_tags = relations(posts_tags, ({ one }) => ({
-  _parentID: one(posts, {
-    fields: [posts_tags._parentID],
+export const relations_post_categories = relations(post_categories, ({ one }) => ({
+  media_icon: one(media, {
+    fields: [post_categories.media_icon],
+    references: [media.id],
+    relationName: 'media_icon',
+  }),
+}))
+export const relations_blog_post_tags = relations(blog_post_tags, () => ({}))
+export const relations_services_rels = relations(services_rels, ({ one }) => ({
+  parent: one(services, {
+    fields: [services_rels.parent],
+    references: [services.id],
+    relationName: '_rels',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [services_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [services_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
+  }),
+}))
+export const relations_services = relations(services, ({ one, many }) => ({
+  featuredImage: one(media, {
+    fields: [services.featuredImage],
+    references: [media.id],
+    relationName: 'featuredImage',
+  }),
+  _rels: many(services_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations__services_v_rels = relations(_services_v_rels, ({ one }) => ({
+  parent: one(_services_v, {
+    fields: [_services_v_rels.parent],
+    references: [_services_v.id],
+    relationName: '_rels',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [_services_v_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [_services_v_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
+  }),
+}))
+export const relations__services_v = relations(_services_v, ({ one, many }) => ({
+  parent: one(services, {
+    fields: [_services_v.parent],
+    references: [services.id],
+    relationName: 'parent',
+  }),
+  version_featuredImage: one(media, {
+    fields: [_services_v.version_featuredImage],
+    references: [media.id],
+    relationName: 'version_featuredImage',
+  }),
+  _rels: many(_services_v_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations_case_studies_objectives = relations(case_studies_objectives, ({ one }) => ({
+  _parentID: one(case_studies, {
+    fields: [case_studies_objectives._parentID],
+    references: [case_studies.id],
+    relationName: 'objectives',
+  }),
+}))
+export const relations_case_studies_results = relations(case_studies_results, ({ one }) => ({
+  _parentID: one(case_studies, {
+    fields: [case_studies_results._parentID],
+    references: [case_studies.id],
+    relationName: 'results',
+  }),
+}))
+export const relations_case_studies_rels = relations(case_studies_rels, ({ one }) => ({
+  parent: one(case_studies, {
+    fields: [case_studies_rels.parent],
+    references: [case_studies.id],
+    relationName: '_rels',
+  }),
+  servicesID: one(services, {
+    fields: [case_studies_rels.servicesID],
+    references: [services.id],
+    relationName: 'services',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [case_studies_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [case_studies_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
+  }),
+  mediaID: one(media, {
+    fields: [case_studies_rels.mediaID],
+    references: [media.id],
+    relationName: 'media',
+  }),
+}))
+export const relations_case_studies = relations(case_studies, ({ one, many }) => ({
+  featuredImage: one(media, {
+    fields: [case_studies.featuredImage],
+    references: [media.id],
+    relationName: 'featuredImage',
+  }),
+  objectives: many(case_studies_objectives, {
+    relationName: 'objectives',
+  }),
+  results: many(case_studies_results, {
+    relationName: 'results',
+  }),
+  _rels: many(case_studies_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations__case_studies_v_version_objectives = relations(
+  _case_studies_v_version_objectives,
+  ({ one }) => ({
+    _parentID: one(_case_studies_v, {
+      fields: [_case_studies_v_version_objectives._parentID],
+      references: [_case_studies_v.id],
+      relationName: 'version_objectives',
+    }),
+  }),
+)
+export const relations__case_studies_v_version_results = relations(
+  _case_studies_v_version_results,
+  ({ one }) => ({
+    _parentID: one(_case_studies_v, {
+      fields: [_case_studies_v_version_results._parentID],
+      references: [_case_studies_v.id],
+      relationName: 'version_results',
+    }),
+  }),
+)
+export const relations__case_studies_v_rels = relations(_case_studies_v_rels, ({ one }) => ({
+  parent: one(_case_studies_v, {
+    fields: [_case_studies_v_rels.parent],
+    references: [_case_studies_v.id],
+    relationName: '_rels',
+  }),
+  servicesID: one(services, {
+    fields: [_case_studies_v_rels.servicesID],
+    references: [services.id],
+    relationName: 'services',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [_case_studies_v_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [_case_studies_v_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
+  }),
+  mediaID: one(media, {
+    fields: [_case_studies_v_rels.mediaID],
+    references: [media.id],
+    relationName: 'media',
+  }),
+}))
+export const relations__case_studies_v = relations(_case_studies_v, ({ one, many }) => ({
+  parent: one(case_studies, {
+    fields: [_case_studies_v.parent],
+    references: [case_studies.id],
+    relationName: 'parent',
+  }),
+  version_featuredImage: one(media, {
+    fields: [_case_studies_v.version_featuredImage],
+    references: [media.id],
+    relationName: 'version_featuredImage',
+  }),
+  version_objectives: many(_case_studies_v_version_objectives, {
+    relationName: 'version_objectives',
+  }),
+  version_results: many(_case_studies_v_version_results, {
+    relationName: 'version_results',
+  }),
+  _rels: many(_case_studies_v_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations_portfolios_disciplines = relations(portfolios_disciplines, ({ one }) => ({
+  _parentID: one(portfolios, {
+    fields: [portfolios_disciplines._parentID],
+    references: [portfolios.id],
+    relationName: 'disciplines',
+  }),
+}))
+export const relations_portfolios_rels = relations(portfolios_rels, ({ one }) => ({
+  parent: one(portfolios, {
+    fields: [portfolios_rels.parent],
+    references: [portfolios.id],
+    relationName: '_rels',
+  }),
+  mediaID: one(media, {
+    fields: [portfolios_rels.mediaID],
+    references: [media.id],
+    relationName: 'media',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [portfolios_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [portfolios_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
+  }),
+  servicesID: one(services, {
+    fields: [portfolios_rels.servicesID],
+    references: [services.id],
+    relationName: 'services',
+  }),
+}))
+export const relations_portfolios = relations(portfolios, ({ one, many }) => ({
+  featuredImage: one(media, {
+    fields: [portfolios.featuredImage],
+    references: [media.id],
+    relationName: 'featuredImage',
+  }),
+  disciplines: many(portfolios_disciplines, {
+    relationName: 'disciplines',
+  }),
+  relatedCaseStudy: one(case_studies, {
+    fields: [portfolios.relatedCaseStudy],
+    references: [case_studies.id],
+    relationName: 'relatedCaseStudy',
+  }),
+  _rels: many(portfolios_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations__portfolios_v_version_disciplines = relations(
+  _portfolios_v_version_disciplines,
+  ({ one }) => ({
+    _parentID: one(_portfolios_v, {
+      fields: [_portfolios_v_version_disciplines._parentID],
+      references: [_portfolios_v.id],
+      relationName: 'version_disciplines',
+    }),
+  }),
+)
+export const relations__portfolios_v_rels = relations(_portfolios_v_rels, ({ one }) => ({
+  parent: one(_portfolios_v, {
+    fields: [_portfolios_v_rels.parent],
+    references: [_portfolios_v.id],
+    relationName: '_rels',
+  }),
+  mediaID: one(media, {
+    fields: [_portfolios_v_rels.mediaID],
+    references: [media.id],
+    relationName: 'media',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [_portfolios_v_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [_portfolios_v_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
+  }),
+  servicesID: one(services, {
+    fields: [_portfolios_v_rels.servicesID],
+    references: [services.id],
+    relationName: 'services',
+  }),
+}))
+export const relations__portfolios_v = relations(_portfolios_v, ({ one, many }) => ({
+  parent: one(portfolios, {
+    fields: [_portfolios_v.parent],
+    references: [portfolios.id],
+    relationName: 'parent',
+  }),
+  version_featuredImage: one(media, {
+    fields: [_portfolios_v.version_featuredImage],
+    references: [media.id],
+    relationName: 'version_featuredImage',
+  }),
+  version_disciplines: many(_portfolios_v_version_disciplines, {
+    relationName: 'version_disciplines',
+  }),
+  version_relatedCaseStudy: one(case_studies, {
+    fields: [_portfolios_v.version_relatedCaseStudy],
+    references: [case_studies.id],
+    relationName: 'version_relatedCaseStudy',
+  }),
+  _rels: many(_portfolios_v_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations_testimonials_rels = relations(testimonials_rels, ({ one }) => ({
+  parent: one(testimonials, {
+    fields: [testimonials_rels.parent],
+    references: [testimonials.id],
+    relationName: '_rels',
+  }),
+  servicesID: one(services, {
+    fields: [testimonials_rels.servicesID],
+    references: [services.id],
+    relationName: 'services',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [testimonials_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [testimonials_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
+  }),
+}))
+export const relations_testimonials = relations(testimonials, ({ one, many }) => ({
+  portrait: one(media, {
+    fields: [testimonials.portrait],
+    references: [media.id],
+    relationName: 'portrait',
+  }),
+  organizationLogo: one(media, {
+    fields: [testimonials.organizationLogo],
+    references: [media.id],
+    relationName: 'organizationLogo',
+  }),
+  caseStudy: one(case_studies, {
+    fields: [testimonials.caseStudy],
+    references: [case_studies.id],
+    relationName: 'caseStudy',
+  }),
+  _rels: many(testimonials_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations__testimonials_v_rels = relations(_testimonials_v_rels, ({ one }) => ({
+  parent: one(_testimonials_v, {
+    fields: [_testimonials_v_rels.parent],
+    references: [_testimonials_v.id],
+    relationName: '_rels',
+  }),
+  servicesID: one(services, {
+    fields: [_testimonials_v_rels.servicesID],
+    references: [services.id],
+    relationName: 'services',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [_testimonials_v_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [_testimonials_v_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
+  }),
+}))
+export const relations__testimonials_v = relations(_testimonials_v, ({ one, many }) => ({
+  parent: one(testimonials, {
+    fields: [_testimonials_v.parent],
+    references: [testimonials.id],
+    relationName: 'parent',
+  }),
+  version_portrait: one(media, {
+    fields: [_testimonials_v.version_portrait],
+    references: [media.id],
+    relationName: 'version_portrait',
+  }),
+  version_organizationLogo: one(media, {
+    fields: [_testimonials_v.version_organizationLogo],
+    references: [media.id],
+    relationName: 'version_organizationLogo',
+  }),
+  version_caseStudy: one(case_studies, {
+    fields: [_testimonials_v.version_caseStudy],
+    references: [case_studies.id],
+    relationName: 'version_caseStudy',
+  }),
+  _rels: many(_testimonials_v_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations_consultation_requests = relations(consultation_requests, () => ({}))
+export const relations_free_audit_requests = relations(free_audit_requests, () => ({}))
+export const relations_tools_platforms = relations(tools_platforms, ({ one }) => ({
+  parent: one(tools, {
+    fields: [tools_platforms.parent],
+    references: [tools.id],
+    relationName: 'platforms',
+  }),
+}))
+export const relations_tools_pricing_models = relations(tools_pricing_models, ({ one }) => ({
+  parent: one(tools, {
+    fields: [tools_pricing_models.parent],
+    references: [tools.id],
+    relationName: 'pricingModels',
+  }),
+}))
+export const relations_tools_features = relations(tools_features, ({ one }) => ({
+  _parentID: one(tools, {
+    fields: [tools_features._parentID],
+    references: [tools.id],
+    relationName: 'features',
+  }),
+}))
+export const relations_tools_use_cases = relations(tools_use_cases, ({ one }) => ({
+  _parentID: one(tools, {
+    fields: [tools_use_cases._parentID],
+    references: [tools.id],
+    relationName: 'useCases',
+  }),
+}))
+export const relations_tools_rels = relations(tools_rels, ({ one }) => ({
+  parent: one(tools, {
+    fields: [tools_rels.parent],
+    references: [tools.id],
+    relationName: '_rels',
+  }),
+  mediaID: one(media, {
+    fields: [tools_rels.mediaID],
+    references: [media.id],
+    relationName: 'media',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [tools_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [tools_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
+  }),
+}))
+export const relations_tools = relations(tools, ({ one, many }) => ({
+  logo: one(media, {
+    fields: [tools.logo],
+    references: [media.id],
+    relationName: 'logo',
+  }),
+  platforms: many(tools_platforms, {
+    relationName: 'platforms',
+  }),
+  pricingModels: many(tools_pricing_models, {
+    relationName: 'pricingModels',
+  }),
+  features: many(tools_features, {
+    relationName: 'features',
+  }),
+  useCases: many(tools_use_cases, {
+    relationName: 'useCases',
+  }),
+  _rels: many(tools_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations__tools_v_version_platforms = relations(
+  _tools_v_version_platforms,
+  ({ one }) => ({
+    parent: one(_tools_v, {
+      fields: [_tools_v_version_platforms.parent],
+      references: [_tools_v.id],
+      relationName: 'version_platforms',
+    }),
+  }),
+)
+export const relations__tools_v_version_pricing_models = relations(
+  _tools_v_version_pricing_models,
+  ({ one }) => ({
+    parent: one(_tools_v, {
+      fields: [_tools_v_version_pricing_models.parent],
+      references: [_tools_v.id],
+      relationName: 'version_pricingModels',
+    }),
+  }),
+)
+export const relations__tools_v_version_features = relations(
+  _tools_v_version_features,
+  ({ one }) => ({
+    _parentID: one(_tools_v, {
+      fields: [_tools_v_version_features._parentID],
+      references: [_tools_v.id],
+      relationName: 'version_features',
+    }),
+  }),
+)
+export const relations__tools_v_version_use_cases = relations(
+  _tools_v_version_use_cases,
+  ({ one }) => ({
+    _parentID: one(_tools_v, {
+      fields: [_tools_v_version_use_cases._parentID],
+      references: [_tools_v.id],
+      relationName: 'version_useCases',
+    }),
+  }),
+)
+export const relations__tools_v_rels = relations(_tools_v_rels, ({ one }) => ({
+  parent: one(_tools_v, {
+    fields: [_tools_v_rels.parent],
+    references: [_tools_v.id],
+    relationName: '_rels',
+  }),
+  mediaID: one(media, {
+    fields: [_tools_v_rels.mediaID],
+    references: [media.id],
+    relationName: 'media',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [_tools_v_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [_tools_v_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
+  }),
+}))
+export const relations__tools_v = relations(_tools_v, ({ one, many }) => ({
+  parent: one(tools, {
+    fields: [_tools_v.parent],
+    references: [tools.id],
+    relationName: 'parent',
+  }),
+  version_logo: one(media, {
+    fields: [_tools_v.version_logo],
+    references: [media.id],
+    relationName: 'version_logo',
+  }),
+  version_platforms: many(_tools_v_version_platforms, {
+    relationName: 'version_platforms',
+  }),
+  version_pricingModels: many(_tools_v_version_pricing_models, {
+    relationName: 'version_pricingModels',
+  }),
+  version_features: many(_tools_v_version_features, {
+    relationName: 'version_features',
+  }),
+  version_useCases: many(_tools_v_version_use_cases, {
+    relationName: 'version_useCases',
+  }),
+  _rels: many(_tools_v_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations_posts_rels = relations(posts_rels, ({ one }) => ({
+  parent: one(posts, {
+    fields: [posts_rels.parent],
     references: [posts.id],
-    relationName: 'tags',
+    relationName: '_rels',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [posts_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [posts_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
   }),
 }))
 export const relations_posts = relations(posts, ({ one, many }) => ({
@@ -4094,20 +6449,30 @@ export const relations_posts = relations(posts, ({ one, many }) => ({
     references: [media.id],
     relationName: 'featuredImage',
   }),
-  tags: many(posts_tags, {
-    relationName: 'tags',
-  }),
   author: one(users, {
     fields: [posts.author],
     references: [users.id],
     relationName: 'author',
   }),
+  _rels: many(posts_rels, {
+    relationName: '_rels',
+  }),
 }))
-export const relations__posts_v_version_tags = relations(_posts_v_version_tags, ({ one }) => ({
-  _parentID: one(_posts_v, {
-    fields: [_posts_v_version_tags._parentID],
+export const relations__posts_v_rels = relations(_posts_v_rels, ({ one }) => ({
+  parent: one(_posts_v, {
+    fields: [_posts_v_rels.parent],
     references: [_posts_v.id],
-    relationName: 'version_tags',
+    relationName: '_rels',
+  }),
+  'post-categoriesID': one(post_categories, {
+    fields: [_posts_v_rels['post-categoriesID']],
+    references: [post_categories.id],
+    relationName: 'post-categories',
+  }),
+  'post-tagsID': one(blog_post_tags, {
+    fields: [_posts_v_rels['post-tagsID']],
+    references: [blog_post_tags.id],
+    relationName: 'post-tags',
   }),
 }))
 export const relations__posts_v = relations(_posts_v, ({ one, many }) => ({
@@ -4121,13 +6486,13 @@ export const relations__posts_v = relations(_posts_v, ({ one, many }) => ({
     references: [media.id],
     relationName: 'version_featuredImage',
   }),
-  version_tags: many(_posts_v_version_tags, {
-    relationName: 'version_tags',
-  }),
   version_author: one(users, {
     fields: [_posts_v.version_author],
     references: [users.id],
     relationName: 'version_author',
+  }),
+  _rels: many(_posts_v_rels, {
+    relationName: '_rels',
   }),
 }))
 export const relations_notification_templates_default_channels = relations(
@@ -4182,6 +6547,7 @@ export const relations_user_notifications = relations(user_notifications, ({ one
     relationName: 'notificationEvent',
   }),
 }))
+export const relations_public_notifications = relations(public_notifications, () => ({}))
 export const relations_business_zones = relations(business_zones, () => ({}))
 export const relations_vendors = relations(vendors, ({ one }) => ({
   user: one(users, {
@@ -4938,6 +7304,51 @@ export const relations_payload_locked_documents_rels = relations(
       references: [media.id],
       relationName: 'media',
     }),
+    'post-categoriesID': one(post_categories, {
+      fields: [payload_locked_documents_rels['post-categoriesID']],
+      references: [post_categories.id],
+      relationName: 'post-categories',
+    }),
+    'post-tagsID': one(blog_post_tags, {
+      fields: [payload_locked_documents_rels['post-tagsID']],
+      references: [blog_post_tags.id],
+      relationName: 'post-tags',
+    }),
+    servicesID: one(services, {
+      fields: [payload_locked_documents_rels.servicesID],
+      references: [services.id],
+      relationName: 'services',
+    }),
+    'case-studiesID': one(case_studies, {
+      fields: [payload_locked_documents_rels['case-studiesID']],
+      references: [case_studies.id],
+      relationName: 'case-studies',
+    }),
+    portfoliosID: one(portfolios, {
+      fields: [payload_locked_documents_rels.portfoliosID],
+      references: [portfolios.id],
+      relationName: 'portfolios',
+    }),
+    testimonialsID: one(testimonials, {
+      fields: [payload_locked_documents_rels.testimonialsID],
+      references: [testimonials.id],
+      relationName: 'testimonials',
+    }),
+    'consultation-requestsID': one(consultation_requests, {
+      fields: [payload_locked_documents_rels['consultation-requestsID']],
+      references: [consultation_requests.id],
+      relationName: 'consultation-requests',
+    }),
+    'free-audit-requestsID': one(free_audit_requests, {
+      fields: [payload_locked_documents_rels['free-audit-requestsID']],
+      references: [free_audit_requests.id],
+      relationName: 'free-audit-requests',
+    }),
+    toolsID: one(tools, {
+      fields: [payload_locked_documents_rels.toolsID],
+      references: [tools.id],
+      relationName: 'tools',
+    }),
     postsID: one(posts, {
       fields: [payload_locked_documents_rels.postsID],
       references: [posts.id],
@@ -4957,6 +7368,11 @@ export const relations_payload_locked_documents_rels = relations(
       fields: [payload_locked_documents_rels['user-notificationsID']],
       references: [user_notifications.id],
       relationName: 'user-notifications',
+    }),
+    'public-notificationsID': one(public_notifications, {
+      fields: [payload_locked_documents_rels['public-notificationsID']],
+      references: [public_notifications.id],
+      relationName: 'public-notifications',
     }),
     'business-zonesID': one(business_zones, {
       fields: [payload_locked_documents_rels['business-zonesID']],
@@ -5230,6 +7646,30 @@ type DatabaseSchema = {
   enum_addresses_coordinate_source: typeof enum_addresses_coordinate_source
   enum_addresses_verification_method: typeof enum_addresses_verification_method
   enum_addresses_address_type: typeof enum_addresses_address_type
+  enum_services_status: typeof enum_services_status
+  enum__services_v_version_status: typeof enum__services_v_version_status
+  enum_case_studies_status: typeof enum_case_studies_status
+  enum__case_studies_v_version_status: typeof enum__case_studies_v_version_status
+  enum_portfolios_status: typeof enum_portfolios_status
+  enum__portfolios_v_version_status: typeof enum__portfolios_v_version_status
+  enum_testimonials_status: typeof enum_testimonials_status
+  enum__testimonials_v_version_status: typeof enum__testimonials_v_version_status
+  enum_consultation_requests_timeframe: typeof enum_consultation_requests_timeframe
+  enum_consultation_requests_notification_status: typeof enum_consultation_requests_notification_status
+  enum_free_audit_requests_audit_focus: typeof enum_free_audit_requests_audit_focus
+  enum_free_audit_requests_primary_goal: typeof enum_free_audit_requests_primary_goal
+  enum_free_audit_requests_paid_platform: typeof enum_free_audit_requests_paid_platform
+  enum_free_audit_requests_conversion_goal: typeof enum_free_audit_requests_conversion_goal
+  enum_free_audit_requests_review_status: typeof enum_free_audit_requests_review_status
+  enum_free_audit_requests_notification_status: typeof enum_free_audit_requests_notification_status
+  enum_tools_platforms: typeof enum_tools_platforms
+  enum_tools_pricing_models: typeof enum_tools_pricing_models
+  enum_tools_status: typeof enum_tools_status
+  enum_tools_verification_status: typeof enum_tools_verification_status
+  enum__tools_v_version_platforms: typeof enum__tools_v_version_platforms
+  enum__tools_v_version_pricing_models: typeof enum__tools_v_version_pricing_models
+  enum__tools_v_version_status: typeof enum__tools_v_version_status
+  enum__tools_v_version_verification_status: typeof enum__tools_v_version_verification_status
   enum_posts_status: typeof enum_posts_status
   enum__posts_v_version_status: typeof enum__posts_v_version_status
   enum_notification_templates_default_channels: typeof enum_notification_templates_default_channels
@@ -5240,6 +7680,8 @@ type DatabaseSchema = {
   enum_notification_events_priority: typeof enum_notification_events_priority
   enum_user_notifications_channel: typeof enum_user_notifications_channel
   enum_user_notifications_status: typeof enum_user_notifications_status
+  enum_public_notifications_status: typeof enum_public_notifications_status
+  enum_public_notifications_priority: typeof enum_public_notifications_priority
   enum_vendors_business_type: typeof enum_vendors_business_type
   enum_vendors_verification_status: typeof enum_vendors_verification_status
   enum_merchants_operational_status: typeof enum_merchants_operational_status
@@ -5307,14 +7749,53 @@ type DatabaseSchema = {
   emergency_contacts: typeof emergency_contacts
   addresses: typeof addresses
   media: typeof media
-  posts_tags: typeof posts_tags
+  post_categories: typeof post_categories
+  blog_post_tags: typeof blog_post_tags
+  services: typeof services
+  services_rels: typeof services_rels
+  _services_v: typeof _services_v
+  _services_v_rels: typeof _services_v_rels
+  case_studies_objectives: typeof case_studies_objectives
+  case_studies_results: typeof case_studies_results
+  case_studies: typeof case_studies
+  case_studies_rels: typeof case_studies_rels
+  _case_studies_v_version_objectives: typeof _case_studies_v_version_objectives
+  _case_studies_v_version_results: typeof _case_studies_v_version_results
+  _case_studies_v: typeof _case_studies_v
+  _case_studies_v_rels: typeof _case_studies_v_rels
+  portfolios_disciplines: typeof portfolios_disciplines
+  portfolios: typeof portfolios
+  portfolios_rels: typeof portfolios_rels
+  _portfolios_v_version_disciplines: typeof _portfolios_v_version_disciplines
+  _portfolios_v: typeof _portfolios_v
+  _portfolios_v_rels: typeof _portfolios_v_rels
+  testimonials: typeof testimonials
+  testimonials_rels: typeof testimonials_rels
+  _testimonials_v: typeof _testimonials_v
+  _testimonials_v_rels: typeof _testimonials_v_rels
+  consultation_requests: typeof consultation_requests
+  free_audit_requests: typeof free_audit_requests
+  tools_platforms: typeof tools_platforms
+  tools_pricing_models: typeof tools_pricing_models
+  tools_features: typeof tools_features
+  tools_use_cases: typeof tools_use_cases
+  tools: typeof tools
+  tools_rels: typeof tools_rels
+  _tools_v_version_platforms: typeof _tools_v_version_platforms
+  _tools_v_version_pricing_models: typeof _tools_v_version_pricing_models
+  _tools_v_version_features: typeof _tools_v_version_features
+  _tools_v_version_use_cases: typeof _tools_v_version_use_cases
+  _tools_v: typeof _tools_v
+  _tools_v_rels: typeof _tools_v_rels
   posts: typeof posts
-  _posts_v_version_tags: typeof _posts_v_version_tags
+  posts_rels: typeof posts_rels
   _posts_v: typeof _posts_v
+  _posts_v_rels: typeof _posts_v_rels
   notification_templates_default_channels: typeof notification_templates_default_channels
   notification_templates: typeof notification_templates
   notification_events: typeof notification_events
   user_notifications: typeof user_notifications
+  public_notifications: typeof public_notifications
   business_zones: typeof business_zones
   vendors: typeof vendors
   merchants: typeof merchants
@@ -5384,14 +7865,53 @@ type DatabaseSchema = {
   relations_emergency_contacts: typeof relations_emergency_contacts
   relations_addresses: typeof relations_addresses
   relations_media: typeof relations_media
-  relations_posts_tags: typeof relations_posts_tags
+  relations_post_categories: typeof relations_post_categories
+  relations_blog_post_tags: typeof relations_blog_post_tags
+  relations_services_rels: typeof relations_services_rels
+  relations_services: typeof relations_services
+  relations__services_v_rels: typeof relations__services_v_rels
+  relations__services_v: typeof relations__services_v
+  relations_case_studies_objectives: typeof relations_case_studies_objectives
+  relations_case_studies_results: typeof relations_case_studies_results
+  relations_case_studies_rels: typeof relations_case_studies_rels
+  relations_case_studies: typeof relations_case_studies
+  relations__case_studies_v_version_objectives: typeof relations__case_studies_v_version_objectives
+  relations__case_studies_v_version_results: typeof relations__case_studies_v_version_results
+  relations__case_studies_v_rels: typeof relations__case_studies_v_rels
+  relations__case_studies_v: typeof relations__case_studies_v
+  relations_portfolios_disciplines: typeof relations_portfolios_disciplines
+  relations_portfolios_rels: typeof relations_portfolios_rels
+  relations_portfolios: typeof relations_portfolios
+  relations__portfolios_v_version_disciplines: typeof relations__portfolios_v_version_disciplines
+  relations__portfolios_v_rels: typeof relations__portfolios_v_rels
+  relations__portfolios_v: typeof relations__portfolios_v
+  relations_testimonials_rels: typeof relations_testimonials_rels
+  relations_testimonials: typeof relations_testimonials
+  relations__testimonials_v_rels: typeof relations__testimonials_v_rels
+  relations__testimonials_v: typeof relations__testimonials_v
+  relations_consultation_requests: typeof relations_consultation_requests
+  relations_free_audit_requests: typeof relations_free_audit_requests
+  relations_tools_platforms: typeof relations_tools_platforms
+  relations_tools_pricing_models: typeof relations_tools_pricing_models
+  relations_tools_features: typeof relations_tools_features
+  relations_tools_use_cases: typeof relations_tools_use_cases
+  relations_tools_rels: typeof relations_tools_rels
+  relations_tools: typeof relations_tools
+  relations__tools_v_version_platforms: typeof relations__tools_v_version_platforms
+  relations__tools_v_version_pricing_models: typeof relations__tools_v_version_pricing_models
+  relations__tools_v_version_features: typeof relations__tools_v_version_features
+  relations__tools_v_version_use_cases: typeof relations__tools_v_version_use_cases
+  relations__tools_v_rels: typeof relations__tools_v_rels
+  relations__tools_v: typeof relations__tools_v
+  relations_posts_rels: typeof relations_posts_rels
   relations_posts: typeof relations_posts
-  relations__posts_v_version_tags: typeof relations__posts_v_version_tags
+  relations__posts_v_rels: typeof relations__posts_v_rels
   relations__posts_v: typeof relations__posts_v
   relations_notification_templates_default_channels: typeof relations_notification_templates_default_channels
   relations_notification_templates: typeof relations_notification_templates
   relations_notification_events: typeof relations_notification_events
   relations_user_notifications: typeof relations_user_notifications
+  relations_public_notifications: typeof relations_public_notifications
   relations_business_zones: typeof relations_business_zones
   relations_vendors: typeof relations_vendors
   relations_merchants_rels: typeof relations_merchants_rels

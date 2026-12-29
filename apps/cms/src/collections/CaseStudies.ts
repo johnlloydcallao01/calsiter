@@ -5,6 +5,7 @@ import {
   publishedAtField,
   seoFields,
   slugField,
+  contentTaxonomyFields,
   statusField,
   titleField,
 } from '../fields'
@@ -82,6 +83,7 @@ export const CaseStudies: CollectionConfig = {
         description: 'Services delivered as part of this engagement.',
       },
     },
+    ...contentTaxonomyFields,
     {
       name: 'challenge',
       type: 'richText',

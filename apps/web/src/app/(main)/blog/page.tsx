@@ -1,51 +1,50 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-import { BlogPostCard } from '@/components/BlogPostCard';
+import { BlogPostsDirectory } from '@/components/BlogPostsDirectory';
+import { getContentCategories, getContentTags } from '@/lib/contentTaxonomy';
 import { getPublishedPosts } from '@/lib/blogPosts';
 
 export const metadata = {
   title: 'Blog | Calsiter',
-  description: 'Browse all of Calsiter’s business growth articles and insights.',
+  description:
+    'Browse business ideas and practical articles for your next stage. Search posts by keyword, category, or topic.',
 };
 
 export const dynamic = 'force-static';
 
 export default async function BlogPage() {
-  const posts = await getPublishedPosts();
+  const [posts, categories, tags] = await Promise.all([
+    getPublishedPosts(),
+    getContentCategories(),
+    getContentTags(),
+  ]);
 
   return (
     <div className="m-[10px]">
-      <header className="mb-[10px]">
-        <div className="flex items-center gap-3">
+      <header className="relative isolate overflow-hidden rounded-3xl bg-gray-950 p-[10px] text-white shadow-sm">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-28 -top-32 h-96 w-96 rounded-full bg-rose-700/25 blur-3xl"
+        />
+        <div className="relative">
           <Link
             href="/"
-            aria-label="Back to home"
-            title="Back to home"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-sm transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+            className="mb-5 inline-flex items-center gap-2 rounded-lg text-sm font-medium text-rose-200 transition-colors hover:text-rose-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400"
           >
-            <ArrowLeft aria-hidden="true" size={20} strokeWidth={2} />
+            <ArrowLeft aria-hidden="true" size={18} />
+            Home
           </Link>
-          <h1 className="text-2xl font-bold text-gray-900">All blog posts</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            <span className="text-rose-300">Business insights</span> for your next stage
+          </h1>
+          <p className="mt-2 text-base leading-relaxed text-gray-300 sm:text-lg">
+            Practical ideas for building, growing, and leading your business. Search articles by
+            keyword, category, or topic.
+          </p>
         </div>
-        <p className="mt-1 text-sm text-gray-600">
-          Browse all of our ideas and insights for growing your business.
-        </p>
       </header>
 
-      {posts.length > 0 ? (
-        <section aria-label="All blog posts">
-          <h2 className="sr-only">Blog posts</h2>
-          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            {posts.map((post) => (
-              <BlogPostCard key={post.id} post={post} />
-            ))}
-          </div>
-        </section>
-      ) : (
-        <p className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-600">
-          No blog posts are available yet.
-        </p>
-      )}
+      <BlogPostsDirectory posts={posts} categories={categories} tags={tags} />
     </div>
   );
 }

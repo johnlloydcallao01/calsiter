@@ -75,12 +75,15 @@ export interface Config {
     'emergency-contacts': EmergencyContact;
     addresses: Address;
     media: Media;
+    'audit-attachments': AuditAttachment;
     'post-categories': PostCategory;
     'post-tags': PostTag;
     services: Service;
     'case-studies': CaseStudy;
     portfolios: Portfolio;
     testimonials: Testimonial;
+    'consultation-requests': ConsultationRequest;
+    'free-audit-requests': FreeAuditRequest;
     tools: Tool;
     posts: Post;
     'notification-templates': NotificationTemplate;
@@ -144,12 +147,15 @@ export interface Config {
     'emergency-contacts': EmergencyContactsSelect<false> | EmergencyContactsSelect<true>;
     addresses: AddressesSelect<false> | AddressesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'audit-attachments': AuditAttachmentsSelect<false> | AuditAttachmentsSelect<true>;
     'post-categories': PostCategoriesSelect<false> | PostCategoriesSelect<true>;
     'post-tags': PostTagsSelect<false> | PostTagsSelect<true>;
     services: ServicesSelect<false> | ServicesSelect<true>;
     'case-studies': CaseStudiesSelect<false> | CaseStudiesSelect<true>;
     portfolios: PortfoliosSelect<false> | PortfoliosSelect<true>;
     testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
+    'consultation-requests': ConsultationRequestsSelect<false> | ConsultationRequestsSelect<true>;
+    'free-audit-requests': FreeAuditRequestsSelect<false> | FreeAuditRequestsSelect<true>;
     tools: ToolsSelect<false> | ToolsSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     'notification-templates': NotificationTemplatesSelect<false> | NotificationTemplatesSelect<true>;
@@ -718,6 +724,31 @@ export interface EmergencyContact {
   createdAt: string;
 }
 /**
+ * Private supporting files submitted with free audit requests.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-attachments".
+ */
+export interface AuditAttachment {
+  id: number;
+  alt?: string | null;
+  cloudinaryPublicId?: string | null;
+  cloudinaryURL?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Shared categories for posts, services, portfolios, case studies, tools, and testimonials.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "post-categories".
  */
@@ -738,6 +769,8 @@ export interface PostCategory {
   createdAt: string;
 }
 /**
+ * Shared tags for posts, services, portfolios, case studies, tools, and testimonials.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "post-tags".
  */
@@ -788,6 +821,14 @@ export interface Service {
    * Main image displayed with this content
    */
   featuredImage?: (number | null) | Media;
+  /**
+   * Shared categories used to organize and discover this content.
+   */
+  categories?: (number | PostCategory)[] | null;
+  /**
+   * Shared tags used to describe and discover this content.
+   */
+  tags?: (number | PostTag)[] | null;
   /**
    * Publication status - only published content is visible to the public
    */
@@ -863,6 +904,14 @@ export interface CaseStudy {
    * Services delivered as part of this engagement.
    */
   relatedServices?: (number | Service)[] | null;
+  /**
+   * Shared categories used to organize and discover this content.
+   */
+  categories?: (number | PostCategory)[] | null;
+  /**
+   * Shared tags used to describe and discover this content.
+   */
+  tags?: (number | PostTag)[] | null;
   /**
    * Explain the client’s context, problem, and why it mattered.
    */
@@ -1049,6 +1098,14 @@ export interface Portfolio {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Shared categories used to organize and discover this content.
+   */
+  categories?: (number | PostCategory)[] | null;
+  /**
+   * Shared tags used to describe and discover this content.
+   */
+  tags?: (number | PostTag)[] | null;
   relatedServices?: (number | Service)[] | null;
   /**
    * Optional detailed case study associated with this portfolio item.
@@ -1136,6 +1193,14 @@ export interface Testimonial {
    */
   caseStudy?: (number | null) | CaseStudy;
   /**
+   * Shared categories used to organize and discover this content.
+   */
+  categories?: (number | PostCategory)[] | null;
+  /**
+   * Shared tags used to describe and discover this content.
+   */
+  tags?: (number | PostTag)[] | null;
+  /**
    * Confirm the client explicitly approved publishing the quote and attribution.
    */
   permissionToPublish: boolean;
@@ -1162,6 +1227,77 @@ export interface Testimonial {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Free consultation requests submitted through the public website.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "consultation-requests".
+ */
+export interface ConsultationRequest {
+  id: number;
+  name: string;
+  email: string;
+  company?: string | null;
+  phone?: string | null;
+  businessWebsite?: string | null;
+  serviceInterest?: string | null;
+  timeframe: 'no_fixed_timeline' | 'within_1_month' | 'within_1_to_3_months' | 'later';
+  message: string;
+  /**
+   * The requester agreed to be contacted about this consultation.
+   */
+  consent: boolean;
+  consentedAt: string;
+  source: string;
+  notificationStatus: 'pending' | 'sent' | 'failed' | 'not_configured';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Requests for a complimentary, manually reviewed digital presence audit.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "free-audit-requests".
+ */
+export interface FreeAuditRequest {
+  id: number;
+  name: string;
+  email: string;
+  company?: string | null;
+  phone?: string | null;
+  businessWebsite?: string | null;
+  /**
+   * Optional PDF reports or image screenshots submitted with the audit request.
+   */
+  attachments?: (number | AuditAttachment)[] | null;
+  auditFocus: 'seo' | 'website_experience' | 'paid_campaigns' | 'content_brand' | 'analytics_tracking' | 'not_sure';
+  primaryGoal:
+    | 'more_qualified_leads'
+    | 'more_sales'
+    | 'improve_local_visibility'
+    | 'improve_website_conversions'
+    | 'improve_campaign_performance'
+    | 'improve_measurement'
+    | 'not_sure';
+  targetArea?: string | null;
+  competitorUrls?: string | null;
+  paidPlatform?: ('google_ads' | 'meta_ads' | 'tiktok_ads' | 'linkedin_ads' | 'other') | null;
+  priorityPageUrl?: string | null;
+  conversionGoal?: ('lead_form' | 'phone_calls' | 'online_sales' | 'bookings' | 'other' | 'not_sure') | null;
+  analyticsTools?: string | null;
+  targetAudience?: string | null;
+  message?: string | null;
+  /**
+   * The requester agreed to be contacted about this audit request.
+   */
+  consent: boolean;
+  consentedAt: string;
+  source: string;
+  reviewStatus: 'new' | 'in_review' | 'completed' | 'not_a_fit';
+  notificationStatus: 'pending' | 'sent' | 'failed' | 'not_configured';
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1246,6 +1382,14 @@ export interface Tool {
       }[]
     | null;
   /**
+   * Shared categories used to organize and discover this content.
+   */
+  categories?: (number | PostCategory)[] | null;
+  /**
+   * Shared tags used to describe and discover this content.
+   */
+  tags?: (number | PostTag)[] | null;
+  /**
    * Publication status - only published content is visible to the public
    */
   status: 'draft' | 'published';
@@ -1325,13 +1469,13 @@ export interface Post {
    */
   featuredImage?: (number | null) | Media;
   /**
-   * Tags assigned to this post
-   */
-  tags?: (number | PostTag)[] | null;
-  /**
-   * Categories assigned to this post
+   * Shared categories used to organize and discover this content.
    */
   categories?: (number | PostCategory)[] | null;
+  /**
+   * Shared tags used to describe and discover this content.
+   */
+  tags?: (number | PostTag)[] | null;
   /**
    * Publication status - only published content is visible to the public
    */
@@ -3660,6 +3804,10 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'audit-attachments';
+        value: number | AuditAttachment;
+      } | null)
+    | ({
         relationTo: 'post-categories';
         value: number | PostCategory;
       } | null)
@@ -3682,6 +3830,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'testimonials';
         value: number | Testimonial;
+      } | null)
+    | ({
+        relationTo: 'consultation-requests';
+        value: number | ConsultationRequest;
+      } | null)
+    | ({
+        relationTo: 'free-audit-requests';
+        value: number | FreeAuditRequest;
       } | null)
     | ({
         relationTo: 'tools';
@@ -4104,6 +4260,26 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-attachments_select".
+ */
+export interface AuditAttachmentsSelect<T extends boolean = true> {
+  alt?: T;
+  cloudinaryPublicId?: T;
+  cloudinaryURL?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "post-categories_select".
  */
 export interface PostCategoriesSelect<T extends boolean = true> {
@@ -4137,6 +4313,8 @@ export interface ServicesSelect<T extends boolean = true> {
   description?: T;
   shortDescription?: T;
   featuredImage?: T;
+  categories?: T;
+  tags?: T;
   status?: T;
   publishedAt?: T;
   displayOrder?: T;
@@ -4165,6 +4343,8 @@ export interface CaseStudiesSelect<T extends boolean = true> {
   engagementType?: T;
   projectDuration?: T;
   relatedServices?: T;
+  categories?: T;
+  tags?: T;
   challenge?: T;
   objectives?:
     | T
@@ -4223,6 +4403,8 @@ export interface PortfoliosSelect<T extends boolean = true> {
         discipline?: T;
         id?: T;
       };
+  categories?: T;
+  tags?: T;
   relatedServices?: T;
   relatedCaseStudy?: T;
   projectUrl?: T;
@@ -4256,6 +4438,8 @@ export interface TestimonialsSelect<T extends boolean = true> {
   organizationLogo?: T;
   relatedServices?: T;
   caseStudy?: T;
+  categories?: T;
+  tags?: T;
   permissionToPublish?: T;
   isIllustrativeSample?: T;
   permissionDetails?: T;
@@ -4265,6 +4449,55 @@ export interface TestimonialsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "consultation-requests_select".
+ */
+export interface ConsultationRequestsSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  company?: T;
+  phone?: T;
+  businessWebsite?: T;
+  serviceInterest?: T;
+  timeframe?: T;
+  message?: T;
+  consent?: T;
+  consentedAt?: T;
+  source?: T;
+  notificationStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "free-audit-requests_select".
+ */
+export interface FreeAuditRequestsSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  company?: T;
+  phone?: T;
+  businessWebsite?: T;
+  attachments?: T;
+  auditFocus?: T;
+  primaryGoal?: T;
+  targetArea?: T;
+  competitorUrls?: T;
+  paidPlatform?: T;
+  priorityPageUrl?: T;
+  conversionGoal?: T;
+  analyticsTools?: T;
+  targetAudience?: T;
+  message?: T;
+  consent?: T;
+  consentedAt?: T;
+  source?: T;
+  reviewStatus?: T;
+  notificationStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4298,6 +4531,8 @@ export interface ToolsSelect<T extends boolean = true> {
         useCase?: T;
         id?: T;
       };
+  categories?: T;
+  tags?: T;
   status?: T;
   publishedAt?: T;
   featured?: T;
@@ -4328,8 +4563,8 @@ export interface PostsSelect<T extends boolean = true> {
   content?: T;
   excerpt?: T;
   featuredImage?: T;
-  tags?: T;
   categories?: T;
+  tags?: T;
   status?: T;
   publishedAt?: T;
   author?: T;

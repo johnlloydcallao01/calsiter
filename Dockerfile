@@ -25,22 +25,22 @@ FROM dependencies AS builder
 #   so it is safe to default here; Cloud Run can override it at runtime.
 ARG DATABASE_URI
 ARG CALSITER_PAYLOAD_SECRET=build-placeholder-secret-min-32-chars-long-0000
-ARG CALSITER_CLOUDINARY_CLOUD_NAME=your-cloudinary-cloud
+ARG CLOUDINARY_CLOUD_NAME=your-cloudinary-cloud
 ARG CALSITER_SUPABASE_URL=https://your-project.supabase.co
 ARG CALSITER_SUPABASE_ANON_KEY=build-placeholder-anon-key
-ARG CALSITER_CLOUDINARY_API_KEY=build-placeholder
-ARG CALSITER_CLOUDINARY_API_SECRET=build-placeholder
+ARG CLOUDINARY_API_KEY=build-placeholder
+ARG CLOUDINARY_API_SECRET=build-placeholder
 ARG CALSITER_ADMIN_PROD_URL=https://admin.yourdomain.com
 ARG CALSITER_WEB_PROD_URL=https://app.yourdomain.com
 ARG CALSITER_CMS_PROD_URL=https://cms.yourdomain.com
 ARG CALSITER_COOKIE_DOMAIN=.yourdomain.com
 ENV DATABASE_URI=$DATABASE_URI \
   CALSITER_PAYLOAD_SECRET=$CALSITER_PAYLOAD_SECRET \
-  CALSITER_CLOUDINARY_CLOUD_NAME=$CALSITER_CLOUDINARY_CLOUD_NAME \
+  CLOUDINARY_CLOUD_NAME=$CLOUDINARY_CLOUD_NAME \
   CALSITER_SUPABASE_URL=$CALSITER_SUPABASE_URL \
   CALSITER_SUPABASE_ANON_KEY=$CALSITER_SUPABASE_ANON_KEY \
-  CALSITER_CLOUDINARY_API_KEY=$CALSITER_CLOUDINARY_API_KEY \
-  CALSITER_CLOUDINARY_API_SECRET=$CALSITER_CLOUDINARY_API_SECRET \
+  CLOUDINARY_API_KEY=$CLOUDINARY_API_KEY \
+  CLOUDINARY_API_SECRET=$CLOUDINARY_API_SECRET \
   CALSITER_ADMIN_PROD_URL=$CALSITER_ADMIN_PROD_URL \
   CALSITER_WEB_PROD_URL=$CALSITER_WEB_PROD_URL \
   CALSITER_CMS_PROD_URL=$CALSITER_CMS_PROD_URL \
@@ -63,7 +63,7 @@ ENV PORT=8080
 # NEXT_PUBLIC_* this is not inlined at build time, so a Cloud Run runtime
 # var/secret overrides it without a rebuild. Declared here so the runner
 # image has a sane default even before Cloud Run vars are set.
-ENV CALSITER_CLOUDINARY_CLOUD_NAME=your-cloudinary-cloud
+ENV CLOUDINARY_CLOUD_NAME=your-cloudinary-cloud
 ENV NEXT_TELEMETRY_DISABLED=1
 # Keep the V8 heap inside the Cloud Run memory limit (see
 # cloudrun-service.yaml.example: 2Gi). Without this Node sizes the heap from

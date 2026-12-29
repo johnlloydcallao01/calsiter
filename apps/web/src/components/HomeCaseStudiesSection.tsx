@@ -13,7 +13,11 @@ export function HomeCaseStudiesSection({
   const visibleCaseStudies = caseStudies.slice(0, HOME_CASE_STUDY_LIMIT);
 
   return (
-    <section id="case-studies" aria-labelledby="home-case-studies-title" className="scroll-mt-20">
+    <section
+      id="case-studies"
+      aria-labelledby="home-case-studies-title"
+      className="scroll-mt-20 mb-[15px]"
+    >
       <div className="mb-5">
         <h2 id="home-case-studies-title" className="text-xl font-bold text-gray-900 sm:text-2xl">
           Case Studies

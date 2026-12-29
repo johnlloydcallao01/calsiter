@@ -1,4 +1,5 @@
 import { getCmsApiUrl, getCmsHeaders } from '@/lib/cmsApi';
+import type { ContentTaxonomyRelations } from '@/lib/contentTaxonomy';
 
 type PortfolioImage = {
   url?: string | null;
@@ -6,18 +7,42 @@ type PortfolioImage = {
   alt?: string | null;
 };
 
-export type PublishedPortfolio = {
+export type PortfolioContentNode = {
+  text?: string;
+  children?: PortfolioContentNode[];
+};
+
+type PortfolioServiceReference = number | { name: string };
+type PortfolioCaseStudyReference =
+  | number
+  | {
+      title: string;
+      industry?: string;
+      executiveSummary?: string;
+    }
+  | null;
+
+export type PublishedPortfolio = ContentTaxonomyRelations & {
   id: number;
   title: string;
   slug: string;
   summary: string;
+  description?: { root?: PortfolioContentNode } | null;
   featuredImage?: number | PortfolioImage | null;
   clientName?: string | null;
   industry?: string | null;
   disciplines?: Array<{ discipline?: string | null }> | null;
+  relatedServices?: PortfolioServiceReference[] | null;
+  relatedCaseStudy?: PortfolioCaseStudyReference;
   projectUrl?: string | null;
+  completionDate?: string | null;
   featured?: boolean | null;
   displayOrder?: number | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    focusKeyword?: string | null;
+  } | null;
 };
 
 export async function getPublishedPortfolios(): Promise<PublishedPortfolio[]> {

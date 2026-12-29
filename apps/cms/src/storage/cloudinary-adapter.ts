@@ -9,146 +9,144 @@ export interface CloudinaryAdapterArgs {
   folder?: string
 }
 
+const cloudinaryCredentialNames = {
+  cloudName: 'CLOUDINARY_CLOUD_NAME',
+  apiKey: 'CLOUDINARY_API_KEY',
+  apiSecret: 'CLOUDINARY_API_SECRET',
+} as const
+
+export function getCloudinaryConfigFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): CloudinaryAdapterArgs {
+  return {
+    cloudName: env.CLOUDINARY_CLOUD_NAME?.trim() ?? '',
+    apiKey: env.CLOUDINARY_API_KEY?.trim() ?? '',
+    apiSecret: env.CLOUDINARY_API_SECRET?.trim() ?? '',
+  }
+}
+
+export function validateCloudinaryConfig(config: CloudinaryAdapterArgs): void {
+  const missing = (Object.keys(cloudinaryCredentialNames) as Array<keyof typeof cloudinaryCredentialNames>)
+    .filter((key) => !config[key]?.trim())
+    .map((key) => cloudinaryCredentialNames[key])
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Cloudinary storage is not configured. Set ${missing.join(', ')} in the CMS environment.`,
+    )
+  }
+}
+
 export const cloudinaryAdapter = ({
   cloudName,
   apiKey,
   apiSecret,
   folder = 'uploads',
 }: CloudinaryAdapterArgs): Adapter => {
-  return ({ collection: _collection, prefix }) => {
-    // Configure Cloudinary
-    cloudinary.config({
-      cloud_name: cloudName,
-      api_key: apiKey,
-      api_secret: apiSecret,
-    })
+  return ({ prefix }) => {
+    const configureCloudinary = () => {
+      validateCloudinaryConfig({ cloudName, apiKey, apiSecret })
+      cloudinary.config({
+        cloud_name: cloudName,
+        api_key: apiKey,
+        api_secret: apiSecret,
+      })
+    }
 
     const adapter: GeneratedAdapter = {
       name: 'cloudinary',
-    // Handle file upload to Cloudinary
-    handleUpload: async ({ file, data }) => {
-      console.log('=== CLOUDINARY UPLOAD START ===')
-      console.log('Environment:', process.env.NODE_ENV)
-      console.log('File info:', {
-        filename: file.filename,
-        size: file.buffer?.length,
-        mimeType: file.mimeType,
-      })
-      console.log('Cloudinary config:', {
-        cloudName: cloudName,
-        apiKeyPresent: !!apiKey,
-        apiSecretPresent: !!apiSecret,
-        folder: folder,
-        prefix: prefix,
-      })
+      handleUpload: async ({ file, data }) => {
+        configureCloudinary()
 
-      try {
-        const uploadOptions = {
-          folder: prefix ? `${folder}/${prefix}` : folder,
-          public_id: file.filename.replace(/\.[^/.]+$/, ''), // Remove file extension
-          use_filename: true,
-          unique_filename: false,
-          overwrite: false,
-          resource_type: 'auto' as const,
-        }
+        try {
+          const uploadOptions = {
+            folder: prefix ? `${folder}/${prefix}` : folder,
+            public_id: file.filename.replace(/\.[^/.]+$/, ''),
+            use_filename: true,
+            unique_filename: false,
+            overwrite: false,
+            resource_type: 'auto' as const,
+          }
 
-        console.log('Upload options:', uploadOptions)
+          const result: UploadApiResponse = await new Promise((resolve, reject) => {
+            const uploadStream = cloudinary.uploader.upload_stream(
+              uploadOptions,
+              (error, result) => {
+                if (error) {
+                  reject(error)
+                } else if (result) {
+                  resolve(result)
+                } else {
+                  reject(new Error('Cloudinary returned an empty upload result.'))
+                }
+              },
+            )
 
-        const result: UploadApiResponse = await new Promise((resolve, reject) => {
-          const uploadStream = cloudinary.uploader.upload_stream(
-            uploadOptions,
-            (error, result) => {
-              if (error) {
-                console.error('Cloudinary stream error:', error)
-                reject(error)
-              } else {
-                console.log('Cloudinary upload success:', {
-                  public_id: result!.public_id,
-                  secure_url: result!.secure_url,
-                  bytes: result!.bytes,
-                })
-                resolve(result!)
-              }
-            }
+            uploadStream.end(file.buffer)
+          })
+
+          data.cloudinaryPublicId = result.public_id
+          data.cloudinaryURL = result.secure_url
+          data.url = result.secure_url
+          data.filename = result.public_id
+          data.filesize = result.bytes
+          data.width = result.width
+          data.height = result.height
+          data.mimeType = `${result.resource_type}/${result.format}`
+        } catch (error) {
+          console.error(
+            'Cloudinary upload failed:',
+            error instanceof Error ? error.message : 'Unknown error',
           )
+          throw error
+        }
+      },
 
-          uploadStream.end(file.buffer)
-        })
-
-        // Update the data object with Cloudinary information
-        data.cloudinaryPublicId = result.public_id
-        data.cloudinaryURL = result.secure_url
-        data.url = result.secure_url
-        data.filename = result.public_id
-        data.filesize = result.bytes
-        data.width = result.width
-        data.height = result.height
-        data.mimeType = `${result.resource_type}/${result.format}`
-
-        console.log('=== CLOUDINARY UPLOAD SUCCESS ===')
-      } catch (error) {
-        console.error('=== CLOUDINARY UPLOAD ERROR ===')
-        console.error('Error type:', typeof error)
-        console.error('Error message:', error instanceof Error ? error.message : String(error))
-        console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace')
-        console.error('Full error object:', error)
-        console.error('=== END CLOUDINARY ERROR ===')
-        throw error
-      }
-    },
-
-    // Handle file deletion from Cloudinary
-    handleDelete: async ({ doc, filename }) => {
-      try {
+      handleDelete: async ({ doc, filename }) => {
+        configureCloudinary()
         const docWithCloudinary = doc as { cloudinaryPublicId?: string }
         const publicId = docWithCloudinary.cloudinaryPublicId || filename
         await cloudinary.uploader.destroy(publicId)
-      } catch (error) {
-        console.error('Cloudinary delete error:', error)
-        throw error
-      }
-    },
-
-    // Generate URL for file
-    generateURL: ({ filename }) => {
-      return cloudinary.url(filename, {
-        secure: true,
-        fetch_format: 'auto',
-        quality: 'auto',
-      })
-    },
-
-    // Handle static file requests (redirect to Cloudinary CDN)
-    staticHandler: async (req, { params }) => {
-      const { filename } = params
-      const cloudinaryURL = cloudinary.url(filename, {
-        secure: true,
-        fetch_format: 'auto',
-        quality: 'auto',
-      })
-
-      return Response.redirect(cloudinaryURL, 302)
-    },
-
-    // Additional fields to store Cloudinary metadata
-    fields: [
-      {
-        name: 'cloudinaryPublicId',
-        type: 'text',
-        admin: {
-          readOnly: true,
-        },
       },
-      {
-        name: 'cloudinaryURL',
-        type: 'text',
-        admin: {
-          readOnly: true,
-        },
-      },
-    ],
-  }
 
-  return adapter
+      generateURL: ({ filename }) => {
+        configureCloudinary()
+        return cloudinary.url(filename, {
+          secure: true,
+          fetch_format: 'auto',
+          quality: 'auto',
+        })
+      },
+
+      staticHandler: async (_req, { params }) => {
+        configureCloudinary()
+        const cloudinaryURL = cloudinary.url(params.filename, {
+          secure: true,
+          fetch_format: 'auto',
+          quality: 'auto',
+        })
+
+        return Response.redirect(cloudinaryURL, 302)
+      },
+
+      fields: [
+        {
+          name: 'cloudinaryPublicId',
+          type: 'text',
+          admin: {
+            readOnly: true,
+          },
+        },
+        {
+          name: 'cloudinaryURL',
+          type: 'text',
+          admin: {
+            readOnly: true,
+          },
+        },
+      ],
+    }
+
+    return adapter
   }
 }

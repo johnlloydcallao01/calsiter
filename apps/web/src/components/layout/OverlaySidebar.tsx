@@ -202,6 +202,12 @@ export function OverlaySidebar({ isOpen, onClose }: OverlaySidebarProps) {
                 active={pathname === '/privacy'}
               />
               <SidebarItem
+                icon="terms"
+                label="Cookie Policy"
+                href="/cookies"
+                active={pathname === '/cookies'}
+              />
+              <SidebarItem
                 icon="logout"
                 label="Logout"
                 href="/logout"
