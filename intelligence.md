@@ -6,7 +6,7 @@
 
 **Product type:** Public, universal, browser-based data analytics platform.
 
-**MVP architecture:** 100% client-side, without custom APIs, server-side databases, or mandatory authentication.
+**MVP architecture:** Local-first browser analytics with no server-side dataset database or mandatory authentication. The optional Gemini-powered Ask your data feature uses a server route for question planning; records and calculated results stay in the browser.
 
 ## **1. What is OpenMetric?**
 
@@ -290,7 +290,7 @@ Users should be able to choose which report sections to include.
 
 ## **12. Technical architecture**
 
-100% client-side MVP
+Local-first application with optional Gemini question planning
 
 | Responsibility | Technology                |
 | -------------- | ------------------------- |
@@ -314,10 +314,13 @@ Users should be able to choose which report sections to include.
 - IndexedDB saves datasets locally.
 - ECharts renders visualizations.
 - Exports are generated and downloaded directly.
+- Ask your data sends the user's question and up to 12 recent chat messages to Gemini for grounded answer generation and follow-up context. For a total-record-count question, OpenMetric retrieves the exact count from the local overview and sends only that evidence item so Gemini can phrase the response. Other requests may send field IDs/names/types to the planner. Prior assistant messages may include aggregate calculation results. The dataset dashboard shares one local analysis context with Overview and Ask your data: the profile, calculated observations, and chart recommendations. For direct calculation questions, the browser validates the returned plan and executes it against local records; final answers stay in the browser. For open-ended advice, the browser sends the field schema and a bounded evidence bundle from that same overview context, including numeric profiles and recommended low-cardinality aggregate breakdowns, for cited findings and recommendations. Broad advice does not require the user to choose a metric. Raw row-level records are never sent.
 
-No custom API, server-side database, or authentication is necessary.
+No server-side dataset database or authentication is necessary. AI is unavailable unless `GEMINI_API_KEY` is configured on the server.
 
-**Privacy:** Dataset contents stay on the user's device. Clearing browser storage can erase locally saved work, so provide export and backup options.
+**Privacy:** Dataset rows and direct calculation answers stay on the user's device. Ask your data sends the current question and can send up to 12 recent chat messages to support follow-ups, including prior aggregate calculation summaries. Depending on the request, it also sends field IDs/names/types or bounded aggregate summaries and category labels; total-record-count questions send only the exact count retrieved from local overview evidence. Raw row-level records are never sent, and chat history is not persisted by OpenMetric. Google may use unpaid-tier prompts to improve services and may have them reviewed by people; paid-tier requests are not used to improve products but may be retained temporarily for safety and security. Do not include confidential details in questions or datasets used for advice. Keep the key server-side, configure provider quotas, and apply production rate limits.
+
+**Ask your data scope:** The dataset dashboard presents Ask your data as a floating, dismissible chat widget with an in-memory conversation. Natural questions receive a conversational response; when the analytics planner cannot make a safe exact calculation plan, the question falls through to a general Gemini answer grounded in the local analysis evidence when relevant. Total-record-count questions retrieve the exact locally profiled count for a grounded Gemini answer. Exact supported calculations use local sums, averages, counts, distinct counts, minimums, maximums, category breakdowns, date grouping by day/week/month/year, and up to three simple filters. Broad prompts can request evidence-backed advice without naming a metric. It does not execute generated SQL or edit data. Answers that require unavailable dataset evidence or an unavailable Gemini service explain the limitation instead of fabricating results.
 
 ## **13. Development priorities**
 
@@ -339,7 +342,7 @@ Build shared functionality first, then connect it to the 25 routes.
 
 Don't complicate the MVP with:
 
-- AI conversational analytics.
+- General-purpose AI agents, automatic AI data edits, or unrestricted generated SQL.
 - User accounts.
 - Cloud synchronization.
 - Public dashboard sharing.
@@ -369,8 +372,9 @@ A visitor should be able to:
 13. Access templates and sample datasets.
 14. Use standalone data tools.
 15. Navigate all supporting pages.
+16. Optionally ask natural-language questions about a dataset, with Gemini planning and the browser calculating the answer locally.
 
-**Final direction:** Build OpenMetric as an independent, modular analytics subsystem within your existing Calsiter Turborepo. Keep it category-independent and entirely browser-based for v0.1.
+**Final direction:** Build OpenMetric as an independent, modular, local-first analytics subsystem within your existing Calsiter Turborepo. Keep it category-independent; the optional Gemini integration must not move dataset storage or calculations to the server.
 
 The target is **25 logical pages, one reusable analytics engine, one visualization system, and zero required backend services.**
 

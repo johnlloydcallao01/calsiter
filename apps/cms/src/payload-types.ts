@@ -84,6 +84,7 @@ export interface Config {
     testimonials: Testimonial;
     'consultation-requests': ConsultationRequest;
     'free-audit-requests': FreeAuditRequest;
+    'service-discussion-requests': ServiceDiscussionRequest;
     tools: Tool;
     posts: Post;
     'notification-templates': NotificationTemplate;
@@ -156,6 +157,7 @@ export interface Config {
     testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
     'consultation-requests': ConsultationRequestsSelect<false> | ConsultationRequestsSelect<true>;
     'free-audit-requests': FreeAuditRequestsSelect<false> | FreeAuditRequestsSelect<true>;
+    'service-discussion-requests': ServiceDiscussionRequestsSelect<false> | ServiceDiscussionRequestsSelect<true>;
     tools: ToolsSelect<false> | ToolsSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     'notification-templates': NotificationTemplatesSelect<false> | NotificationTemplatesSelect<true>;
@@ -1295,6 +1297,35 @@ export interface FreeAuditRequest {
   consentedAt: string;
   source: string;
   reviewStatus: 'new' | 'in_review' | 'completed' | 'not_a_fit';
+  notificationStatus: 'pending' | 'sent' | 'failed' | 'not_configured';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Discussion requests submitted from published service pages.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "service-discussion-requests".
+ */
+export interface ServiceDiscussionRequest {
+  id: number;
+  name: string;
+  email: string;
+  company?: string | null;
+  phone?: string | null;
+  businessWebsite?: string | null;
+  /**
+   * The published service page where the visitor opened this form.
+   */
+  service: number | Service;
+  timeframe: 'no_fixed_timeline' | 'within_1_month' | 'within_1_to_3_months' | 'later';
+  message: string;
+  /**
+   * The requester agreed to be contacted about this service discussion.
+   */
+  consent: boolean;
+  consentedAt: string;
+  source: string;
   notificationStatus: 'pending' | 'sent' | 'failed' | 'not_configured';
   updatedAt: string;
   createdAt: string;
@@ -3840,6 +3871,10 @@ export interface PayloadLockedDocument {
         value: number | FreeAuditRequest;
       } | null)
     | ({
+        relationTo: 'service-discussion-requests';
+        value: number | ServiceDiscussionRequest;
+      } | null)
+    | ({
         relationTo: 'tools';
         value: number | Tool;
       } | null)
@@ -4495,6 +4530,26 @@ export interface FreeAuditRequestsSelect<T extends boolean = true> {
   consentedAt?: T;
   source?: T;
   reviewStatus?: T;
+  notificationStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "service-discussion-requests_select".
+ */
+export interface ServiceDiscussionRequestsSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  company?: T;
+  phone?: T;
+  businessWebsite?: T;
+  service?: T;
+  timeframe?: T;
+  message?: T;
+  consent?: T;
+  consentedAt?: T;
+  source?: T;
   notificationStatus?: T;
   updatedAt?: T;
   createdAt?: T;

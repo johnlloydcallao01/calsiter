@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { BlogPostContent } from '@/components/BlogPostContent';
+import { ConsultationRequestModal } from '@/components/ConsultationRequestModal';
 import { getBlogHeadings } from '@/lib/blogTableOfContents';
 import { getPublishedServiceBySlug, getPublishedServices } from '@/lib/services';
 
@@ -93,6 +94,28 @@ export default async function ServicePage({ params }: ServicePageProps) {
           </div>
         </div>
       </article>
+
+      <section
+        aria-labelledby="service-discussion-heading"
+        className="mt-8 flex flex-col gap-5 rounded-3xl bg-gray-950 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-8"
+      >
+        <div className="max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-rose-300">
+            Your next step
+          </p>
+          <h2
+            id="service-discussion-heading"
+            className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl"
+          >
+            Let’s talk about what you’re working toward.
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-gray-300">
+            Tell us what you want to improve. We’ll review your goals and help you identify a
+            practical next step for {service.name}.
+          </p>
+        </div>
+        <ConsultationRequestModal service={{ id: service.id, name: service.name }} />
+      </section>
 
       {relatedServices.length > 0 && (
         <section className="mt-8 px-[10px]" aria-labelledby="related-services-title">

@@ -58,6 +58,7 @@ import { Portfolios } from './collections/Portfolios'
 import { Testimonials } from './collections/Testimonials'
 import { ConsultationRequests } from './collections/ConsultationRequests'
 import { FreeAuditRequests } from './collections/FreeAuditRequests'
+import { ServiceDiscussionRequests } from './collections/ServiceDiscussionRequests'
 import { Tools } from './collections/Tools'
 import { NotificationTemplates } from './collections/NotificationTemplates'
 import { NotificationEvents } from './collections/NotificationEvents'
@@ -157,6 +158,7 @@ export default buildConfig({
     Testimonials,
     ConsultationRequests,
     FreeAuditRequests,
+    ServiceDiscussionRequests,
     Tools,
     Posts,
 

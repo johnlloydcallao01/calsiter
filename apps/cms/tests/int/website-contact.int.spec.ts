@@ -138,6 +138,103 @@ describe('website contact endpoint', () => {
     expect(email.html).not.toContain('<Studio & Co>')
   })
 
+  it('stores service discussion requests against the published service that opened the modal', async () => {
+    vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_URL', '')
+    vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_TOKEN', '')
+    vi.stubEnv('CALSITER_RESEND_API_KEY', 'test-resend-key')
+    vi.stubEnv('CALSITER_RESEND_FROM_EMAIL', 'website@example.com')
+    vi.stubEnv('CALSITER_CONTACT_TO_EMAIL', 'support@example.com')
+
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const payload = {
+      find: vi.fn().mockResolvedValue({
+        docs: [{ id: 27, name: 'Website Creation', slug: 'website-creation', status: 'published' }],
+      }),
+      create: vi.fn().mockResolvedValue({ id: 61 }),
+      update: vi.fn().mockResolvedValue({ id: 61 }),
+    }
+
+    const response = await websiteContactHandler(createRequest({
+      name: 'Taylor Example',
+      email: 'taylor@example.com',
+      topic: 'service-discussion',
+      serviceId: 27,
+      company: 'Studio & Co',
+      businessWebsite: 'https://example.com',
+      phone: '+1 (555) 123-4567',
+      timeframe: 'within_1_to_3_months',
+      message: 'We want to discuss a new website for our business.',
+      consent: true,
+      website: '',
+    }, '198.51.100.35', payload))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      success: true,
+      message: 'Your service discussion request has been saved. We’ll review it and follow up by email.',
+    })
+    expect(payload.find).toHaveBeenCalledWith(expect.objectContaining({
+      collection: 'services',
+      where: {
+        and: [
+          { id: { equals: 27 } },
+          { status: { equals: 'published' } },
+        ],
+      },
+    }))
+    expect(payload.create).toHaveBeenCalledWith(expect.objectContaining({
+      collection: 'service-discussion-requests',
+      data: expect.objectContaining({
+        name: 'Taylor Example',
+        email: 'taylor@example.com',
+        service: 27,
+        source: 'service-page',
+        timeframe: 'within_1_to_3_months',
+        consent: true,
+        notificationStatus: 'pending',
+      }),
+      overrideAccess: true,
+    }))
+    expect(payload.update).toHaveBeenCalledWith(expect.objectContaining({
+      collection: 'service-discussion-requests',
+      id: 61,
+      data: { notificationStatus: 'sent' },
+      overrideAccess: true,
+    }))
+
+    const [, options] = fetchMock.mock.calls[0] as [string, RequestInit]
+    const email = JSON.parse(String(options.body)) as { subject: string; text: string; html: string }
+    expect(email.subject).toContain('Service discussion request')
+    expect(email.text).toContain('Service: Website Creation')
+    expect(email.html).toContain('<strong>Service:</strong> Website Creation')
+  })
+
+  it('rejects service discussion requests for services that are no longer published', async () => {
+    vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_URL', '')
+    vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_TOKEN', '')
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const payload = {
+      find: vi.fn().mockResolvedValue({ docs: [] }),
+      create: vi.fn(),
+    }
+
+    const response = await websiteContactHandler(createRequest({
+      name: 'Taylor Example',
+      email: 'taylor@example.com',
+      topic: 'service-discussion',
+      serviceId: 27,
+      message: 'We want to discuss a new website for our business.',
+      consent: true,
+      website: '',
+    }, '198.51.100.36', payload))
+
+    expect(response.status).toBe(400)
+    expect(payload.create).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('stores a free audit request without requiring a website', async () => {
     vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_URL', '')
     vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_TOKEN', '')

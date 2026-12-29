@@ -14,6 +14,19 @@ export type ConsultationRequestSubmission = {
   website: string;
 };
 
+export type ServiceDiscussionRequestSubmission = {
+  name: string;
+  email: string;
+  company: string;
+  businessWebsite: string;
+  phone: string;
+  serviceId: number;
+  timeframe: string;
+  message: string;
+  consent: boolean;
+  website: string;
+};
+
 export type FreeAuditRequestSubmission = {
   name: string;
   email: string;
@@ -52,6 +65,15 @@ export async function submitConsultationRequest(
   );
 }
 
+export async function submitServiceDiscussionRequest(
+  submission: ServiceDiscussionRequestSubmission,
+): Promise<SubmissionResult> {
+  return submitWebsiteContactRequest(
+    { ...submission, topic: 'service-discussion' },
+    'Service discussion',
+  );
+}
+
 export async function submitFreeAuditRequest(
   submission: FreeAuditRequestSubmission,
 ): Promise<SubmissionResult> {
@@ -62,7 +84,7 @@ export async function submitFreeAuditRequest(
 }
 
 async function submitWebsiteContactRequest(
-  submission: Record<string, string | boolean | File[]>,
+  submission: Record<string, string | boolean | number | File[]>,
   requestLabel: string,
 ): Promise<SubmissionResult> {
   const configuredApiBase = process.env.NEXT_PUBLIC_CALSITER_API_URL?.trim();

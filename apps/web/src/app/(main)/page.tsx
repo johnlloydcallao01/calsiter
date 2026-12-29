@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { FreeConsultationModal } from '@/components/FreeConsultationModal';
+import { ConsultationRequestModal } from '@/components/ConsultationRequestModal';
 import { HomeContentBrowser } from '@/components/HomeContentBrowser';
 import { getPublishedPosts } from '@/lib/blogPosts';
 import { getPublishedCaseStudies } from '@/lib/caseStudies';
@@ -53,7 +53,7 @@ export default async function Home() {
             Digital marketing built around measurable growth.
           </p>
           <div className="mt-3 flex flex-col items-start gap-2 sm:flex-row">
-            <FreeConsultationModal serviceOptions={services.map((service) => service.name)} />
+            <ConsultationRequestModal serviceOptions={services.map((service) => service.name)} />
             <Link
               href="/services"
               className="inline-flex items-center justify-center rounded-lg border border-white/70 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"

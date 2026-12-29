@@ -53,6 +53,7 @@ export function Sidebar({ isOpen, onScroll }: SidebarProps) {
         { label: 'Case Studies', icon: 'innovation', href: '/case-studies' },
         { label: 'Our Portfolios', icon: 'trending', href: '/portfolios' },
         { label: 'Business Tools', icon: 'integrations', href: '/tools' },
+        { label: 'Intelligence', icon: 'trending', href: '/intelligence' },
       ],
     },
     {
@@ -160,6 +161,9 @@ export function Sidebar({ isOpen, onScroll }: SidebarProps) {
                                   ? pathname === '/blog'
                                   : item.href === '/services'
                                     ? pathname === '/services' || pathname.startsWith('/services/')
+                                    : item.href === '/intelligence'
+                                      ? pathname === '/intelligence' ||
+                                        pathname.startsWith('/intelligence/')
                                     : item.href === '/contact-us'
                                       ? pathname === '/contact-us'
                                       : item.href === '/free-audit'

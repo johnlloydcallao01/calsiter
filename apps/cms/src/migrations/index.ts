@@ -130,6 +130,7 @@ import * as migration_20261228_103200_assign_case_study_taxonomy from './2026122
 import * as migration_20261228_105000_assign_tool_taxonomy from './20261228_105000_assign_tool_taxonomy';
 import * as migration_20261228_110500_publish_all_tools from './20261228_110500_publish_all_tools';
 import * as migration_20261228_111000_assign_testimonial_taxonomy from './20261228_111000_assign_testimonial_taxonomy';
+import * as migration_20261229_130148 from './20261229_130148';
 
 export const migrations = [
   {
@@ -790,6 +791,11 @@ export const migrations = [
   {
     up: migration_20261228_111000_assign_testimonial_taxonomy.up,
     down: migration_20261228_111000_assign_testimonial_taxonomy.down,
-    name: '20261228_111000_assign_testimonial_taxonomy'
+    name: '20261228_111000_assign_testimonial_taxonomy',
+  },
+  {
+    up: migration_20261229_130148.up,
+    down: migration_20261229_130148.down,
+    name: '20261229_130148'
   },
 ];

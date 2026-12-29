@@ -54,6 +54,77 @@ html[data-theme="dark"] .hover\:bg-rose-100:hover {
   background-color: #3f1717;
 }
 
+html[data-theme="dark"] [data-theme-surface="intelligence"] .bg-rose-50\/50 {
+  background-color: #302225;
+}
+
+html[data-theme="dark"] [data-theme-surface="intelligence"] .border-rose-100,
+html[data-theme="dark"] [data-theme-surface="intelligence"] .border-rose-200,
+html[data-theme="dark"] [data-theme-surface="intelligence"] .border-rose-300 {
+  border-color: #71313b;
+}
+
+html[data-theme="dark"] [data-theme-surface="intelligence"] .text-rose-600 {
+  color: #fb7185;
+}
+
+html[data-theme="dark"] [data-theme-surface="intelligence"] .text-rose-700 {
+  color: #fda4af;
+}
+
+html[data-theme="dark"] [data-theme-surface="intelligence"] .text-rose-800 {
+  color: #fecdd3;
+}
+
+html[data-theme="dark"] [data-theme-surface="intelligence"] .text-rose-950 {
+  color: #fff1f2;
+}
+
+html[data-theme="dark"] [data-theme-surface="intelligence"] .bg-emerald-50 {
+  background-color: #123a2a;
+}
+
+html[data-theme="dark"] [data-theme-surface="intelligence"] .border-emerald-200 {
+  border-color: #14532d;
+}
+
+html[data-theme="dark"] [data-theme-surface="intelligence"] .text-emerald-700,
+html[data-theme="dark"] [data-theme-surface="intelligence"] .text-emerald-800 {
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] [data-theme-surface="intelligence"] .text-emerald-900 {
+  color: #a7f3d0;
+}
+
+html[data-theme="dark"] [data-theme-surface="intelligence"] .text-amber-800 {
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] [data-ask-data-chat] .bg-emerald-50\/50 {
+  background-color: #123a2a;
+}
+
+html[data-theme="dark"] [data-ask-data-chat] .bg-amber-50 {
+  background-color: #3b2f12;
+}
+
+html[data-theme="dark"] [data-ask-data-chat] .border-amber-200 {
+  border-color: #78520a;
+}
+
+html[data-theme="dark"] [data-ask-data-chat] .text-amber-800 {
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] [data-ask-data-chat] .text-amber-900 {
+  color: #fde68a;
+}
+
+html[data-theme="dark"] [data-ask-data-chat] .bg-rose-100 {
+  background-color: #3f1717;
+}
+
 html[data-theme="dark"] .hover\:bg-white:hover {
   background-color: #3f3f3f;
 }
@@ -167,6 +238,10 @@ html[data-theme="dark"] .border-gray-100,
 html[data-theme="dark"] .border-gray-200,
 html[data-theme="dark"] .border-gray-300 {
   border-color: #3f3f3f;
+}
+
+html[data-theme="dark"] [data-search-spinner] {
+  border-bottom-color: #f1f1f1;
 }
 
 html[data-theme="dark"] input,

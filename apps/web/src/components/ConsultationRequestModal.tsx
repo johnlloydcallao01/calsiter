@@ -3,16 +3,33 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, CheckCircle2, Loader2, X } from 'lucide-react';
-import { submitConsultationRequest } from '@/lib/consultationSubmission';
+import {
+  submitConsultationRequest,
+  submitServiceDiscussionRequest,
+} from '@/lib/consultationSubmission';
 
-type FreeConsultationModalProps = {
-  serviceOptions: string[];
+type ServiceDetails = {
+  id: number;
+  name: string;
+};
+
+type ConsultationRequestModalProps = {
+  serviceOptions?: string[];
+  service?: ServiceDetails;
 };
 
 const focusableSelector =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function FreeConsultationModal({ serviceOptions }: FreeConsultationModalProps) {
+export function ConsultationRequestModal({
+  serviceOptions = [],
+  service,
+}: ConsultationRequestModalProps) {
+  const isServiceDiscussion = Boolean(service);
+  const titleId = isServiceDiscussion ? 'service-discussion-title' : 'free-consultation-title';
+  const descriptionId = isServiceDiscussion
+    ? 'service-discussion-description'
+    : 'free-consultation-description';
   const [isMounted, setIsMounted] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,7 +129,27 @@ export function FreeConsultationModal({ serviceOptions }: FreeConsultationModalP
     };
 
     try {
-      const result = await submitConsultationRequest(requestBody);
+      const requestDetails = {
+        name: requestBody.name,
+        email: requestBody.email,
+        company: requestBody.company,
+        businessWebsite: requestBody.businessWebsite,
+        phone: requestBody.phone,
+        timeframe: requestBody.timeframe,
+        message: requestBody.message,
+        consent: requestBody.consent,
+        website: requestBody.website,
+      };
+      const result = service
+        ? await submitServiceDiscussionRequest({
+            ...requestDetails,
+            serviceId: service.id,
+          })
+        : await submitConsultationRequest({
+            ...requestDetails,
+            serviceInterest: requestBody.serviceInterest,
+            source: 'homepage',
+          });
       if (!result.success) {
         setError(result.error);
         return;
@@ -122,7 +159,10 @@ export function FreeConsultationModal({ serviceOptions }: FreeConsultationModalP
       setSuccessMessage(result.message);
       setIsSubmitted(true);
     } catch (requestError) {
-      console.error('Free consultation submission failed:', requestError);
+      console.error(
+        `${isServiceDiscussion ? 'Service discussion' : 'Free consultation'} submission failed:`,
+        requestError,
+      );
       setError('We could not connect to the consultation service. Please try again later.');
     } finally {
       setIsSubmitting(false);
@@ -142,9 +182,14 @@ export function FreeConsultationModal({ serviceOptions }: FreeConsultationModalP
       <button
         type="button"
         onClick={openModal}
-        className="inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-[#be123c] to-[#111111] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:from-[#9f1232] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#be123c]"
+        className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#be123c] ${
+          isServiceDiscussion
+            ? 'bg-rose-700 hover:bg-rose-800'
+            : 'bg-gradient-to-r from-[#be123c] to-[#111111] hover:from-[#9f1232]'
+        }`}
       >
-        Free Consultation
+        {isServiceDiscussion ? 'Discuss your goals' : 'Free Consultation'}
+        {isServiceDiscussion && <ArrowRight aria-hidden="true" size={16} />}
       </button>
 
       {isMounted &&
@@ -162,8 +207,8 @@ export function FreeConsultationModal({ serviceOptions }: FreeConsultationModalP
               ref={dialogRef}
               role="dialog"
               aria-modal="true"
-              aria-labelledby="free-consultation-title"
-              aria-describedby="free-consultation-description"
+              aria-labelledby={titleId}
+              aria-describedby={descriptionId}
               data-theme-surface="dialog"
               tabIndex={-1}
               className={`flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl outline-none transition-transform duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none sm:rounded-3xl ${
@@ -173,26 +218,29 @@ export function FreeConsultationModal({ serviceOptions }: FreeConsultationModalP
               <header className="flex items-start justify-between gap-5 border-b border-gray-100 px-5 py-5 sm:px-7">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.15em] text-rose-700">
-                    Free consultation
+                    {isServiceDiscussion ? 'Service discussion' : 'Free consultation'}
                   </p>
                   <h2
-                    id="free-consultation-title"
+                    id={titleId}
                     className="mt-1.5 text-2xl font-bold tracking-tight text-gray-950"
                   >
-                    Tell us what you’re working toward.
+                    {isServiceDiscussion
+                      ? `Discuss ${service?.name}`
+                      : 'Tell us what you’re working toward.'}
                   </h2>
                   <p
-                    id="free-consultation-description"
+                    id={descriptionId}
                     className="mt-2 max-w-xl text-sm leading-relaxed text-gray-600"
                   >
-                    Share a little about your business and goals. We’ll review your request and
-                    follow up by email.
+                    {isServiceDiscussion
+                      ? `Tell us what you’re working toward with ${service?.name}. We’ll review your request and follow up by email.`
+                      : 'Share a little about your business and goals. We’ll review your request and follow up by email.'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={closeModal}
-                  aria-label="Close consultation form"
+                  aria-label={isServiceDiscussion ? 'Close service discussion form' : 'Close consultation form'}
                   className="shrink-0 rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
                 >
                   <X aria-hidden="true" size={20} />
@@ -206,7 +254,9 @@ export function FreeConsultationModal({ serviceOptions }: FreeConsultationModalP
                       <CheckCircle2 aria-hidden="true" size={30} />
                     </span>
                     <h3 className="mt-5 text-xl font-bold text-gray-950">
-                      Your consultation request has been received.
+                      {isServiceDiscussion
+                        ? 'Your service discussion request has been received.'
+                        : 'Your consultation request has been received.'}
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-gray-600">
                       {successMessage}
@@ -317,28 +367,37 @@ export function FreeConsultationModal({ serviceOptions }: FreeConsultationModalP
                           placeholder="https://yourwebsite.com"
                         />
                       </div>
-                      <div>
-                        <label
-                          htmlFor="consultation-service"
-                          className="block text-sm font-medium text-gray-800"
-                        >
-                          What would you like help with?
-                        </label>
-                        <select
-                          id="consultation-service"
-                          name="serviceInterest"
-                          defaultValue=""
-                          disabled={isSubmitting}
-                          className="mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-800 outline-none transition focus:border-rose-600 focus:ring-2 focus:ring-rose-100 disabled:bg-gray-50"
-                        >
-                          <option value="">Not sure yet</option>
-                          {serviceOptions.map((service) => (
-                            <option key={service} value={service}>
-                              {service}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      {service ? (
+                        <div>
+                          <span className="block text-sm font-medium text-gray-800">Service</span>
+                          <p className="mt-1.5 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700">
+                            {service.name}
+                          </p>
+                        </div>
+                      ) : (
+                        <div>
+                          <label
+                            htmlFor="consultation-service"
+                            className="block text-sm font-medium text-gray-800"
+                          >
+                            What would you like help with?
+                          </label>
+                          <select
+                            id="consultation-service"
+                            name="serviceInterest"
+                            defaultValue=""
+                            disabled={isSubmitting}
+                            className="mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-800 outline-none transition focus:border-rose-600 focus:ring-2 focus:ring-rose-100 disabled:bg-gray-50"
+                          >
+                            <option value="">Not sure yet</option>
+                            {serviceOptions.map((service) => (
+                              <option key={service} value={service}>
+                                {service}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
                       <div className="sm:col-span-2">
                         <label
                           htmlFor="consultation-timeframe"
@@ -409,7 +468,7 @@ export function FreeConsultationModal({ serviceOptions }: FreeConsultationModalP
                         className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 accent-rose-700 focus:ring-rose-600"
                       />
                       <span>
-                        I agree that Calsiter may contact me about this consultation request.
+                        I agree that Calsiter may contact me about this {isServiceDiscussion ? 'service discussion' : 'consultation'} request.
                         <span className="ml-1 text-rose-700">*</span>
                       </span>
                     </label>
@@ -431,7 +490,7 @@ export function FreeConsultationModal({ serviceOptions }: FreeConsultationModalP
                         </>
                       ) : (
                         <>
-                          Request a consultation
+                          {isServiceDiscussion ? 'Send discussion request' : 'Request a consultation'}
                           <ArrowRight aria-hidden="true" size={16} />
                         </>
                       )}

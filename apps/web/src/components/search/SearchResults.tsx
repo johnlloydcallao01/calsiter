@@ -56,7 +56,10 @@ export function SearchResults({
     <div className="absolute left-0 right-0 top-full mt-1 z-50 max-h-[420px] overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
       {isLoading && (
         <div className="flex items-center justify-center py-6">
-          <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-gray-900" />
+          <div
+            data-search-spinner
+            className="h-6 w-6 animate-spin rounded-full border-b-2 border-gray-900"
+          />
         </div>
       )}
 

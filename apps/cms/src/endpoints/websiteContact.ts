@@ -14,7 +14,7 @@ const MAX_SERVICE_INTEREST_LENGTH = 120
 const MAX_AUDIT_ATTACHMENT_COUNT = 3
 const MAX_AUDIT_ATTACHMENT_SIZE = 10 * 1024 * 1024
 const MAX_AUDIT_ATTACHMENT_TOTAL_SIZE = 20 * 1024 * 1024
-const allowedTopics = ['general', 'consultation', 'audit', 'order', 'restaurant', 'partnership', 'account_deletion', 'other'] as const
+const allowedTopics = ['general', 'consultation', 'service-discussion', 'audit', 'order', 'restaurant', 'partnership', 'account_deletion', 'other'] as const
 type ContactTopic = (typeof allowedTopics)[number]
 const allowedAccountRoles = ['customer', 'vendor'] as const
 type AccountRole = (typeof allowedAccountRoles)[number]
@@ -66,6 +66,7 @@ const allowedAuditAttachmentTypes: Record<string, { extension: string; mimeType:
 const topicLabels: Record<ContactTopic, string> = {
   general: 'General question',
   consultation: 'Free consultation request',
+  'service-discussion': 'Service discussion request',
   audit: 'Free digital marketing audit request',
   order: 'Order support',
   restaurant: 'Restaurant partnership',
@@ -313,6 +314,11 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
     const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
     const serviceInterest = typeof body.serviceInterest === 'string' ? body.serviceInterest.trim() : ''
     const timeframe = typeof body.timeframe === 'string' ? body.timeframe : ''
+    const serviceId = typeof body.serviceId === 'number'
+      ? body.serviceId
+      : typeof body.serviceId === 'string' && /^\d+$/.test(body.serviceId)
+        ? Number(body.serviceId)
+        : NaN
     const source = body.source === 'contact-page' ? 'contact-page' : 'homepage'
     const consent = body.consent === true || body.consent === 'true'
     const accountRole = typeof body.accountRole === 'string' ? body.accountRole : ''
@@ -336,6 +342,18 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
         (phone.length > 0 &&
           (phone.length > MAX_PHONE_LENGTH || !/^[+0-9()\s.-]{7,32}$/.test(phone))) ||
         serviceInterest.length > MAX_SERVICE_INTEREST_LENGTH ||
+        (timeframe !== '' && !isConsultationTimeframe(timeframe))
+      )
+    const invalidServiceDiscussionDetails =
+      topic === 'service-discussion' &&
+      (
+        !consent ||
+        !Number.isSafeInteger(serviceId) ||
+        serviceId <= 0 ||
+        company.length > MAX_COMPANY_LENGTH ||
+        businessWebsite.length > MAX_BUSINESS_WEBSITE_LENGTH ||
+        (phone.length > 0 &&
+          (phone.length > MAX_PHONE_LENGTH || !/^[+0-9()\s.-]{7,32}$/.test(phone))) ||
         (timeframe !== '' && !isConsultationTimeframe(timeframe))
       )
 
@@ -394,6 +412,7 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
       !isEmail(email) ||
       !allowedTopics.includes(topic as ContactTopic) ||
       invalidConsultationDetails ||
+      invalidServiceDiscussionDetails ||
       invalidAuditDetails ||
       (topic === 'account_deletion' && (
         !allowedAccountRoles.includes(accountRole as AccountRole) ||
@@ -410,6 +429,35 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
         },
         { status: 400 },
       )
+    }
+
+    let serviceDiscussionService: { id: number; name: string; slug: string } | null = null
+    if (topic === 'service-discussion') {
+      const serviceResult = await req.payload.find({
+        collection: 'services',
+        depth: 0,
+        limit: 1,
+        overrideAccess: true,
+        req,
+        where: {
+          and: [
+            { id: { equals: serviceId } },
+            { status: { equals: 'published' } },
+          ],
+        },
+      })
+      const service = serviceResult.docs[0]
+      if (!service) {
+        return Response.json(
+          { error: 'The selected service is no longer available. Please refresh the page and try again.' },
+          { status: 400 },
+        )
+      }
+      serviceDiscussionService = {
+        id: service.id,
+        name: service.name,
+        slug: service.slug,
+      }
     }
 
     if (attachments.length > 0 && topic !== 'audit') {
@@ -437,6 +485,28 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
           req,
         })
       : null
+    const serviceDiscussionRequest =
+      topic === 'service-discussion' && serviceDiscussionService
+        ? await req.payload.create({
+            collection: 'service-discussion-requests',
+            data: {
+              name,
+              email,
+              company: company || undefined,
+              businessWebsite: businessWebsite || undefined,
+              phone: phone || undefined,
+              service: serviceDiscussionService.id,
+              timeframe: isConsultationTimeframe(timeframe) ? timeframe : 'no_fixed_timeline',
+              message,
+              consent,
+              consentedAt: new Date().toISOString(),
+              source: 'service-page',
+              notificationStatus: 'pending',
+            },
+            overrideAccess: true,
+            req,
+          })
+        : null
     let auditRequest: { id: number } | null = null
     if (topic === 'audit') {
       const uploadedAttachmentIds: number[] = []
@@ -527,6 +597,14 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
             overrideAccess: true,
             req,
           })
+        } else if (serviceDiscussionRequest) {
+          await req.payload.update({
+            collection: 'service-discussion-requests',
+            id: serviceDiscussionRequest.id,
+            data: { notificationStatus },
+            overrideAccess: true,
+            req,
+          })
         } else if (auditRequest) {
           await req.payload.update({
             collection: 'free-audit-requests',
@@ -547,7 +625,7 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
         return false
       }
     }
-    const hasSavedLead = Boolean(consultationRequest || auditRequest)
+    const hasSavedLead = Boolean(consultationRequest || serviceDiscussionRequest || auditRequest)
 
     const apiKey = process.env.CALSITER_RESEND_API_KEY
     const fromEmail = process.env.CALSITER_RESEND_FROM_EMAIL
@@ -562,10 +640,14 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
           message: statusUpdated
             ? topic === 'audit'
               ? 'Your free audit request was saved, but our email notification is not configured. The team can still review your request.'
-              : 'Your request was saved, but our email notification is not configured. The team can still review your request.'
+              : topic === 'service-discussion'
+                ? 'Your service discussion request was saved, but our email notification is not configured. The team can still review your request.'
+                : 'Your request was saved, but our email notification is not configured. The team can still review your request.'
             : topic === 'audit'
               ? 'Your free audit request was saved. We could not confirm the email notification status, but the team can still review your request.'
-              : 'Your request was saved. We could not confirm the email notification status, but the team can still review your request.',
+              : topic === 'service-discussion'
+                ? 'Your service discussion request was saved. We could not confirm the email notification status, but the team can still review your request.'
+                : 'Your request was saved. We could not confirm the email notification status, but the team can still review your request.',
         })
       }
       return Response.json(
@@ -602,6 +684,26 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
           `<p><strong>Website:</strong> ${escapeHtml(businessWebsite || 'Not provided')}</p>`,
           `<p><strong>Phone:</strong> ${escapeHtml(phone || 'Not provided')}</p>`,
           `<p><strong>Service of interest:</strong> ${escapeHtml(serviceInterest || 'Not sure yet')}</p>`,
+          `<p><strong>Preferred timeframe:</strong> ${escapeHtml(timeframeLabel)}</p>`,
+          '<p><strong>Contact consent:</strong> Yes</p>',
+        ]
+      : []
+    const serviceDiscussionDetails = topic === 'service-discussion'
+      ? [
+          `Service: ${serviceDiscussionService?.name || 'Unavailable service'}`,
+          `Company: ${company || 'Not provided'}`,
+          `Website: ${businessWebsite || 'Not provided'}`,
+          `Phone: ${phone || 'Not provided'}`,
+          `Preferred timeframe: ${timeframeLabel}`,
+          'Contact consent: Yes',
+        ]
+      : []
+    const serviceDiscussionDetailsHtml = topic === 'service-discussion'
+      ? [
+          `<p><strong>Service:</strong> ${escapeHtml(serviceDiscussionService?.name || 'Unavailable service')}</p>`,
+          `<p><strong>Company:</strong> ${escapeHtml(company || 'Not provided')}</p>`,
+          `<p><strong>Website:</strong> ${escapeHtml(businessWebsite || 'Not provided')}</p>`,
+          `<p><strong>Phone:</strong> ${escapeHtml(phone || 'Not provided')}</p>`,
           `<p><strong>Preferred timeframe:</strong> ${escapeHtml(timeframeLabel)}</p>`,
           '<p><strong>Contact consent:</strong> Yes</p>',
         ]
@@ -702,6 +804,7 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
             `Email: ${email}`,
             `Topic: ${topicLabels[topic as ContactTopic]}`,
             ...consultationDetails,
+            ...serviceDiscussionDetails,
             ...auditDetails,
             ...(accountRoleLabel ? [`Account type: ${accountRoleLabel}`, 'Deletion confirmation: Yes'] : []),
             '',
@@ -713,6 +816,7 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
             `<p><strong>Email:</strong> ${safeEmail}</p>`,
             `<p><strong>Topic:</strong> ${topicLabels[topic as ContactTopic]}</p>`,
             ...consultationDetailsHtml,
+            ...serviceDiscussionDetailsHtml,
             ...auditDetailsHtml,
             ...(accountRoleLabel
               ? [
@@ -736,10 +840,14 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
           message: statusUpdated
             ? topic === 'audit'
               ? 'Your free audit request was saved, but we could not send the email notification. The team can still review your request.'
-              : 'Your request was saved, but we could not send the email notification. The team can still review your request.'
+              : topic === 'service-discussion'
+                ? 'Your service discussion request was saved, but we could not send the email notification. The team can still review your request.'
+                : 'Your request was saved, but we could not send the email notification. The team can still review your request.'
             : topic === 'audit'
               ? 'Your free audit request was saved, but we could not confirm the email notification status. The team can still review your request.'
-              : 'Your request was saved, but we could not confirm the email notification status. The team can still review your request.',
+              : topic === 'service-discussion'
+                ? 'Your service discussion request was saved, but we could not confirm the email notification status. The team can still review your request.'
+                : 'Your request was saved, but we could not confirm the email notification status. The team can still review your request.',
         })
       }
       throw error
@@ -754,10 +862,14 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
           message: statusUpdated
             ? topic === 'audit'
               ? 'Your free audit request was saved, but we could not send the email notification. The team can still review your request.'
-              : 'Your request was saved, but we could not send the email notification. The team can still review your request.'
+              : topic === 'service-discussion'
+                ? 'Your service discussion request was saved, but we could not send the email notification. The team can still review your request.'
+                : 'Your request was saved, but we could not send the email notification. The team can still review your request.'
             : topic === 'audit'
               ? 'Your free audit request was saved, but we could not confirm the email notification status. The team can still review your request.'
-              : 'Your request was saved, but we could not confirm the email notification status. The team can still review your request.',
+              : topic === 'service-discussion'
+                ? 'Your service discussion request was saved, but we could not confirm the email notification status. The team can still review your request.'
+                : 'Your request was saved, but we could not confirm the email notification status. The team can still review your request.',
         })
       }
       return Response.json(
@@ -773,10 +885,14 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
         message: statusUpdated
           ? topic === 'audit'
             ? 'Your free audit request has been saved. We’ll review it and follow up by email.'
-            : 'Your consultation request has been saved. We’ll review it and follow up by email.'
+            : topic === 'service-discussion'
+              ? 'Your service discussion request has been saved. We’ll review it and follow up by email.'
+              : 'Your consultation request has been saved. We’ll review it and follow up by email.'
           : topic === 'audit'
             ? 'Your free audit request was saved and sent. We could not confirm the email notification status.'
-            : 'Your consultation request was saved and sent. We could not confirm the email notification status.',
+            : topic === 'service-discussion'
+              ? 'Your service discussion request was saved and sent. We could not confirm the email notification status.'
+              : 'Your consultation request was saved and sent. We could not confirm the email notification status.',
       })
     }
 

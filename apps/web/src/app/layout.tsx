@@ -1,7 +1,6 @@
 import './globals.css';
 import { SitePreferencesProvider } from '@/components/preferences/SitePreferencesProvider';
 import { SITE_PREFERENCES_KEY } from '@/lib/site-preferences';
-import Script from 'next/script';
 
 const preferenceBootstrap = `
   (() => {
@@ -64,9 +63,10 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <Script id="site-preferences-bootstrap" strategy="beforeInteractive">
-          {preferenceBootstrap}
-        </Script>
+        <script
+          id="site-preferences-bootstrap"
+          dangerouslySetInnerHTML={{ __html: preferenceBootstrap }}
+        />
       </head>
       <body>
         <SitePreferencesProvider>{children}</SitePreferencesProvider>

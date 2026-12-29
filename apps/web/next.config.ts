@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   typedRoutes: false,
+  transpilePackages: ['echarts', 'zrender'],
   images: {
     localPatterns: [
       {

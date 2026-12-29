@@ -169,6 +169,14 @@ export const enum_free_audit_requests_notification_status = pgEnum(
   'enum_free_audit_requests_notification_status',
   ['pending', 'sent', 'failed', 'not_configured'],
 )
+export const enum_service_discussion_requests_timeframe = pgEnum(
+  'enum_service_discussion_requests_timeframe',
+  ['no_fixed_timeline', 'within_1_month', 'within_1_to_3_months', 'later'],
+)
+export const enum_service_discussion_requests_notification_status = pgEnum(
+  'enum_service_discussion_requests_notification_status',
+  ['pending', 'sent', 'failed', 'not_configured'],
+)
 export const enum_tools_platforms = pgEnum('enum_tools_platforms', [
   'web',
   'macos',
@@ -948,6 +956,42 @@ export const media = pgTable(
     media_updated_at_idx: index('media_updated_at_idx').on(columns.updatedAt),
     media_created_at_idx: index('media_created_at_idx').on(columns.createdAt),
     media_filename_idx: uniqueIndex('media_filename_idx').on(columns.filename),
+  }),
+)
+
+export const audit_attachments = pgTable(
+  'audit_attachments',
+  {
+    id: serial('id').primaryKey(),
+    alt: varchar('alt'),
+    cloudinaryPublicId: varchar('cloudinary_public_id'),
+    cloudinaryURL: varchar('cloudinary_u_r_l'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    url: varchar('url'),
+    thumbnailURL: varchar('thumbnail_u_r_l'),
+    filename: varchar('filename'),
+    mimeType: varchar('mime_type'),
+    filesize: numeric('filesize'),
+    width: numeric('width'),
+    height: numeric('height'),
+    focalX: numeric('focal_x'),
+    focalY: numeric('focal_y'),
+  },
+  (columns) => ({
+    audit_attachments_updated_at_idx: index('audit_attachments_updated_at_idx').on(
+      columns.updatedAt,
+    ),
+    audit_attachments_created_at_idx: index('audit_attachments_created_at_idx').on(
+      columns.createdAt,
+    ),
+    audit_attachments_filename_idx: uniqueIndex('audit_attachments_filename_idx').on(
+      columns.filename,
+    ),
   }),
 )
 
@@ -2030,7 +2074,7 @@ export const free_audit_requests = pgTable(
     email: varchar('email').notNull(),
     company: varchar('company'),
     phone: varchar('phone'),
-    businessWebsite: varchar('business_website').notNull(),
+    businessWebsite: varchar('business_website'),
     auditFocus: enum_free_audit_requests_audit_focus('audit_focus').notNull(),
     primaryGoal: enum_free_audit_requests_primary_goal('primary_goal')
       .notNull()
@@ -2068,6 +2112,83 @@ export const free_audit_requests = pgTable(
     free_audit_requests_created_at_idx: index('free_audit_requests_created_at_idx').on(
       columns.createdAt,
     ),
+  }),
+)
+
+export const free_audit_requests_rels = pgTable(
+  'free_audit_requests_rels',
+  {
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    'audit-attachmentsID': integer('audit_attachments_id'),
+  },
+  (columns) => ({
+    order: index('free_audit_requests_rels_order_idx').on(columns.order),
+    parentIdx: index('free_audit_requests_rels_parent_idx').on(columns.parent),
+    pathIdx: index('free_audit_requests_rels_path_idx').on(columns.path),
+    free_audit_requests_rels_audit_attachments_id_idx: index(
+      'free_audit_requests_rels_audit_attachments_id_idx',
+    ).on(columns['audit-attachmentsID']),
+    parentFk: foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [free_audit_requests.id],
+      name: 'free_audit_requests_rels_parent_fk',
+    }).onDelete('cascade'),
+    'audit-attachmentsIdFk': foreignKey({
+      columns: [columns['audit-attachmentsID']],
+      foreignColumns: [audit_attachments.id],
+      name: 'free_audit_requests_rels_audit_attachments_fk',
+    }).onDelete('cascade'),
+  }),
+)
+
+export const service_discussion_requests = pgTable(
+  'service_discussion_requests',
+  {
+    id: serial('id').primaryKey(),
+    name: varchar('name').notNull(),
+    email: varchar('email').notNull(),
+    company: varchar('company'),
+    phone: varchar('phone'),
+    businessWebsite: varchar('business_website'),
+    service: integer('service_id')
+      .notNull()
+      .references(() => services.id, {
+        onDelete: 'set null',
+      }),
+    timeframe: enum_service_discussion_requests_timeframe('timeframe')
+      .notNull()
+      .default('no_fixed_timeline'),
+    message: varchar('message').notNull(),
+    consent: boolean('consent').notNull().default(false),
+    consentedAt: timestamp('consented_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3,
+    }).notNull(),
+    source: varchar('source').notNull().default('service-page'),
+    notificationStatus: enum_service_discussion_requests_notification_status('notification_status')
+      .notNull()
+      .default('pending'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => ({
+    service_discussion_requests_service_idx: index('service_discussion_requests_service_idx').on(
+      columns.service,
+    ),
+    service_discussion_requests_updated_at_idx: index(
+      'service_discussion_requests_updated_at_idx',
+    ).on(columns.updatedAt),
+    service_discussion_requests_created_at_idx: index(
+      'service_discussion_requests_created_at_idx',
+    ).on(columns.createdAt),
   }),
 )
 
@@ -5098,6 +5219,7 @@ export const payload_locked_documents_rels = pgTable(
     'emergency-contactsID': integer('emergency_contacts_id'),
     addressesID: integer('addresses_id'),
     mediaID: integer('media_id'),
+    'audit-attachmentsID': integer('audit_attachments_id'),
     'post-categoriesID': integer('post_categories_id'),
     'post-tagsID': integer('blog_post_tags_id'),
     servicesID: integer('services_id'),
@@ -5106,6 +5228,7 @@ export const payload_locked_documents_rels = pgTable(
     testimonialsID: integer('testimonials_id'),
     'consultation-requestsID': integer('consultation_requests_id'),
     'free-audit-requestsID': integer('free_audit_requests_id'),
+    'service-discussion-requestsID': integer('service_discussion_requests_id'),
     toolsID: integer('tools_id'),
     postsID: integer('posts_id'),
     'notification-templatesID': integer('notification_templates_id'),
@@ -5192,6 +5315,9 @@ export const payload_locked_documents_rels = pgTable(
     payload_locked_documents_rels_media_id_idx: index(
       'payload_locked_documents_rels_media_id_idx',
     ).on(columns.mediaID),
+    payload_locked_documents_rels_audit_attachments_id_idx: index(
+      'payload_locked_documents_rels_audit_attachments_id_idx',
+    ).on(columns['audit-attachmentsID']),
     payload_locked_documents_rels_post_categories_id_idx: index(
       'payload_locked_documents_rels_post_categories_id_idx',
     ).on(columns['post-categoriesID']),
@@ -5216,6 +5342,9 @@ export const payload_locked_documents_rels = pgTable(
     payload_locked_documents_rels_free_audit_requests_id_idx: index(
       'payload_locked_documents_rels_free_audit_requests_id_idx',
     ).on(columns['free-audit-requestsID']),
+    payload_locked_documents_rels_service_discussion_requests_id_idx: index(
+      'payload_locked_documents_rels_service_discussion_requests_id_idx',
+    ).on(columns['service-discussion-requestsID']),
     payload_locked_documents_rels_tools_id_idx: index(
       'payload_locked_documents_rels_tools_id_idx',
     ).on(columns.toolsID),
@@ -5408,6 +5537,11 @@ export const payload_locked_documents_rels = pgTable(
       foreignColumns: [media.id],
       name: 'payload_locked_documents_rels_media_fk',
     }).onDelete('cascade'),
+    'audit-attachmentsIdFk': foreignKey({
+      columns: [columns['audit-attachmentsID']],
+      foreignColumns: [audit_attachments.id],
+      name: 'payload_locked_documents_rels_audit_attachments_fk',
+    }).onDelete('cascade'),
     'post-categoriesIdFk': foreignKey({
       columns: [columns['post-categoriesID']],
       foreignColumns: [post_categories.id],
@@ -5447,6 +5581,11 @@ export const payload_locked_documents_rels = pgTable(
       columns: [columns['free-audit-requestsID']],
       foreignColumns: [free_audit_requests.id],
       name: 'payload_locked_documents_rels_free_audit_requests_fk',
+    }).onDelete('cascade'),
+    'service-discussion-requestsIdFk': foreignKey({
+      columns: [columns['service-discussion-requestsID']],
+      foreignColumns: [service_discussion_requests.id],
+      name: 'payload_locked_documents_rels_service_discussion_requests_fk',
     }).onDelete('cascade'),
     toolsIdFk: foreignKey({
       columns: [columns['toolsID']],
@@ -5870,6 +6009,7 @@ export const relations_addresses = relations(addresses, ({ one }) => ({
   }),
 }))
 export const relations_media = relations(media, () => ({}))
+export const relations_audit_attachments = relations(audit_attachments, () => ({}))
 export const relations_post_categories = relations(post_categories, ({ one }) => ({
   media_icon: one(media, {
     fields: [post_categories.media_icon],
@@ -6264,7 +6404,36 @@ export const relations__testimonials_v = relations(_testimonials_v, ({ one, many
   }),
 }))
 export const relations_consultation_requests = relations(consultation_requests, () => ({}))
-export const relations_free_audit_requests = relations(free_audit_requests, () => ({}))
+export const relations_free_audit_requests_rels = relations(
+  free_audit_requests_rels,
+  ({ one }) => ({
+    parent: one(free_audit_requests, {
+      fields: [free_audit_requests_rels.parent],
+      references: [free_audit_requests.id],
+      relationName: '_rels',
+    }),
+    'audit-attachmentsID': one(audit_attachments, {
+      fields: [free_audit_requests_rels['audit-attachmentsID']],
+      references: [audit_attachments.id],
+      relationName: 'audit-attachments',
+    }),
+  }),
+)
+export const relations_free_audit_requests = relations(free_audit_requests, ({ many }) => ({
+  _rels: many(free_audit_requests_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations_service_discussion_requests = relations(
+  service_discussion_requests,
+  ({ one }) => ({
+    service: one(services, {
+      fields: [service_discussion_requests.service],
+      references: [services.id],
+      relationName: 'service',
+    }),
+  }),
+)
 export const relations_tools_platforms = relations(tools_platforms, ({ one }) => ({
   parent: one(tools, {
     fields: [tools_platforms.parent],
@@ -7304,6 +7473,11 @@ export const relations_payload_locked_documents_rels = relations(
       references: [media.id],
       relationName: 'media',
     }),
+    'audit-attachmentsID': one(audit_attachments, {
+      fields: [payload_locked_documents_rels['audit-attachmentsID']],
+      references: [audit_attachments.id],
+      relationName: 'audit-attachments',
+    }),
     'post-categoriesID': one(post_categories, {
       fields: [payload_locked_documents_rels['post-categoriesID']],
       references: [post_categories.id],
@@ -7343,6 +7517,11 @@ export const relations_payload_locked_documents_rels = relations(
       fields: [payload_locked_documents_rels['free-audit-requestsID']],
       references: [free_audit_requests.id],
       relationName: 'free-audit-requests',
+    }),
+    'service-discussion-requestsID': one(service_discussion_requests, {
+      fields: [payload_locked_documents_rels['service-discussion-requestsID']],
+      references: [service_discussion_requests.id],
+      relationName: 'service-discussion-requests',
     }),
     toolsID: one(tools, {
       fields: [payload_locked_documents_rels.toolsID],
@@ -7662,6 +7841,8 @@ type DatabaseSchema = {
   enum_free_audit_requests_conversion_goal: typeof enum_free_audit_requests_conversion_goal
   enum_free_audit_requests_review_status: typeof enum_free_audit_requests_review_status
   enum_free_audit_requests_notification_status: typeof enum_free_audit_requests_notification_status
+  enum_service_discussion_requests_timeframe: typeof enum_service_discussion_requests_timeframe
+  enum_service_discussion_requests_notification_status: typeof enum_service_discussion_requests_notification_status
   enum_tools_platforms: typeof enum_tools_platforms
   enum_tools_pricing_models: typeof enum_tools_pricing_models
   enum_tools_status: typeof enum_tools_status
@@ -7749,6 +7930,7 @@ type DatabaseSchema = {
   emergency_contacts: typeof emergency_contacts
   addresses: typeof addresses
   media: typeof media
+  audit_attachments: typeof audit_attachments
   post_categories: typeof post_categories
   blog_post_tags: typeof blog_post_tags
   services: typeof services
@@ -7775,6 +7957,8 @@ type DatabaseSchema = {
   _testimonials_v_rels: typeof _testimonials_v_rels
   consultation_requests: typeof consultation_requests
   free_audit_requests: typeof free_audit_requests
+  free_audit_requests_rels: typeof free_audit_requests_rels
+  service_discussion_requests: typeof service_discussion_requests
   tools_platforms: typeof tools_platforms
   tools_pricing_models: typeof tools_pricing_models
   tools_features: typeof tools_features
@@ -7865,6 +8049,7 @@ type DatabaseSchema = {
   relations_emergency_contacts: typeof relations_emergency_contacts
   relations_addresses: typeof relations_addresses
   relations_media: typeof relations_media
+  relations_audit_attachments: typeof relations_audit_attachments
   relations_post_categories: typeof relations_post_categories
   relations_blog_post_tags: typeof relations_blog_post_tags
   relations_services_rels: typeof relations_services_rels
@@ -7890,7 +8075,9 @@ type DatabaseSchema = {
   relations__testimonials_v_rels: typeof relations__testimonials_v_rels
   relations__testimonials_v: typeof relations__testimonials_v
   relations_consultation_requests: typeof relations_consultation_requests
+  relations_free_audit_requests_rels: typeof relations_free_audit_requests_rels
   relations_free_audit_requests: typeof relations_free_audit_requests
+  relations_service_discussion_requests: typeof relations_service_discussion_requests
   relations_tools_platforms: typeof relations_tools_platforms
   relations_tools_pricing_models: typeof relations_tools_pricing_models
   relations_tools_features: typeof relations_tools_features
