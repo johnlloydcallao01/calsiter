@@ -81,7 +81,7 @@ function TocDetails({
           aria-current={activeId === item.id ? 'location' : undefined}
           className={`block rounded-md px-2 py-2 text-sm font-semibold transition-colors ${
             activeId === item.id
-              ? 'bg-rose-50 text-rose-700'
+            ? 'bg-gray-100 text-gray-900'
               : 'text-gray-800 hover:bg-gray-50 hover:text-rose-700'
           }`}
         >
@@ -99,7 +99,7 @@ function TocDetails({
                 aria-current={activeId === child.id ? 'location' : undefined}
                 className={`block rounded-r-md py-1.5 text-sm leading-relaxed transition-colors ${
                   activeId === child.id
-                    ? 'bg-rose-50 font-semibold text-rose-700'
+                    ? 'bg-gray-50 font-semibold text-gray-900'
                     : 'text-gray-600 hover:text-rose-700'
                 }`}
                 style={{ paddingLeft: `${Math.max(0, child.level - 3) * 10}px` }}
@@ -134,7 +134,7 @@ function TableOfContentsLinks({
                 aria-current={activeId === item.id ? 'location' : undefined}
                 className={`block rounded-md px-2 py-2 text-sm font-semibold transition-colors ${
                   activeId === item.id
-                    ? 'bg-rose-50 text-rose-700'
+                    ? 'bg-gray-100 text-gray-900'
                     : 'text-gray-900 hover:bg-gray-50 hover:text-rose-700'
                 }`}
               >
@@ -160,7 +160,7 @@ function TableOfContentsLinks({
             aria-current={activeId === item.id ? 'location' : undefined}
             className={`block rounded-md px-2 py-2 text-sm font-semibold transition-colors ${
               activeId === item.id
-                ? 'bg-rose-50 text-rose-700'
+                ? 'bg-gray-100 text-gray-900'
                 : 'text-gray-800 hover:bg-gray-50 hover:text-rose-700'
             }`}
           >
@@ -175,10 +175,13 @@ function TableOfContentsLinks({
 export function DetailPageTableOfContents({
   title,
   headings,
+  variant = 'responsive',
 }: {
   title: string;
   headings: BlogHeading[];
+  variant?: 'responsive' | 'sidebar';
 }) {
+  const isSidebar = variant === 'sidebar';
   const items = buildItems(title, headings);
   const [activeId, setActiveId] = useState('article-title');
   const desktopSidebarRef = useRef<HTMLDivElement>(null);
@@ -225,28 +228,37 @@ export function DetailPageTableOfContents({
   }, [activeId]);
 
   return (
-    <aside aria-label="Article navigation" className="px-[10px] pt-[10px] lg:px-0 lg:pt-0">
-      <details className="rounded-lg border border-gray-200 bg-white p-3 shadow-sm lg:hidden">
-        <summary className="cursor-pointer text-sm font-semibold text-gray-900">
-          On this page
-        </summary>
-        <Link
-          href="/"
-          className="mt-3 flex items-center gap-2 rounded-md px-2 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50 hover:text-rose-700"
-        >
-          Home
-        </Link>
-        <nav aria-label="Table of contents" className="mt-3">
-          <TableOfContentsLinks
-            items={items}
-            activeId={activeId}
-          />
-        </nav>
-      </details>
+    <aside
+      aria-label="Article navigation"
+      className={isSidebar ? 'h-full bg-white' : 'hidden px-[10px] pt-[10px] md:block lg:px-0 lg:pt-0'}
+    >
+      {!isSidebar && (
+        <details className="hidden rounded-lg border border-gray-200 bg-white p-3 shadow-sm md:block lg:hidden">
+          <summary className="cursor-pointer text-sm font-semibold text-gray-900">
+            On this page
+          </summary>
+          <Link
+            href="/"
+            className="mt-3 flex items-center gap-2 rounded-md px-2 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50 hover:text-rose-700"
+          >
+            Home
+          </Link>
+          <nav aria-label="Table of contents" className="mt-3">
+            <TableOfContentsLinks
+              items={items}
+              activeId={activeId}
+            />
+          </nav>
+        </details>
+      )}
 
       <div
         ref={desktopSidebarRef}
-        className="sticky top-16 hidden h-[calc(100vh-4rem)] overflow-y-auto border-r border-gray-200 bg-white p-3 lg:block"
+        className={
+          isSidebar
+            ? 'h-full overflow-y-auto bg-white p-3'
+            : 'sticky top-16 hidden h-[calc(100vh-4rem)] overflow-y-auto border-r border-gray-200 bg-white p-3 lg:block'
+        }
         style={{ scrollbarWidth: 'thin', scrollbarColor: '#cbd5e1 transparent' }}
       >
         <Link

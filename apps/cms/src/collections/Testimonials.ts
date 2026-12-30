@@ -1,6 +1,7 @@
 import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
 import { adminOnly } from '../access'
 import { contentTaxonomyFields, publishedAtField, statusField } from '../fields'
+import { bustPublicHomeContentCache } from '../utils/dashboardCache'
 
 const publicTestimonialWhere: Where = {
   and: [
@@ -182,5 +183,7 @@ export const Testimonials: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [async () => { await bustPublicHomeContentCache() }],
+    afterDelete: [async () => { await bustPublicHomeContentCache() }],
   },
 }

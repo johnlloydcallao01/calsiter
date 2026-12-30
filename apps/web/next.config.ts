@@ -6,8 +6,8 @@ const nextConfig: NextConfig = {
   images: {
     localPatterns: [
       {
-        pathname: '/full-text-logo.png',
-        search: '?v=ac2f67785588',
+        pathname: '/full-text-logo.webp',
+        search: '?v=b175e4886a45',
       },
       {
         pathname: '/logo.png',

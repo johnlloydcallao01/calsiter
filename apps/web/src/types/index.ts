@@ -30,6 +30,7 @@ export interface HeaderProps {
   onToggleSidebar: () => void;
   showSidebarToggle?: boolean;
   onSearch?: (query: string) => void;
+  className?: string;
 }
 
 export interface SidebarProps {

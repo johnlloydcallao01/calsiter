@@ -131,7 +131,7 @@ export function ContentCategoryCarousel({
         </button>
       )}
 
-      <div className="overflow-hidden px-2.5">
+      <div className="overflow-hidden">
         <ul
           ref={trackRef}
           className={`flex w-full select-none gap-4 overflow-x-auto pt-2.5 lg:gap-12 ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}

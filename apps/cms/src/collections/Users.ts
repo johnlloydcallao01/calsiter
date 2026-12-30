@@ -211,9 +211,13 @@ export const Users: CollectionConfig = {
           value: 'admin',
         },
         {
-              label: 'Customer',
-              value: 'customer',
-            },
+          label: 'Customer',
+          value: 'customer',
+        },
+        {
+          label: 'Member',
+          value: 'member',
+        },
         {
           label: 'Service Account', // Step 2: Add dedicated role for API key users
           value: 'service',
@@ -225,14 +229,20 @@ export const Users: CollectionConfig = {
       ],
       defaultValue: 'customer',
       required: true,
+      access: {
+        update: ({ req: { user } }) => user?.role === 'admin' || user?.role === 'service',
+      },
       admin: {
-        description: 'User role determines access permissions. Service accounts are for API key authentication.',
+        description: 'User role determines access permissions. Members are standard community accounts; only admins and service accounts can change this field.',
       },
     },
     {
       name: 'isActive',
       type: 'checkbox',
       defaultValue: true,
+      access: {
+        update: ({ req: { user } }) => user?.role === 'admin' || user?.role === 'service',
+      },
       admin: {
         description: 'Inactive users cannot log in',
       },

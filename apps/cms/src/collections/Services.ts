@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { adminOnly } from '../access'
+import { bustPublicHomeContentCache } from '../utils/dashboardCache'
 import {
   htmlLexicalEditor,
   publishedAtField,
@@ -58,5 +59,7 @@ export const Services: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [async () => { await bustPublicHomeContentCache() }],
+    afterDelete: [async () => { await bustPublicHomeContentCache() }],
   },
 }

@@ -10,6 +10,7 @@ import { MediaUploader } from '@/components/cms/MediaUploader'
 const ROLE_OPTS = [
   { value: 'admin', label: 'Admin' },
   { value: 'customer', label: 'Customer' },
+  { value: 'member', label: 'Member' },
   { value: 'vendor', label: 'Vendor' },
   { value: 'driver', label: 'Driver' },
   { value: 'service', label: 'Service Account' },

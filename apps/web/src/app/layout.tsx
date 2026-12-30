@@ -1,15 +1,20 @@
 import './globals.css';
+import { CartProvider } from '@/contexts/CartContext';
 import { SitePreferencesProvider } from '@/components/preferences/SitePreferencesProvider';
 import { SITE_PREFERENCES_KEY } from '@/lib/site-preferences';
+import { MEMBER_AUTH_HINT_KEY } from '@/lib/memberAuth';
 
 const preferenceBootstrap = `
   (() => {
     let theme = 'system';
     let motion = 'system';
     let language = 'en';
+    let memberAuthenticated = false;
 
     try {
       const saved = window.localStorage.getItem(${JSON.stringify(SITE_PREFERENCES_KEY)});
+      memberAuthenticated =
+        window.localStorage.getItem(${JSON.stringify(MEMBER_AUTH_HINT_KEY)}) === 'true';
       if (saved) {
         const preferences = JSON.parse(saved);
         if (preferences && typeof preferences === 'object') {
@@ -29,6 +34,7 @@ const preferenceBootstrap = `
     }
 
     const root = document.documentElement;
+    root.dataset.memberAuthHint = memberAuthenticated ? 'true' : 'false';
     root.dataset.theme =
       theme === 'dark' ||
       (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
@@ -69,7 +75,9 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <SitePreferencesProvider>{children}</SitePreferencesProvider>
+        <CartProvider>
+          <SitePreferencesProvider>{children}</SitePreferencesProvider>
+        </CartProvider>
       </body>
     </html>
   );

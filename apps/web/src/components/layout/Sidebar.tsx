@@ -7,12 +7,7 @@ import { ChevronDown } from 'lucide-react';
 import type { SidebarProps } from '@/types';
 import { SidebarItem } from '@/components/ui';
 import { getIcon } from '@/utils';
-
-const legalLinks = [
-  { label: 'Terms and Conditions', href: '/terms' },
-  { label: 'Privacy Policy', href: '/privacy' },
-  { label: 'Cookie Policy', href: '/cookies' },
-];
+import { legalLinks, sidebarMenuGroups } from '@/lib/sidebarNavigation';
 
 function SidebarSectionLabel({ children, isOpen }: { children: React.ReactNode; isOpen: boolean }) {
   if (!isOpen) return null;
@@ -35,45 +30,6 @@ export function Sidebar({ isOpen, onScroll }: SidebarProps) {
     if (hasActiveLegalLink) setIsLegalExpanded(true);
   }, [hasActiveLegalLink]);
 
-  const menuGroups = [
-    {
-      label: 'Overview',
-      items: [
-        { label: 'Home', icon: 'home', href: '/' },
-        { label: 'Our Services', icon: 'consulting', href: '/services' },
-        { label: 'Our Process', icon: 'strategy', href: '/our-process' },
-        { label: 'Why Choose Us', icon: 'growth', href: '/why-choose-us' },
-        { label: 'Our Company', icon: 'leadership', href: '/our-company' },
-      ],
-    },
-    {
-      label: 'Marketing & Content',
-      items: [
-        { label: 'Posts', icon: 'news', href: '/blog' },
-        { label: 'Case Studies', icon: 'innovation', href: '/case-studies' },
-        { label: 'Our Portfolios', icon: 'trending', href: '/portfolios' },
-        { label: 'Business Tools', icon: 'integrations', href: '/tools' },
-        { label: 'Intelligence', icon: 'trending', href: '/intelligence' },
-      ],
-    },
-    {
-      label: 'Leads & Conversion',
-      items: [
-        { label: 'Free Audit', icon: 'api', href: '/free-audit' },
-        { label: 'Contact Us', icon: 'feedback', href: '/contact-us' },
-        { label: 'Our Testimonials', icon: 'feedback', href: '/testimonials' },
-        { label: 'FAQs', icon: 'help', href: '/faqs' },
-      ],
-    },
-    {
-      label: 'System',
-      items: [
-        { label: 'Settings', icon: 'settings', href: '/settings' },
-        { label: 'Legal', icon: 'terms', href: '/#legal' },
-      ],
-    },
-  ];
-
   return (
     <aside
       data-sidebar="main"
@@ -85,7 +41,7 @@ export function Sidebar({ isOpen, onScroll }: SidebarProps) {
     >
       <div className="p-3 pb-6">
         <nav aria-label="Main navigation" className="space-y-4">
-          {menuGroups.map((group, groupIndex) => (
+          {sidebarMenuGroups.map((group, groupIndex) => (
             <React.Fragment key={group.label}>
               {groupIndex > 0 && isOpen && <hr className="border-gray-200" />}
               <div className="space-y-1">

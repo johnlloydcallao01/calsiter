@@ -87,6 +87,7 @@ export interface Config {
     'service-discussion-requests': ServiceDiscussionRequest;
     tools: Tool;
     posts: Post;
+    comments: Comment;
     'notification-templates': NotificationTemplate;
     'notification-events': NotificationEvent;
     'user-notifications': UserNotification;
@@ -160,6 +161,7 @@ export interface Config {
     'service-discussion-requests': ServiceDiscussionRequestsSelect<false> | ServiceDiscussionRequestsSelect<true>;
     tools: ToolsSelect<false> | ToolsSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
+    comments: CommentsSelect<false> | CommentsSelect<true>;
     'notification-templates': NotificationTemplatesSelect<false> | NotificationTemplatesSelect<true>;
     'notification-events': NotificationEventsSelect<false> | NotificationEventsSelect<true>;
     'user-notifications': UserNotificationsSelect<false> | UserNotificationsSelect<true>;
@@ -305,9 +307,9 @@ export interface User {
    */
   completeAddress?: string | null;
   /**
-   * User role determines access permissions. Service accounts are for API key authentication.
+   * User role determines access permissions. Members are standard community accounts; only admins and service accounts can change this field.
    */
-  role: 'admin' | 'customer' | 'service' | 'vendor';
+  role: 'admin' | 'customer' | 'member' | 'service' | 'vendor';
   /**
    * Inactive users cannot log in
    */
@@ -1539,6 +1541,26 @@ export interface Post {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments".
+ */
+export interface Comment {
+  id: number;
+  /**
+   * The published content item this comment belongs to.
+   */
+  contentType: 'posts' | 'portfolios' | 'case-studies' | 'tools' | 'services';
+  /**
+   * The ID of the selected content item.
+   */
+  contentId?: number | null;
+  author?: (number | null) | User;
+  authorName: string;
+  content: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3883,6 +3905,10 @@ export interface PayloadLockedDocument {
         value: number | Post;
       } | null)
     | ({
+        relationTo: 'comments';
+        value: number | Comment;
+      } | null)
+    | ({
         relationTo: 'notification-templates';
         value: number | NotificationTemplate;
       } | null)
@@ -4633,6 +4659,19 @@ export interface PostsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments_select".
+ */
+export interface CommentsSelect<T extends boolean = true> {
+  contentType?: T;
+  contentId?: T;
+  author?: T;
+  authorName?: T;
+  content?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

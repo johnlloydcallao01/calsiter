@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { BlogPostContent } from '@/components/BlogPostContent';
-import { DetailPageTableOfContents } from '@/components/BlogPostTableOfContents';
+import { BlogPostTableOfContents } from '@/components/BlogPostTableOfContents';
+import { ContentComments } from '@/components/ContentComments';
 import { DetailPageShell } from '@/components/DetailPageShell';
+import { MobileBlogPostTableOfContents } from '@/components/MobileBlogPostTableOfContents';
 import type { BlogHeading } from '@/lib/blogTableOfContents';
 import { getBlogHeadings } from '@/lib/blogTableOfContents';
 import {
@@ -73,20 +75,34 @@ export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
     .slice(0, 3);
 
   return (
-    <DetailPageShell
-      sidebar={
-        <DetailPageTableOfContents title={caseStudy.title} headings={headings} />
-      }
-    >
+    <>
+      <div className="fixed inset-x-0 top-0 z-50 flex h-12 items-center justify-between gap-3 border-b border-gray-200 bg-white px-[10px] shadow-sm md:hidden">
+        <Link
+          href="/case-studies"
+          className="inline-flex items-center gap-2 rounded-lg text-sm font-medium text-gray-600 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-600"
+        >
+          <ArrowLeft aria-hidden="true" size={18} />
+          All case studies
+        </Link>
+        <MobileBlogPostTableOfContents title={caseStudy.title} headings={headings} />
+      </div>
+      <div aria-hidden="true" className="h-12 md:hidden" />
+      <DetailPageShell
+        sidebar={
+          <BlogPostTableOfContents title={caseStudy.title} headings={headings} />
+        }
+      >
       <article className="overflow-hidden bg-white">
         <header className="w-full px-[10px] pt-[10px]">
-          <Link
-            href="/case-studies"
-            className="mb-8 inline-flex items-center gap-2 rounded-lg text-sm font-medium text-gray-600 transition-colors hover:text-rose-700"
-          >
-            <ArrowLeft aria-hidden="true" size={18} />
-            All case studies
-          </Link>
+          <div className="mb-8 hidden items-center justify-between gap-3 md:flex">
+            <Link
+              href="/case-studies"
+              className="inline-flex items-center gap-2 rounded-lg text-sm font-medium text-gray-600 transition-colors hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-600"
+            >
+              <ArrowLeft aria-hidden="true" size={18} />
+              All case studies
+            </Link>
+          </div>
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-rose-700">
             Illustrative case study
           </p>
@@ -208,6 +224,12 @@ export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
         </div>
       </article>
 
+      <ContentComments
+        contentType="case-studies"
+        contentId={caseStudy.id}
+        returnPath={`/case-studies/${encodeURIComponent(caseStudy.slug)}`}
+      />
+
       {relatedCaseStudies.length > 0 && (
         <section className="mt-8 px-[10px]" aria-labelledby="related-case-studies-title">
           <div className="mb-5">
@@ -235,6 +257,7 @@ export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
           </div>
         </section>
       )}
-    </DetailPageShell>
+      </DetailPageShell>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { blogContentFields } from '../fields'
 import { adminOnly } from '../access'
+import { bustPublicHomeContentCache } from '../utils/dashboardCache'
 
 export const Posts: CollectionConfig = {
   slug: 'posts',
@@ -18,5 +19,9 @@ export const Posts: CollectionConfig = {
   fields: blogContentFields,
   versions: {
     drafts: true,
+  },
+  hooks: {
+    afterChange: [async () => { await bustPublicHomeContentCache() }],
+    afterDelete: [async () => { await bustPublicHomeContentCache() }],
   },
 }

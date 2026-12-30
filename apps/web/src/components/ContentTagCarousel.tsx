@@ -130,7 +130,7 @@ export function ContentTagCarousel({
         </button>
       )}
 
-      <div className="overflow-hidden px-2.5">
+      <div className="overflow-hidden">
         <ul
           ref={trackRef}
           className={`flex w-full select-none gap-2 overflow-x-auto py-1 ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
@@ -157,8 +157,8 @@ export function ContentTagCarousel({
                 }}
                 className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 ${
                   selectedTagSlug === tag.slug
-                    ? 'bg-gray-900 text-white hover:bg-gray-800'
-                    : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                    ? 'bg-rose-50 text-rose-800 hover:bg-rose-100'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 {tag.name}

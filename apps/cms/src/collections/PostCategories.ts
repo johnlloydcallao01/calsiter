@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { adminOnly } from '../access'
+import { bustPublicHomeContentCache } from '../utils/dashboardCache'
 
 export const PostCategories: CollectionConfig = {
   slug: 'post-categories',
@@ -65,5 +66,7 @@ export const PostCategories: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [async () => { await bustPublicHomeContentCache() }],
+    afterDelete: [async () => { await bustPublicHomeContentCache() }],
   },
 }

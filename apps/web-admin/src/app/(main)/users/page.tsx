@@ -17,6 +17,7 @@ import {
 const ROLE_OPTS: { value: string; label: string }[] = [
   { value: 'admin', label: 'Admin' },
   { value: 'customer', label: 'Customer' },
+  { value: 'member', label: 'Member' },
   { value: 'vendor', label: 'Vendor' },
   { value: 'driver', label: 'Driver' },
   { value: 'service', label: 'Service' },
@@ -384,16 +385,17 @@ function UsersPageContent(){
 
       {/* KPIs */}
       {stats ? (
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
           <KpiCard title="Total Users" value={String(stats.filteredTotal)} sub={`${stats.totalAll} overall`} icon={<Users className="w-5 h-5 text-white" />} iconBg="bg-[#eba236]" />
           <KpiCard title="Active" value={String(stats.activeCount)} sub={`${stats.inactiveCount} inactive`} icon={<CheckCircle className="w-5 h-5 text-white" />} iconBg="bg-emerald-500" />
           <KpiCard title="Inactive" value={String(stats.inactiveCount)} sub={`${Math.round(((stats.inactiveCount)/Math.max(1,stats.totalAll))*100)}% of users`} icon={<XCircle className="w-5 h-5 text-white" />} iconBg="bg-zinc-600" />
           <KpiCard title="Admins" value={String(stats.roleBreakdown.admin || 0)} sub={`${stats.roleBreakdown.customer || 0} customers`} icon={<ShieldCheck className="w-5 h-5 text-white" />} iconBg="bg-blue-600" />
+          <KpiCard title="Members" value={String(stats.roleBreakdown.member || 0)} sub="Member accounts" icon={<Users className="w-5 h-5 text-white" />} iconBg="bg-violet-600" />
           <KpiCard title="Vendors / Drivers" value={String((stats.roleBreakdown.vendor || 0) + (stats.roleBreakdown.driver || 0))} sub={`${stats.roleBreakdown.vendor || 0} vendors • ${stats.roleBreakdown.driver || 0} drivers`} icon={<ShieldAlert className="w-5 h-5 text-white" />} iconBg="bg-amber-500" />
         </div>
       ) : isInitialLoading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 animate-pulse">
-          {Array.from({ length: 5 }).map((_, i) => (
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 animate-pulse">
+          {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="h-[86px] bg-gray-100 dark:bg-[#171717] rounded-xl border border-gray-200 dark:border-[#262626]" />
           ))}
         </div>

@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { BlogPostContent } from '@/components/BlogPostContent';
+import { BlogPostTableOfContents } from '@/components/BlogPostTableOfContents';
 import { ConsultationRequestModal } from '@/components/ConsultationRequestModal';
+import { ContentComments } from '@/components/ContentComments';
+import { DetailPageShell } from '@/components/DetailPageShell';
+import { MobileBlogPostTableOfContents } from '@/components/MobileBlogPostTableOfContents';
 import { getBlogHeadings } from '@/lib/blogTableOfContents';
 import { getPublishedServiceBySlug, getPublishedServices } from '@/lib/services';
 
@@ -49,16 +53,32 @@ export default async function ServicePage({ params }: ServicePageProps) {
   const relatedServices = services.filter((item) => item.slug !== service.slug).slice(0, 3);
 
   return (
-    <div className="pb-[10px]">
+    <>
+      <div className="fixed inset-x-0 top-0 z-50 flex h-12 items-center justify-between gap-3 border-b border-gray-200 bg-white px-[10px] shadow-sm md:hidden">
+        <Link
+          href="/services"
+          className="inline-flex items-center gap-2 rounded-lg text-sm font-medium text-gray-600 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-600"
+        >
+          <ArrowLeft aria-hidden="true" size={18} />
+          All services
+        </Link>
+        <MobileBlogPostTableOfContents title={service.name} headings={headings} />
+      </div>
+      <div aria-hidden="true" className="h-12 md:hidden" />
+      <DetailPageShell
+        sidebar={<BlogPostTableOfContents title={service.name} headings={headings} />}
+      >
       <article className="overflow-hidden bg-white">
         <header className="w-full px-[10px] pt-[10px]">
-          <Link
-            href="/services"
-            className="mb-8 inline-flex items-center gap-2 rounded-lg text-sm font-medium text-gray-600 transition-colors hover:text-rose-700"
-          >
-            <ArrowLeft aria-hidden="true" size={18} />
-            All services
-          </Link>
+          <div className="mb-8 hidden items-center justify-between gap-3 md:flex">
+            <Link
+              href="/services"
+              className="inline-flex items-center gap-2 rounded-lg text-sm font-medium text-gray-600 transition-colors hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-600"
+            >
+              <ArrowLeft aria-hidden="true" size={18} />
+              All services
+            </Link>
+          </div>
           <h1
             id="article-title"
             className="scroll-mt-24 text-3xl font-bold leading-tight tracking-tight text-gray-950 sm:text-4xl lg:text-5xl"
@@ -94,6 +114,12 @@ export default async function ServicePage({ params }: ServicePageProps) {
           </div>
         </div>
       </article>
+
+      <ContentComments
+        contentType="services"
+        contentId={service.id}
+        returnPath={`/services/${encodeURIComponent(service.slug)}`}
+      />
 
       <section
         aria-labelledby="service-discussion-heading"
@@ -167,6 +193,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
           </div>
         </section>
       )}
-    </div>
+      </DetailPageShell>
+    </>
   );
 }

@@ -36,7 +36,13 @@ export const enum_users_civil_status = pgEnum('enum_users_civil_status', [
   'widowed',
   'separated',
 ])
-export const enum_users_role = pgEnum('enum_users_role', ['admin', 'customer', 'service', 'vendor'])
+export const enum_users_role = pgEnum('enum_users_role', [
+  'admin',
+  'customer',
+  'member',
+  'service',
+  'vendor',
+])
 export const enum_customers_current_level = pgEnum('enum_customers_current_level', [
   'beginner',
   'intermediate',
@@ -236,6 +242,13 @@ export const enum_posts_status = pgEnum('enum_posts_status', ['draft', 'publishe
 export const enum__posts_v_version_status = pgEnum('enum__posts_v_version_status', [
   'draft',
   'published',
+])
+export const enum_comments_content_type = pgEnum('enum_comments_content_type', [
+  'posts',
+  'portfolios',
+  'case-studies',
+  'tools',
+  'services',
 ])
 export const enum_notification_templates_default_channels = pgEnum(
   'enum_notification_templates_default_channels',
@@ -2756,6 +2769,36 @@ export const _posts_v_rels = pgTable(
   }),
 )
 
+export const comments = pgTable(
+  'comments',
+  {
+    id: serial('id').primaryKey(),
+    contentType: enum_comments_content_type('content_type').notNull(),
+    contentId: numeric('content_id'),
+    author: integer('author_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    authorName: varchar('author_name').notNull(),
+    content: varchar('content').notNull(),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => ({
+    comments_author_idx: index('comments_author_idx').on(columns.author),
+    comments_updated_at_idx: index('comments_updated_at_idx').on(columns.updatedAt),
+    comments_created_at_idx: index('comments_created_at_idx').on(columns.createdAt),
+    contentType_contentId_createdAt_idx: index('contentType_contentId_createdAt_idx').on(
+      columns.contentType,
+      columns.contentId,
+      columns.createdAt,
+    ),
+  }),
+)
+
 export const notification_templates_default_channels = pgTable(
   'notification_templates_default_channels',
   {
@@ -5231,6 +5274,7 @@ export const payload_locked_documents_rels = pgTable(
     'service-discussion-requestsID': integer('service_discussion_requests_id'),
     toolsID: integer('tools_id'),
     postsID: integer('posts_id'),
+    commentsID: integer('comments_id'),
     'notification-templatesID': integer('notification_templates_id'),
     'notification-eventsID': integer('notification_events_id'),
     'user-notificationsID': integer('user_notifications_id'),
@@ -5351,6 +5395,9 @@ export const payload_locked_documents_rels = pgTable(
     payload_locked_documents_rels_posts_id_idx: index(
       'payload_locked_documents_rels_posts_id_idx',
     ).on(columns.postsID),
+    payload_locked_documents_rels_comments_id_idx: index(
+      'payload_locked_documents_rels_comments_id_idx',
+    ).on(columns.commentsID),
     payload_locked_documents_rels_notification_templates_id_idx: index(
       'payload_locked_documents_rels_notification_templates_id_idx',
     ).on(columns['notification-templatesID']),
@@ -5596,6 +5643,11 @@ export const payload_locked_documents_rels = pgTable(
       columns: [columns['postsID']],
       foreignColumns: [posts.id],
       name: 'payload_locked_documents_rels_posts_fk',
+    }).onDelete('cascade'),
+    commentsIdFk: foreignKey({
+      columns: [columns['commentsID']],
+      foreignColumns: [comments.id],
+      name: 'payload_locked_documents_rels_comments_fk',
     }).onDelete('cascade'),
     'notification-templatesIdFk': foreignKey({
       columns: [columns['notification-templatesID']],
@@ -6664,6 +6716,13 @@ export const relations__posts_v = relations(_posts_v, ({ one, many }) => ({
     relationName: '_rels',
   }),
 }))
+export const relations_comments = relations(comments, ({ one }) => ({
+  author: one(users, {
+    fields: [comments.author],
+    references: [users.id],
+    relationName: 'author',
+  }),
+}))
 export const relations_notification_templates_default_channels = relations(
   notification_templates_default_channels,
   ({ one }) => ({
@@ -7533,6 +7592,11 @@ export const relations_payload_locked_documents_rels = relations(
       references: [posts.id],
       relationName: 'posts',
     }),
+    commentsID: one(comments, {
+      fields: [payload_locked_documents_rels.commentsID],
+      references: [comments.id],
+      relationName: 'comments',
+    }),
     'notification-templatesID': one(notification_templates, {
       fields: [payload_locked_documents_rels['notification-templatesID']],
       references: [notification_templates.id],
@@ -7853,6 +7917,7 @@ type DatabaseSchema = {
   enum__tools_v_version_verification_status: typeof enum__tools_v_version_verification_status
   enum_posts_status: typeof enum_posts_status
   enum__posts_v_version_status: typeof enum__posts_v_version_status
+  enum_comments_content_type: typeof enum_comments_content_type
   enum_notification_templates_default_channels: typeof enum_notification_templates_default_channels
   enum_notification_templates_domain: typeof enum_notification_templates_domain
   enum_notification_templates_severity: typeof enum_notification_templates_severity
@@ -7975,6 +8040,7 @@ type DatabaseSchema = {
   posts_rels: typeof posts_rels
   _posts_v: typeof _posts_v
   _posts_v_rels: typeof _posts_v_rels
+  comments: typeof comments
   notification_templates_default_channels: typeof notification_templates_default_channels
   notification_templates: typeof notification_templates
   notification_events: typeof notification_events
@@ -8094,6 +8160,7 @@ type DatabaseSchema = {
   relations_posts: typeof relations_posts
   relations__posts_v_rels: typeof relations__posts_v_rels
   relations__posts_v: typeof relations__posts_v
+  relations_comments: typeof relations_comments
   relations_notification_templates_default_channels: typeof relations_notification_templates_default_channels
   relations_notification_templates: typeof relations_notification_templates
   relations_notification_events: typeof relations_notification_events

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useCart } from '@/contexts/CartContext';
+import { ConsultationRequestModal } from '@/components/ConsultationRequestModal';
 
 /**
  * Mobile app-like sticky footer navigation
@@ -15,7 +16,7 @@ export function MobileFooter() {
   const [showProductCartBar, setShowProductCartBar] = useState(false);
   const [productDetailHasInvalidModifiers, setProductDetailHasInvalidModifiers] = useState(false);
   const isProductPage = pathname.startsWith('/merchant/') && pathname.split('/').length === 4;
-  const { addToCart, totalQuantity, items } = useCart();
+  const { addToCart, items } = useCart();
 
   useEffect(() => {
     setShowProductCartBar(false);
@@ -57,23 +58,23 @@ export function MobileFooter() {
       path: '/',
     },
     {
-      id: 'wishlists',
-      label: 'Wishlists',
-      icon: <i className="fa fa-heart text-lg"></i>,
-      path: '/wishlists',
+      id: 'services',
+      label: 'Services',
+      icon: <i className="fa fa-briefcase text-lg"></i>,
+      path: '/services',
     },
     {
-      id: 'cart',
-      label: 'Carts',
-      icon: <i className="fa fa-shopping-cart text-lg text-gray-600"></i>,
-      path: '/carts',
-      isHelp: true,
+      id: 'consult',
+      label: 'Consult',
+      icon: <i className="fa fa-comments text-lg"></i>,
+      path: '/contact-us',
+      isPrimary: true,
     },
     {
-      id: 'orders',
-      label: 'Orders',
-      icon: <i className="fa fa-receipt text-lg"></i>,
-      path: '/orders',
+      id: 'portfolios',
+      label: 'Portfolios',
+      icon: <i className="fa fa-folder-open text-lg"></i>,
+      path: '/portfolios',
     },
     {
       id: 'menu',
@@ -131,13 +132,15 @@ export function MobileFooter() {
   }
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 md:hidden h-[55px]">
+    <div
+      data-theme-surface="mobile-footer"
+      className="fixed bottom-0 left-0 right-0 z-50 h-[55px] border-t border-gray-200 bg-white md:hidden"
+    >
       {isProductPage && showProductCartBar && productQuantity > 0 ? (
         <div className="flex items-center justify-center h-full px-4">
           <button
             type="button"
-            className="w-full flex items-center justify-between rounded-full px-4 py-2 text-white text-sm font-semibold shadow-md"
-            style={{ backgroundColor: '#f61b73' }}
+            className="w-full flex items-center justify-between rounded-full bg-rose-700 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-rose-800"
             onClick={() => {
               if (currentMerchantId) {
                 router.push(`/carts/${currentMerchantId}` as any);
@@ -169,7 +172,7 @@ export function MobileFooter() {
               type="button"
               aria-label="Decrease quantity"
               onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-              className="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-700"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-300 text-gray-700"
             >
               <span className="text-lg leading-none">−</span>
             </button>
@@ -178,7 +181,7 @@ export function MobileFooter() {
               type="button"
               aria-label="Increase quantity"
               onClick={() => setQuantity((prev) => Math.min(99, prev + 1))}
-              className="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center text-gray-700"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-300 text-gray-700"
             >
               <span className="text-lg leading-none">+</span>
             </button>
@@ -186,8 +189,7 @@ export function MobileFooter() {
           <button
             type="button"
             disabled={productDetailHasInvalidModifiers}
-            className="flex-1 h-11 rounded-full font-semibold text-white text-sm shadow-md hover:shadow-lg transition-colors text-center disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: '#eba236' }}
+            className="h-11 flex-1 rounded-full bg-rose-700 text-center text-sm font-semibold text-white shadow-md transition-colors hover:bg-rose-800 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
             onClick={async () => {
               if (productDetailHasInvalidModifiers) {
                 return;
@@ -249,55 +251,71 @@ export function MobileFooter() {
         </div>
       ) : (
         <div className="flex items-center justify-around h-full px-1">
-          {navigationItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => handleNavigation(item.path)}
-              className={`flex flex-col items-center justify-center transition-all duration-200 ${
-                item.isHelp
-                  ? 'relative'
-                  : 'p-1'
-              }`}
-              aria-label={item.label || 'Help'}
-            >
-              {item.isHelp ? (
-                <div className="flex flex-col items-center justify-center -mt-2">
-                  <div
-                    className="relative w-10 h-10 rounded-full flex items-center justify-center shadow-lg"
-                    style={{ backgroundColor: '#fff', border: '1px solid #e5e7eb' }}
-                  >
-                    {item.icon}
-                    {totalQuantity > 0 && (
-                      <span
-                        className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[10px] font-semibold flex items-center justify-center leading-none"
-                        style={{ backgroundColor: '#eba236' }}
-                      >
-                        {totalQuantity}
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-xs font-medium leading-none text-gray-600 mt-1">
-                    {item.label}
-                  </span>
-                </div>
-              ) : (
-                <>
-                  <div className={`mb-1 ${
-                    isActive(item.path) ? 'text-black' : 'text-gray-600'
-                  }`}>
-                    {item.icon}
-                  </div>
-                  {item.label && (
-                    <span className={`text-xs font-medium leading-none ${
-                      isActive(item.path) ? 'text-black' : 'text-gray-600'
-                    }`}>
-                      {item.label}
-                    </span>
+          {navigationItems.map((item) => {
+            if (item.isPrimary) {
+              return (
+                <ConsultationRequestModal
+                  key={item.id}
+                  renderTrigger={(openModal) => (
+                    <button
+                      type="button"
+                      onClick={openModal}
+                      className="relative flex flex-col items-center justify-center transition-all duration-200"
+                      aria-label={item.label}
+                    >
+                      <div className="flex flex-col items-center justify-center -mt-2">
+                        <div
+                          className={`relative flex h-10 w-10 items-center justify-center rounded-full border bg-white shadow-lg ${
+                            isActive(item.path)
+                              ? 'border-gray-300 bg-gray-100 text-gray-900'
+                              : 'border-gray-200 text-gray-600'
+                          }`}
+                        >
+                          {item.icon}
+                        </div>
+                        <span
+                          className={`mt-1 text-xs font-medium leading-none ${
+                            isActive(item.path)
+                              ? 'font-semibold text-gray-900'
+                              : 'text-gray-600'
+                          }`}
+                        >
+                          {item.label}
+                        </span>
+                      </div>
+                    </button>
                   )}
-                </>
-              )}
-            </button>
-          ))}
+                />
+              );
+            }
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavigation(item.path)}
+                className="flex flex-col items-center justify-center p-1 transition-all duration-200"
+                aria-label={item.label}
+              >
+                <div
+                  className={`mb-1 ${
+                    isActive(item.path) ? 'text-gray-900' : 'text-gray-600'
+                  }`}
+                >
+                  {item.icon}
+                </div>
+                <span
+                  className={`text-xs font-medium leading-none ${
+                    isActive(item.path)
+                      ? 'font-semibold text-gray-900'
+                      : 'text-gray-600'
+                  }`}
+                >
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

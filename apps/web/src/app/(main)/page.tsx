@@ -2,34 +2,27 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ConsultationRequestModal } from '@/components/ConsultationRequestModal';
 import { HomeContentBrowser } from '@/components/HomeContentBrowser';
-import { getPublishedPosts } from '@/lib/blogPosts';
-import { getPublishedCaseStudies } from '@/lib/caseStudies';
-import { getContentCategories, getContentTags } from '@/lib/contentTaxonomy';
-import { getPublishedServices } from '@/lib/services';
-import { getPublishedPortfolios } from '@/lib/portfolios';
-import { getPublishedTools } from '@/lib/tools';
-import { getPublishedTestimonials } from '@/lib/testimonials';
+import { getHomeContent } from '@/lib/homeContent';
 
 export const dynamic = 'force-static';
 
 export default async function Home() {
-  const [categories, tags, posts, services, portfolios, caseStudies, tools, testimonials] =
-    await Promise.all([
-      getContentCategories(),
-      getContentTags(),
-      getPublishedPosts(),
-      getPublishedServices(),
-      getPublishedPortfolios(),
-      getPublishedCaseStudies(),
-      getPublishedTools(),
-      getPublishedTestimonials(),
-    ]);
+  const {
+    categories,
+    tags,
+    posts,
+    services,
+    portfolios,
+    caseStudies,
+    tools,
+    testimonials,
+  } = await getHomeContent();
 
   return (
     <div className="m-[10px] flex flex-col">
       <section
         aria-labelledby="home-banner-title"
-        className="relative isolate mb-[15px] flex min-h-36 items-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#111111] via-[#111111] to-[#be123c] px-6 py-5 shadow-sm sm:min-h-44 sm:px-10 sm:py-6 lg:min-h-52 lg:px-12 lg:py-8"
+        className="relative isolate mb-[15px] flex min-h-36 items-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#111111] via-[#111111] to-[#be123c] px-[10px] py-5 shadow-sm sm:min-h-44 sm:py-6 lg:min-h-52 lg:py-8"
       >
         <Image
           src="/digital-marketing-banner.svg"
@@ -39,7 +32,7 @@ export default async function Home() {
           sizes="100vw"
           className="-z-10 object-cover object-center md:object-right"
         />
-        <div className="max-w-[200px] text-white sm:max-w-md">
+        <div className="w-full max-w-none text-white sm:max-w-md">
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-rose-200 sm:text-sm">
             Calsiter Digital
           </p>
@@ -52,7 +45,7 @@ export default async function Home() {
           <p className="mt-2 hidden text-sm text-gray-200 sm:block">
             Digital marketing built around measurable growth.
           </p>
-          <div className="mt-3 flex flex-col items-start gap-2 sm:flex-row">
+          <div className="mt-3 flex flex-nowrap items-start gap-1 sm:gap-2 [&>button]:shrink-0 [&>button]:whitespace-nowrap [&>button]:px-2 [&>button]:text-xs [&>a]:shrink-0 [&>a]:whitespace-nowrap [&>a]:px-2 [&>a]:text-xs sm:[&>button]:px-4 sm:[&>button]:text-sm sm:[&>a]:px-4 sm:[&>a]:text-sm">
             <ConsultationRequestModal serviceOptions={services.map((service) => service.name)} />
             <Link
               href="/services"

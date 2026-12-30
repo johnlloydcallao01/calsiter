@@ -155,12 +155,12 @@ export function IntelligenceShell({ children }: { children: ReactNode }) {
           </button>
           <Link href="/" aria-label="Calsiter home" className="shrink-0">
             <Image
-              src="/full-text-logo.png?v=ac2f67785588"
+              src="/full-text-logo.webp?v=b175e4886a45"
               alt="Calsiter"
               width={400}
               height={100}
               priority
-              className="h-6 w-auto object-contain lg:h-8"
+              className="h-10 w-auto object-contain lg:h-12"
             />
           </Link>
           <span className="hidden h-8 border-l border-gray-200 sm:block" />

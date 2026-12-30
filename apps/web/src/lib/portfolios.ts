@@ -1,5 +1,6 @@
 import { getCmsApiUrl, getCmsHeaders } from '@/lib/cmsApi';
 import type { ContentTaxonomyRelations } from '@/lib/contentTaxonomy';
+import type { BlogPostContentNode } from '@/lib/blogPosts';
 
 type PortfolioImage = {
   url?: string | null;
@@ -7,16 +8,16 @@ type PortfolioImage = {
   alt?: string | null;
 };
 
-export type PortfolioContentNode = {
-  text?: string;
-  children?: PortfolioContentNode[];
-};
+export type PortfolioContentNode = BlogPostContentNode;
 
-type PortfolioServiceReference = number | { name: string };
+type PortfolioImageReference = number | PortfolioImage;
+type PortfolioServiceReference = number | { id: number; name: string; slug?: string };
 type PortfolioCaseStudyReference =
   | number
   | {
+      id: number;
       title: string;
+      slug?: string;
       industry?: string;
       executiveSummary?: string;
     }
@@ -29,6 +30,7 @@ export type PublishedPortfolio = ContentTaxonomyRelations & {
   summary: string;
   description?: { root?: PortfolioContentNode } | null;
   featuredImage?: number | PortfolioImage | null;
+  gallery?: PortfolioImageReference[] | null;
   clientName?: string | null;
   industry?: string | null;
   disciplines?: Array<{ discipline?: string | null }> | null;
@@ -73,4 +75,25 @@ export async function getPublishedPortfolios(): Promise<PublishedPortfolio[]> {
     if (!data.hasNextPage) return portfolios;
     page += 1;
   }
+}
+
+export async function getPublishedPortfolioBySlug(
+  slug: string,
+): Promise<PublishedPortfolio | null> {
+  const query = new URLSearchParams({
+    limit: '1',
+    depth: '2',
+    'where[slug][equals]': slug,
+    'where[status][equals]': 'published',
+  });
+  const response = await fetch(`${getCmsApiUrl()}/portfolios?${query.toString()}`, {
+    headers: getCmsHeaders(),
+    next: { revalidate: 300, tags: ['portfolios', `portfolio-${slug}`] },
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to load portfolio "${slug}": ${response.status}`);
+  }
+
+  const data: { docs: PublishedPortfolio[] } = await response.json();
+  return data.docs[0] ?? null;
 }

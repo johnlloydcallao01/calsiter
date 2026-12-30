@@ -88,6 +88,16 @@ export async function bustCustomerHomeCache(): Promise<void> {
   await redisBustPrefix(prefix)
 }
 
+export async function bustPublicHomeContentCache(): Promise<void> {
+  const prefix = 'public:home-content:'
+  try {
+    bustDashboardL1(prefix)
+    await redisBustPrefix(prefix)
+  } catch (error) {
+    console.error('[public-home-content-cache] Cache invalidation failed:', error)
+  }
+}
+
 export async function bustCustomerMerchantMenuCache(): Promise<void> {
   const prefix = 'customer:merchant:menu:v1:'
   bustDashboardL1(prefix)

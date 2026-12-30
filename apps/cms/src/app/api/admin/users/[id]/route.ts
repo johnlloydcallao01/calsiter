@@ -59,7 +59,7 @@ function sanitizeUserDoc(raw: Record<string, any>): Record<string, any> {
   }
 }
 
-const ROLES = new Set(['admin', 'customer', 'service', 'vendor'])
+const ROLES = new Set(['admin', 'customer', 'member', 'service', 'vendor'])
 const GENDERS = new Set(['male', 'female', 'other', 'prefer_not_to_say'])
 const CIVIL_STATUSES = new Set(['single', 'married', 'divorced', 'widowed', 'separated'])
 

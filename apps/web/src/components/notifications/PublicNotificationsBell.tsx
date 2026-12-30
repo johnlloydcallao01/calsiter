@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
+import { Bell, CheckCheck, ExternalLink, X } from 'lucide-react';
 
 type PublicNotification = {
   id: string | number;
@@ -59,6 +59,23 @@ export function PublicNotificationsBell() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const mediaQuery = window.matchMedia('(max-width: 1279px)');
+    const previousOverflow = document.body.style.overflow;
+    const updateScrollLock = () => {
+      document.body.style.overflow = mediaQuery.matches ? 'hidden' : previousOverflow;
+    };
+
+    updateScrollLock();
+    mediaQuery.addEventListener('change', updateScrollLock);
+    return () => {
+      mediaQuery.removeEventListener('change', updateScrollLock);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
 
   const visibleNotifications = notifications.filter((item) => !item.dismissedAt);
   const unreadNotifications = visibleNotifications.filter((item) => !item.seenAt);
@@ -117,7 +134,7 @@ export function PublicNotificationsBell() {
         aria-label="Notifications"
         aria-expanded={open}
         onClick={toggleOpen}
-        className="relative rounded-full p-2 text-gray-600 transition-colors hover:bg-gray-100"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100"
       >
         <Bell className="h-5 w-5" />
         {unreadNotifications.length > 0 && (
@@ -128,23 +145,39 @@ export function PublicNotificationsBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="notifications-title"
+          data-theme-surface="notifications"
+          className="fixed inset-0 z-[60] flex h-[100dvh] w-full flex-col overflow-hidden border-0 bg-white shadow-none xl:absolute xl:inset-auto xl:right-0 xl:top-full xl:mt-2 xl:h-auto xl:max-h-[calc(100dvh-5rem)] xl:w-[min(24rem,calc(100vw-1.5rem))] xl:rounded-xl xl:border xl:shadow-2xl"
+        >
           <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
             <div>
-              <h3 className="font-bold text-gray-900">Notifications</h3>
+              <h3 id="notifications-title" className="font-bold text-gray-900">Notifications</h3>
               {unreadNotifications.length > 0 && (
                 <p className="text-xs text-gray-500">{unreadNotifications.length} unread</p>
               )}
             </div>
-            {unreadNotifications.length > 0 && (
-              <button type="button" onClick={markAllRead} className="flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700">
-                <CheckCheck className="h-4 w-4" />
-                Mark all read
+            <div className="flex items-center gap-2">
+              {unreadNotifications.length > 0 && (
+                <button type="button" onClick={markAllRead} className="flex items-center gap-1 whitespace-nowrap text-sm font-medium text-blue-600 hover:text-blue-700">
+                  <CheckCheck className="h-4 w-4" />
+                  Mark all read
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close notifications"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 xl:hidden"
+              >
+                <X className="h-5 w-5" />
               </button>
-            )}
+            </div>
           </div>
 
-          <div className="max-h-[480px] overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto xl:max-h-[480px] xl:flex-none">
             {visibleNotifications.length === 0 ? (
               <div className="px-4 py-12 text-center">
                 <Bell className="mx-auto mb-3 h-8 w-8 text-gray-300" />
@@ -155,10 +188,17 @@ export function PublicNotificationsBell() {
               const id = String(notification.id);
               const unread = !notification.readAt;
               return (
-                <div key={id} className={`border-b border-gray-100 px-4 py-3 last:border-b-0 ${unread ? 'bg-blue-50/50' : 'bg-white'}`}>
+                <div
+                  key={id}
+                  data-notification-unread={unread ? 'true' : 'false'}
+                  className={`border-b border-gray-100 px-4 py-3 last:border-b-0 ${unread ? 'bg-blue-50/50' : 'bg-white'}`}
+                >
                   <button type="button" onClick={() => openNotification(notification)} className="w-full text-left">
                     <div className="flex items-start gap-3">
-                      <span className={`mt-1 h-2.5 w-2.5 flex-shrink-0 rounded-full ${notification.priority === 'critical' ? 'bg-red-600' : notification.priority === 'warning' ? 'bg-amber-500' : 'bg-blue-600'} ${unread ? '' : 'opacity-25'}`} />
+                      <span
+                        data-notification-indicator={notification.priority ?? 'info'}
+                        className={`mt-1 h-2.5 w-2.5 flex-shrink-0 rounded-full ${notification.priority === 'critical' ? 'bg-red-600' : notification.priority === 'warning' ? 'bg-amber-500' : 'bg-blue-600'} ${unread ? '' : 'opacity-25'}`}
+                      />
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold text-gray-900">{notification.title}</p>
                         <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-gray-600">{notification.body}</p>

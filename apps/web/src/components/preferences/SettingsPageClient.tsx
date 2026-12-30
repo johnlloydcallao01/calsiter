@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { Settings2 } from 'lucide-react';
 import { useSitePreferences } from './SitePreferencesProvider';
+import { MemberProfileSettings } from './MemberProfileSettings';
 import type {
   MotionPreference,
   SiteLanguage,
@@ -199,15 +201,32 @@ export function SettingsPageClient() {
 
   return (
     <div className="m-[15px]">
-      <div className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
-          {text.eyebrow}
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-gray-950">{text.title}</h1>
-        <p className="mt-2 text-gray-600">{text.description}</p>
-      </div>
+      <header className="relative isolate mb-8 overflow-hidden rounded-3xl bg-gray-950 p-6 text-white shadow-sm sm:p-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-rose-700/25 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-44 left-1/3 h-72 w-72 rounded-full bg-indigo-500/10 blur-3xl"
+        />
+        <div className="relative">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-rose-200">
+            <Settings2 aria-hidden="true" size={14} />
+            {text.eyebrow}
+          </span>
+          <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
+            {text.title}
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-300 sm:text-base">
+            {text.description}
+          </p>
+        </div>
+      </header>
 
       <div className="space-y-5">
+        <MemberProfileSettings language={language} />
+
         <section
           aria-labelledby="privacy-preferences-heading"
           className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"

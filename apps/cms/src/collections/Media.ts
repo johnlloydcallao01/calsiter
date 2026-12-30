@@ -1,5 +1,9 @@
 import type { CollectionConfig } from 'payload'
-import { bustCustomerHomeCache, bustCustomerMerchantMenuCache } from '../utils/dashboardCache'
+import {
+  bustCustomerHomeCache,
+  bustCustomerMerchantMenuCache,
+  bustPublicHomeContentCache,
+} from '../utils/dashboardCache'
 import { authenticatedUsers, adminOnly } from '../access'
 
 export const Media: CollectionConfig = {
@@ -35,6 +39,7 @@ export const Media: CollectionConfig = {
         try {
           await bustCustomerHomeCache()
           await bustCustomerMerchantMenuCache()
+          await bustPublicHomeContentCache()
         } catch {
           // ignore cache bust failures
         }
@@ -45,6 +50,7 @@ export const Media: CollectionConfig = {
         try {
           await bustCustomerHomeCache()
           await bustCustomerMerchantMenuCache()
+          await bustPublicHomeContentCache()
         } catch {
           // ignore cache bust failures
         }

@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { BlogPostCard } from '@/components/BlogPostCard';
+import { ContentComments } from '@/components/ContentComments';
 import { BlogPostContent } from '@/components/BlogPostContent';
 import { BlogPostTableOfContents } from '@/components/BlogPostTableOfContents';
 import { DetailPageShell } from '@/components/DetailPageShell';
+import { MobileBlogPostTableOfContents } from '@/components/MobileBlogPostTableOfContents';
 import { getBlogHeadings } from '@/lib/blogTableOfContents';
 import {
   getPublishedPostBySlug,
@@ -105,16 +107,30 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const headings = getBlogHeadings(post.content?.root);
 
   return (
-    <DetailPageShell sidebar={<BlogPostTableOfContents title={post.title} headings={headings} />}>
+    <>
+      <div className="fixed inset-x-0 top-0 z-50 flex h-12 items-center justify-between gap-3 border-b border-gray-200 bg-white px-[10px] shadow-sm md:hidden">
+        <Link
+          href="/blog"
+          className="inline-flex items-center gap-2 rounded-lg text-sm font-medium text-gray-600 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-600"
+        >
+          <ArrowLeft aria-hidden="true" size={18} />
+          All articles
+        </Link>
+        <MobileBlogPostTableOfContents title={post.title} headings={headings} />
+      </div>
+      <div aria-hidden="true" className="h-12 md:hidden" />
+      <DetailPageShell sidebar={<BlogPostTableOfContents title={post.title} headings={headings} />}>
         <article className="overflow-hidden bg-white">
         <header className="w-full px-[10px] pt-[10px]">
-          <Link
-            href="/blog"
-            className="mb-8 inline-flex items-center gap-2 rounded-lg text-sm font-medium text-gray-600 transition-colors hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-600"
-          >
-            <ArrowLeft aria-hidden="true" size={18} />
-            All articles
-          </Link>
+          <div className="mb-8 hidden items-center justify-between gap-3 md:flex">
+            <Link
+              href="/blog"
+              className="inline-flex items-center gap-2 rounded-lg text-sm font-medium text-gray-600 transition-colors hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-600"
+            >
+              <ArrowLeft aria-hidden="true" size={18} />
+              All articles
+            </Link>
+          </div>
 
           {categories.length > 0 && (
             <ul className="mb-4 flex flex-wrap gap-2" aria-label="Article categories">
@@ -191,6 +207,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </div>
         </article>
 
+        <ContentComments
+          contentType="posts"
+          contentId={post.id}
+          returnPath={`/blog/${encodeURIComponent(post.slug)}`}
+        />
+
         {relatedPosts.length > 0 && (
           <section className="mt-8 px-[10px]" aria-labelledby="related-posts-title">
           <div className="mb-5">
@@ -208,6 +230,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </div>
           </section>
         )}
-    </DetailPageShell>
+      </DetailPageShell>
+    </>
   );
 }

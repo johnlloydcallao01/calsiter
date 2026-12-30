@@ -26,7 +26,7 @@ export function IntelligenceHomePage() {
 
   return (
     <div className="space-y-4">
-      <section className="relative isolate flex min-h-36 items-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#111111] via-[#111111] to-[#be123c] px-6 py-5 text-white shadow-sm sm:min-h-44 sm:px-10 sm:py-6 lg:min-h-52 lg:px-12 lg:py-8">
+      <section className="relative isolate flex min-h-36 items-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#111111] via-[#111111] to-[#be123c] px-[10px] py-5 text-white shadow-sm sm:min-h-44 sm:py-6 lg:min-h-52 lg:py-8">
         <Image
           src="/digital-marketing-banner.svg"
           alt=""

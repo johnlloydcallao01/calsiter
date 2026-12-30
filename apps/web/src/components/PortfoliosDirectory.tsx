@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { SearchableTaxonomyFilter } from '@/components/SearchableTaxonomyFilter';
@@ -235,41 +236,47 @@ export function PortfoliosDirectory({ portfolios, categories, tags }: Props) {
                   key={portfolio.id}
                   className="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md"
                 >
-                  {imageUrl && (
-                    <div className="relative aspect-[16/9] w-full bg-gray-100">
-                      <Image
-                        src={imageUrl}
-                        alt={image?.alt || portfolio.title}
-                        fill
-                        unoptimized
-                        sizes="(max-width: 639px) 50vw, (max-width: 1023px) 25vw, 25vw"
-                        className="object-cover"
-                      />
-                    </div>
-                  )}
-                  <div className="flex h-full flex-col p-4">
-                    {(portfolio.industry || disciplines[0]) && (
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-rose-700">
-                        {portfolio.industry || disciplines[0]}
+                  <Link
+                    href={`/portfolios/${encodeURIComponent(portfolio.slug)}`}
+                    className="flex flex-1 flex-col rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+                    aria-label={`View ${portfolio.title}`}
+                  >
+                    {imageUrl && (
+                      <div className="relative aspect-[16/9] w-full bg-gray-100">
+                        <Image
+                          src={imageUrl}
+                          alt={image?.alt || portfolio.title}
+                          fill
+                          unoptimized
+                          sizes="(max-width: 639px) 50vw, (max-width: 1023px) 25vw, 25vw"
+                          className="object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="flex h-full flex-col p-4">
+                      {(portfolio.industry || disciplines[0]) && (
+                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-rose-700">
+                          {portfolio.industry || disciplines[0]}
+                        </p>
+                      )}
+                      <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-gray-900">
+                        {portfolio.title}
+                      </h3>
+                      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-gray-600">
+                        {portfolio.summary}
                       </p>
-                    )}
-                    <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-gray-900">
-                      {portfolio.title}
-                    </h3>
-                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-gray-600">
-                      {portfolio.summary}
-                    </p>
-                    {portfolio.projectUrl && (
-                      <a
-                        href={portfolio.projectUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-auto inline-flex pt-3 text-sm font-semibold text-rose-700 hover:text-rose-800"
-                      >
-                        View project
-                      </a>
-                    )}
-                  </div>
+                    </div>
+                  </Link>
+                  {portfolio.projectUrl && (
+                    <a
+                      href={portfolio.projectUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mx-4 mb-4 mt-auto inline-flex text-sm font-semibold text-rose-700 hover:text-rose-800"
+                    >
+                      View project
+                    </a>
+                  )}
                 </article>
               );
             })}

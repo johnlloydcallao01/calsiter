@@ -131,6 +131,9 @@ import * as migration_20261228_105000_assign_tool_taxonomy from './20261228_1050
 import * as migration_20261228_110500_publish_all_tools from './20261228_110500_publish_all_tools';
 import * as migration_20261228_111000_assign_testimonial_taxonomy from './20261228_111000_assign_testimonial_taxonomy';
 import * as migration_20261229_130148 from './20261229_130148';
+import * as migration_20261230_104900_add_member_role from './20261230_104900_add_member_role';
+import * as migration_20261230_111900_add_post_comments from './20261230_111900_add_post_comments';
+import * as migration_20261230_154000_generalize_post_comments from './20261230_154000_generalize_post_comments';
 
 export const migrations = [
   {
@@ -796,6 +799,21 @@ export const migrations = [
   {
     up: migration_20261229_130148.up,
     down: migration_20261229_130148.down,
-    name: '20261229_130148'
+    name: '20261229_130148',
+  },
+  {
+    up: migration_20261230_104900_add_member_role.up,
+    down: migration_20261230_104900_add_member_role.down,
+    name: '20261230_104900_add_member_role',
+  },
+  {
+    up: migration_20261230_111900_add_post_comments.up,
+    down: migration_20261230_111900_add_post_comments.down,
+    name: '20261230_111900_add_post_comments',
+  },
+  {
+    up: migration_20261230_154000_generalize_post_comments.up,
+    down: migration_20261230_154000_generalize_post_comments.down,
+    name: '20261230_154000_generalize_post_comments',
   },
 ];

@@ -1,6 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, CheckCircle2, Loader2, X } from 'lucide-react';
 import {
@@ -16,14 +24,30 @@ type ServiceDetails = {
 type ConsultationRequestModalProps = {
   serviceOptions?: string[];
   service?: ServiceDetails;
+  renderTrigger?: (openModal: () => void) => ReactNode;
 };
 
 const focusableSelector =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+function canScrollUpFromTarget(target: EventTarget | null, scrollArea: HTMLElement) {
+  let element = target instanceof HTMLElement ? target : null;
+
+  while (element && element !== scrollArea) {
+    const overflowY = window.getComputedStyle(element).overflowY;
+    if ((overflowY === 'auto' || overflowY === 'scroll') && element.scrollTop > 0) {
+      return true;
+    }
+    element = element.parentElement;
+  }
+
+  return scrollArea.scrollTop > 0;
+}
+
 export function ConsultationRequestModal({
   serviceOptions = [],
   service,
+  renderTrigger,
 }: ConsultationRequestModalProps) {
   const isServiceDiscussion = Boolean(service);
   const titleId = isServiceDiscussion ? 'service-discussion-title' : 'free-consultation-title';
@@ -34,13 +58,26 @@ export function ConsultationRequestModal({
   const [isVisible, setIsVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const [successMessage, setSuccessMessage] = useState('Your request has been received. We’ll review it and follow up by email.');
   const [error, setError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const scrollAreaRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    velocityY: number;
+  } | null>(null);
 
   const closeModal = useCallback(() => {
+    dragRef.current = null;
+    setIsDragging(false);
+    setDragOffset(0);
     setIsVisible(false);
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     closeTimerRef.current = setTimeout(() => {
@@ -108,6 +145,108 @@ export function ConsultationRequestModal({
     [],
   );
 
+  useEffect(() => {
+    const scrollArea = scrollAreaRef.current;
+    if (!isMounted || !isVisible || !scrollArea) return;
+
+    let touchDrag: {
+      lastY: number;
+      lastTime: number;
+      dragStartY: number | null;
+      velocityY: number;
+    } | null = null;
+
+    const handleTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) {
+        touchDrag = null;
+        return;
+      }
+
+      const target = event.target;
+      if (target instanceof Element && target.closest('button, a, [contenteditable="true"]')) {
+        touchDrag = null;
+        return;
+      }
+
+      const touch = event.touches[0];
+      touchDrag = {
+        lastY: touch.clientY,
+        lastTime: event.timeStamp,
+        dragStartY: null,
+        velocityY: 0,
+      };
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      if (!touchDrag || event.touches.length !== 1) return;
+
+      const touch = event.touches[0];
+      const deltaY = touch.clientY - touchDrag.lastY;
+      if (
+        touchDrag.dragStartY === null &&
+        deltaY > 0 &&
+        !canScrollUpFromTarget(event.target, scrollArea)
+      ) {
+        touchDrag.dragStartY = touchDrag.lastY;
+      }
+
+      if (touchDrag.dragStartY !== null) {
+        event.preventDefault();
+        const elapsed = event.timeStamp - touchDrag.lastTime;
+        if (elapsed > 0) {
+          touchDrag.velocityY = (touch.clientY - touchDrag.lastY) / elapsed;
+        }
+        setDragOffset(Math.max(0, touch.clientY - touchDrag.dragStartY));
+        setIsDragging(true);
+      }
+
+      touchDrag.lastY = touch.clientY;
+      touchDrag.lastTime = event.timeStamp;
+    };
+
+    const finishTouchDrag = (event: TouchEvent) => {
+      if (!touchDrag) return;
+      const drag = touchDrag;
+      touchDrag = null;
+      if (drag.dragStartY === null) return;
+
+      const touch = event.changedTouches[0];
+      const endY = touch?.clientY ?? drag.lastY;
+      const elapsed = event.timeStamp - drag.lastTime;
+      const velocityY =
+        elapsed > 0 ? (endY - drag.lastY) / elapsed : drag.velocityY;
+      const distance = endY - drag.dragStartY;
+      setIsDragging(false);
+      if (distance > 100 || (distance > 24 && velocityY > 0.65)) {
+        closeModal();
+      } else {
+        setDragOffset(0);
+      }
+    };
+
+    const cancelTouchDrag = () => {
+      if (!touchDrag || touchDrag.dragStartY === null) {
+        touchDrag = null;
+        return;
+      }
+      touchDrag = null;
+      setIsDragging(false);
+      setDragOffset(0);
+    };
+
+    scrollArea.addEventListener('touchstart', handleTouchStart, { passive: true });
+    scrollArea.addEventListener('touchmove', handleTouchMove, { passive: false });
+    scrollArea.addEventListener('touchend', finishTouchDrag, { passive: true });
+    scrollArea.addEventListener('touchcancel', cancelTouchDrag, { passive: true });
+
+    return () => {
+      scrollArea.removeEventListener('touchstart', handleTouchStart);
+      scrollArea.removeEventListener('touchmove', handleTouchMove);
+      scrollArea.removeEventListener('touchend', finishTouchDrag);
+      scrollArea.removeEventListener('touchcancel', cancelTouchDrag);
+    };
+  }, [closeModal, isMounted, isVisible]);
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSubmitting(true);
@@ -171,26 +310,125 @@ export function ConsultationRequestModal({
 
   const openModal = () => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    dragRef.current = null;
+    setIsDragging(false);
+    setDragOffset(0);
     setIsVisible(false);
     setIsSubmitted(false);
     setError(null);
     setIsMounted(true);
   };
 
+  const handleDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch' || !event.isPrimary || event.button !== 0) return;
+    if (canScrollUpFromTarget(event.target, event.currentTarget)) return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest('button, a, [contenteditable="true"]')
+    ) {
+      return;
+    }
+
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      lastY: event.clientY,
+      lastTime: event.timeStamp,
+      velocityY: 0,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsDragging(true);
+  };
+
+  const handleDragMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const elapsed = event.timeStamp - drag.lastTime;
+    if (elapsed > 0) drag.velocityY = (event.clientY - drag.lastY) / elapsed;
+    drag.lastY = event.clientY;
+    drag.lastTime = event.timeStamp;
+    setDragOffset(event.clientY - drag.startY);
+  };
+
+  const handleDragEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    dragRef.current = null;
+    setIsDragging(false);
+    const distance = event.clientY - drag.startY;
+    const elapsed = event.timeStamp - drag.lastTime;
+    const velocityY =
+      elapsed > 0 ? (event.clientY - drag.lastY) / elapsed : drag.velocityY;
+    if (distance > 100 || (distance > 24 && velocityY > 0.65)) {
+      closeModal();
+      return;
+    }
+    setDragOffset(0);
+  };
+
+  const handleDragCancel = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setIsDragging(false);
+    setDragOffset(0);
+  };
+
+  const modalHeader = (
+    <header className="border-b border-gray-100 px-5 py-5 sm:px-7">
+      <div
+        aria-hidden="true"
+        className="-mx-5 -mt-5 mb-3 flex h-10 touch-none cursor-grab items-center justify-center active:cursor-grabbing sm:-mx-7"
+      >
+        <span className="h-1 w-10 rounded-full bg-gray-300" />
+      </div>
+      <div className="flex items-start justify-between gap-5">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.15em] text-rose-700">
+            {isServiceDiscussion ? 'Service discussion' : 'Free consultation'}
+          </p>
+          <h2 id={titleId} className="mt-1.5 text-2xl font-bold tracking-tight text-gray-950">
+            {isServiceDiscussion
+              ? `Discuss ${service?.name}`
+              : 'Tell us what you’re working toward.'}
+          </h2>
+          <p id={descriptionId} className="mt-2 max-w-xl text-sm leading-relaxed text-gray-600">
+            {isServiceDiscussion
+              ? `Tell us what you’re working toward with ${service?.name}. We’ll review your request and follow up by email.`
+              : 'Share a little about your business and goals. We’ll review your request and follow up by email.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={closeModal}
+          aria-label={isServiceDiscussion ? 'Close service discussion form' : 'Close consultation form'}
+          className="shrink-0 rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+        >
+          <X aria-hidden="true" size={20} />
+        </button>
+      </div>
+    </header>
+  );
+
   return (
     <>
-      <button
-        type="button"
-        onClick={openModal}
-        className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#be123c] ${
-          isServiceDiscussion
-            ? 'bg-rose-700 hover:bg-rose-800'
-            : 'bg-gradient-to-r from-[#be123c] to-[#111111] hover:from-[#9f1232]'
-        }`}
-      >
-        {isServiceDiscussion ? 'Discuss your goals' : 'Free Consultation'}
-        {isServiceDiscussion && <ArrowRight aria-hidden="true" size={16} />}
-      </button>
+      {renderTrigger ? (
+        renderTrigger(openModal)
+      ) : (
+        <button
+          type="button"
+          onClick={openModal}
+          className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#be123c] ${
+            isServiceDiscussion
+              ? 'bg-rose-700 hover:bg-rose-800'
+              : 'bg-gradient-to-r from-[#be123c] to-[#111111] hover:from-[#9f1232]'
+          }`}
+        >
+          {isServiceDiscussion ? 'Discuss your goals' : 'Free Consultation'}
+          {isServiceDiscussion && <ArrowRight aria-hidden="true" size={16} />}
+        </button>
+      )}
 
       {isMounted &&
         typeof document !== 'undefined' &&
@@ -211,70 +449,66 @@ export function ConsultationRequestModal({
               aria-describedby={descriptionId}
               data-theme-surface="dialog"
               tabIndex={-1}
-              className={`flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl outline-none transition-transform duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none sm:rounded-3xl ${
+              className={`flex max-h-[96dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl outline-none ${
+                isDragging
+                  ? 'transition-none'
+                  : 'transition-transform duration-300 ease-out motion-reduce:transition-none'
+              } motion-reduce:transform-none sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl ${
                 isVisible ? 'translate-y-0' : 'translate-y-full'
               }`}
+              style={
+                isVisible && dragOffset !== 0
+                  ? { transform: `translateY(${dragOffset}px)` }
+                  : undefined
+              }
             >
-              <header className="flex items-start justify-between gap-5 border-b border-gray-100 px-5 py-5 sm:px-7">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.15em] text-rose-700">
-                    {isServiceDiscussion ? 'Service discussion' : 'Free consultation'}
-                  </p>
-                  <h2
-                    id={titleId}
-                    className="mt-1.5 text-2xl font-bold tracking-tight text-gray-950"
-                  >
-                    {isServiceDiscussion
-                      ? `Discuss ${service?.name}`
-                      : 'Tell us what you’re working toward.'}
-                  </h2>
-                  <p
-                    id={descriptionId}
-                    className="mt-2 max-w-xl text-sm leading-relaxed text-gray-600"
-                  >
-                    {isServiceDiscussion
-                      ? `Tell us what you’re working toward with ${service?.name}. We’ll review your request and follow up by email.`
-                      : 'Share a little about your business and goals. We’ll review your request and follow up by email.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  aria-label={isServiceDiscussion ? 'Close service discussion form' : 'Close consultation form'}
-                  className="shrink-0 rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
-                >
-                  <X aria-hidden="true" size={20} />
-                </button>
-              </header>
-
               {isSubmitted ? (
-                <div className="overflow-y-auto p-6 sm:p-8" role="status" aria-live="polite">
-                  <div className="mx-auto flex max-w-lg flex-col items-center py-8 text-center">
-                    <span className="rounded-full bg-emerald-50 p-4 text-emerald-700">
-                      <CheckCircle2 aria-hidden="true" size={30} />
-                    </span>
-                    <h3 className="mt-5 text-xl font-bold text-gray-950">
-                      {isServiceDiscussion
-                        ? 'Your service discussion request has been received.'
-                        : 'Your consultation request has been received.'}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                      {successMessage}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={closeModal}
-                      className="mt-6 inline-flex items-center gap-2 rounded-xl bg-rose-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-rose-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
-                    >
-                      Done
-                      <ArrowRight aria-hidden="true" size={16} />
-                    </button>
+                <div
+                  ref={scrollAreaRef}
+                  className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                  onPointerDown={handleDragStart}
+                  onPointerMove={handleDragMove}
+                  onPointerUp={handleDragEnd}
+                  onPointerCancel={handleDragCancel}
+                >
+                  {modalHeader}
+                  <div className="p-6 sm:p-8" role="status" aria-live="polite">
+                    <div className="mx-auto flex max-w-lg flex-col items-center py-8 text-center">
+                      <span className="rounded-full bg-emerald-50 p-4 text-emerald-700">
+                        <CheckCircle2 aria-hidden="true" size={30} />
+                      </span>
+                      <h3 className="mt-5 text-xl font-bold text-gray-950">
+                        {isServiceDiscussion
+                          ? 'Your service discussion request has been received.'
+                          : 'Your consultation request has been received.'}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                        {successMessage}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={closeModal}
+                        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-rose-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-rose-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+                      >
+                        Done
+                        <ArrowRight aria-hidden="true" size={16} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ) : (
                 <form ref={formRef} onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-                  <div className="overflow-y-auto px-5 py-5 sm:px-7">
-                    <div className="grid gap-4 sm:grid-cols-2">
+                  <div
+                    ref={scrollAreaRef}
+                    className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                    onPointerDown={handleDragStart}
+                    onPointerMove={handleDragMove}
+                    onPointerUp={handleDragEnd}
+                    onPointerCancel={handleDragCancel}
+                  >
+                    {modalHeader}
+                    <div className="px-5 py-5 sm:px-7">
+                      <div className="grid gap-4 sm:grid-cols-2">
                       <div>
                         <label
                           htmlFor="consultation-name"
@@ -439,40 +673,41 @@ export function ConsultationRequestModal({
                       </div>
                     </div>
 
-                    <div className="sr-only" aria-hidden="true">
-                      <label htmlFor="consultation-website-confirmation">Leave this field blank</label>
-                      <input
-                        id="consultation-website-confirmation"
-                        name="website"
-                        type="text"
-                        tabIndex={-1}
-                        autoComplete="off"
-                      />
+                        <div className="sr-only" aria-hidden="true">
+                          <label htmlFor="consultation-website-confirmation">Leave this field blank</label>
+                          <input
+                            id="consultation-website-confirmation"
+                            name="website"
+                            type="text"
+                            tabIndex={-1}
+                            autoComplete="off"
+                          />
+                        </div>
+
+                        {error && (
+                          <p
+                            className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                            role="alert"
+                          >
+                            {error}
+                          </p>
+                        )}
+
+                        <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-gray-600">
+                          <input
+                            type="checkbox"
+                            name="consent"
+                            required
+                            disabled={isSubmitting}
+                            className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 accent-rose-700 focus:ring-rose-600"
+                          />
+                          <span>
+                            I agree that Calsiter may contact me about this {isServiceDiscussion ? 'service discussion' : 'consultation'} request.
+                            <span className="ml-1 text-rose-700">*</span>
+                          </span>
+                        </label>
+                      </div>
                     </div>
-
-                    {error && (
-                      <p
-                        className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                        role="alert"
-                      >
-                        {error}
-                      </p>
-                    )}
-
-                    <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-gray-600">
-                      <input
-                        type="checkbox"
-                        name="consent"
-                        required
-                        disabled={isSubmitting}
-                        className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 accent-rose-700 focus:ring-rose-600"
-                      />
-                      <span>
-                        I agree that Calsiter may contact me about this {isServiceDiscussion ? 'service discussion' : 'consultation'} request.
-                        <span className="ml-1 text-rose-700">*</span>
-                      </span>
-                    </label>
-                  </div>
 
                   <footer className="flex flex-col-reverse gap-3 border-t border-gray-100 bg-gray-50/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
                     <p className="text-xs leading-relaxed text-gray-500">

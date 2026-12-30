@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { generateGeminiStructuredOutput } from '@/lib/ai/gemini';
+import { isAiRateLimited } from '@/lib/ai/rateLimit';
 import {
   askDataAdviceSchema,
   askDataAnswerSchema,
@@ -10,15 +12,7 @@ import {
   type AskDataPlan,
 } from '@/lib/intelligence/askData';
 
-const MODEL = 'gemini-3.5-flash-lite';
 const REQUEST_LIMIT_BYTES = 48 * 1024;
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_REQUESTS = 10;
-const MAX_RATE_LIMIT_KEYS = 2_000;
-const GEMINI_MAX_ATTEMPTS = 3;
-const GEMINI_ATTEMPT_TIMEOUT_MS = 9_000;
-const GEMINI_MAX_RETRY_DELAY_MS = 1_000;
-const rateLimitBuckets = new Map<string, { startedAt: number; count: number }>();
 
 function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return NextResponse.json(body, {
@@ -171,212 +165,6 @@ const adviceResponseSchema = {
   required: ['overview', 'findings', 'recommendations', 'caveats'],
 };
 
-type GeminiResult =
-  | { value: unknown }
-  | { failure: { status: number; message: string } };
-
-function retryAfterDelayMs(response: Response): number | null {
-  const retryAfter = response.headers.get('retry-after');
-  if (!retryAfter) return null;
-
-  const seconds = Number(retryAfter);
-  const delayMs = Number.isFinite(seconds)
-    ? seconds * 1_000
-    : Date.parse(retryAfter) - Date.now();
-  return Number.isFinite(delayMs) ? Math.max(0, delayMs) : null;
-}
-
-function retryDelayMs(attempt: number, response?: Response): number | null {
-  const providerDelay = response ? retryAfterDelayMs(response) : null;
-  if (providerDelay !== null) {
-    return providerDelay <= GEMINI_MAX_RETRY_DELAY_MS ? providerDelay : null;
-  }
-
-  const exponentialLimit = Math.min(250 * 2 ** (attempt - 1), GEMINI_MAX_RETRY_DELAY_MS);
-  return Math.floor(Math.random() * (exponentialLimit + 1));
-}
-
-async function generateStructuredOutput(
-  apiKey: string,
-  instruction: string,
-  input: string,
-  outputSchema: typeof responseSchema | typeof answerResponseSchema | typeof adviceResponseSchema,
-  maxOutputTokens: number,
-): Promise<GeminiResult> {
-  const requestUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
-  const requestBody = JSON.stringify({
-    systemInstruction: { parts: [{ text: instruction }] },
-    contents: [{ role: 'user', parts: [{ text: input }] }],
-    generationConfig: {
-      temperature: 0.1,
-      maxOutputTokens,
-      responseMimeType: 'application/json',
-      responseSchema: outputSchema,
-    },
-  });
-  let response: Response | undefined;
-  let finalNetworkError: 'timeout' | 'network' | undefined;
-  let attemptsMade = 0;
-
-  for (let attempt = 1; attempt <= GEMINI_MAX_ATTEMPTS; attempt += 1) {
-    response = undefined;
-    attemptsMade = attempt;
-    try {
-      response = await fetch(requestUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: requestBody,
-        cache: 'no-store',
-        signal: AbortSignal.timeout(GEMINI_ATTEMPT_TIMEOUT_MS),
-      });
-      finalNetworkError = undefined;
-    } catch (error) {
-      finalNetworkError = error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'network';
-      if (attempt === GEMINI_MAX_ATTEMPTS) break;
-
-      const delay = retryDelayMs(attempt) ?? 0;
-      console.warn(
-        `[intelligence/ask] Gemini ${finalNetworkError} error on attempt ${attempt}/${GEMINI_MAX_ATTEMPTS}; retrying`,
-      );
-      await new Promise((resolve) => setTimeout(resolve, delay));
-      continue;
-    }
-
-    if (response.ok) break;
-
-    const retryable =
-      response.status === 408 ||
-      response.status === 429 ||
-      (response.status >= 500 && response.status < 600);
-    if (!retryable || attempt === GEMINI_MAX_ATTEMPTS) break;
-
-    const delay = retryDelayMs(attempt, response);
-    if (delay === null) {
-      console.warn(
-        `[intelligence/ask] Gemini returned HTTP ${response.status} with a Retry-After beyond the retry budget`,
-      );
-      break;
-    }
-
-    console.warn(
-      `[intelligence/ask] Gemini returned HTTP ${response.status} on attempt ${attempt}/${GEMINI_MAX_ATTEMPTS}; retrying`,
-    );
-    await new Promise((resolve) => setTimeout(resolve, delay));
-  }
-
-  if (!response && finalNetworkError) {
-    console.error(
-      `[intelligence/ask] Gemini ${finalNetworkError} error after ${GEMINI_MAX_ATTEMPTS} attempts`,
-    );
-    return {
-      failure: {
-        status: finalNetworkError === 'timeout' ? 504 : 502,
-        message: finalNetworkError === 'timeout'
-          ? 'Gemini took too long to respond. Please try again.'
-          : 'Could not reach Gemini. Please try again.',
-      },
-    };
-  }
-
-  if (!response?.ok) {
-    if (!response) {
-      console.error('[intelligence/ask] Gemini request ended without a response');
-      return { failure: { status: 502, message: 'Could not reach Gemini. Please try again.' } };
-    }
-
-    console.error(
-      `[intelligence/ask] Gemini returned HTTP ${response.status} after ${attemptsMade} attempt(s)`,
-    );
-    const message = response.status === 429
-      ? 'Gemini is rate-limiting this API key or its quota is exhausted. Wait briefly or check usage and quota in Google AI Studio.'
-      : response.status === 401 || response.status === 403
-        ? 'Google rejected the Gemini API key or its permissions. Check the key and API access in Google AI Studio.'
-        : response.status === 404
-          ? 'Google could not find the configured Gemini model. Check the model name and API version.'
-          : response.status === 408
-            ? 'Gemini took too long to respond. Please try again.'
-            : response.status >= 500
-              ? 'Google Gemini is temporarily unavailable. Please try again shortly.'
-              : 'Google Gemini rejected this request. Check the model configuration and try again.';
-    return {
-      failure: {
-        status: response.status === 429 ? 429 : response.status === 408 ? 504 : response.status >= 500 ? 503 : 502,
-        message,
-      },
-    };
-  }
-
-  let responseBody: unknown;
-  try {
-    responseBody = await response.json() as unknown;
-  } catch {
-    console.error('[intelligence/ask] Gemini returned invalid JSON');
-    return { failure: { status: 502, message: 'Gemini returned an unreadable response.' } };
-  }
-
-  const generatedText = textFromResponse(responseBody);
-  if (!generatedText) {
-    console.error('[intelligence/ask] Gemini returned no structured output');
-    return { failure: { status: 502, message: 'Gemini returned an empty response. Please try again.' } };
-  }
-
-  try {
-    return { value: JSON.parse(generatedText) as unknown };
-  } catch {
-    console.error('[intelligence/ask] Gemini returned malformed structured output');
-    return { failure: { status: 502, message: 'Gemini returned invalid structured output. Please try again.' } };
-  }
-}
-
-function rateLimitKey(request: Request): string {
-  return (
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip')?.trim() ||
-    'unknown'
-  ).slice(0, 128);
-}
-
-function isRateLimited(request: Request): boolean {
-  const now = Date.now();
-  const key = rateLimitKey(request);
-  const current = rateLimitBuckets.get(key);
-
-  if (current && now - current.startedAt < RATE_LIMIT_WINDOW_MS) {
-    if (current.count >= RATE_LIMIT_REQUESTS) return true;
-    current.count += 1;
-    return false;
-  }
-
-  if (rateLimitBuckets.size >= MAX_RATE_LIMIT_KEYS) {
-    for (const [bucketKey, bucket] of rateLimitBuckets) {
-      if (now - bucket.startedAt >= RATE_LIMIT_WINDOW_MS) rateLimitBuckets.delete(bucketKey);
-    }
-    if (rateLimitBuckets.size >= MAX_RATE_LIMIT_KEYS && !current) return true;
-  }
-  rateLimitBuckets.set(key, { startedAt: now, count: 1 });
-  return false;
-}
-
-function textFromResponse(value: unknown): string | null {
-  if (!value || typeof value !== 'object' || !('candidates' in value)) return null;
-  const candidates = (value as { candidates?: unknown }).candidates;
-  if (!Array.isArray(candidates) || !candidates.length) return null;
-  const first = candidates[0];
-  if (!first || typeof first !== 'object' || !('content' in first)) return null;
-  const content = (first as { content?: unknown }).content;
-  if (!content || typeof content !== 'object' || !('parts' in content)) return null;
-  const parts = (content as { parts?: unknown }).parts;
-  if (!Array.isArray(parts)) return null;
-  const textPart = parts.find(
-    (part): part is { text: string } =>
-      Boolean(part) && typeof part === 'object' && 'text' in part && typeof part.text === 'string',
-  );
-  return textPart?.text ?? null;
-}
-
 export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -386,7 +174,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (isRateLimited(request)) {
+  if (isAiRateLimited(request)) {
     return jsonResponse(
       { error: 'Too many AI requests. Please wait a minute and try again.' },
       429,
@@ -426,12 +214,14 @@ export async function POST(request: Request) {
       return jsonResponse({ error: 'Dataset field IDs must be unique.' }, 400);
     }
 
-    const generated = await generateStructuredOutput(
+    const generated = await generateGeminiStructuredOutput(
       apiKey,
       systemInstruction,
       JSON.stringify({ history, question, rowCount, columns }),
       responseSchema,
       1024,
+      0.1,
+      'intelligence/ask',
     );
     if ('failure' in generated) {
       return jsonResponse({ error: generated.failure.message }, generated.failure.status);
@@ -466,12 +256,14 @@ export async function POST(request: Request) {
       return jsonResponse({ error: 'Evidence IDs must be unique.' }, 400);
     }
 
-    const generated = await generateStructuredOutput(
+    const generated = await generateGeminiStructuredOutput(
       apiKey,
       answerSystemInstruction,
       JSON.stringify({ history, question, evidence }),
       answerResponseSchema,
       512,
+      0.1,
+      'intelligence/ask',
     );
     if ('failure' in generated) {
       return jsonResponse({ error: generated.failure.message }, generated.failure.status);
@@ -491,12 +283,14 @@ export async function POST(request: Request) {
   if (new Set(columns.map((column) => column.id)).size !== columns.length) {
     return jsonResponse({ error: 'Dataset field IDs must be unique.' }, 400);
   }
-  const generated = await generateStructuredOutput(
+  const generated = await generateGeminiStructuredOutput(
     apiKey,
     adviceSystemInstruction,
     JSON.stringify({ history, question, columns, evidence }),
     adviceResponseSchema,
     2048,
+    0.1,
+    'intelligence/ask',
   );
   if ('failure' in generated) {
     return jsonResponse({ error: generated.failure.message }, generated.failure.status);

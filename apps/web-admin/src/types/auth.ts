@@ -26,7 +26,7 @@ export interface User {
   middleName?: string | null;
   nameExtension?: string | null;
   username?: string | null;
-  role: 'admin' | 'instructor' | 'trainee' | 'service';
+  role: 'admin' | 'instructor' | 'trainee' | 'service' | 'member';
   isActive?: boolean | null;
   gender?: string | null;
   civilStatus?: string | null;
@@ -203,7 +203,7 @@ export interface AuthEventData {
 // ROLE CHECKING UTILITIES
 // ========================================
 
-export type UserRole = 'admin' | 'instructor' | 'trainee' | 'service';
+export type UserRole = 'admin' | 'instructor' | 'trainee' | 'service' | 'member';
 
 export interface RolePermissions {
   canAccessAdminPanel: boolean;

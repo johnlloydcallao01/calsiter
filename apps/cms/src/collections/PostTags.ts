@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { adminOnly } from '../access'
+import { bustPublicHomeContentCache } from '../utils/dashboardCache'
 
 export const PostTags: CollectionConfig = {
   slug: 'post-tags',
@@ -49,5 +50,7 @@ export const PostTags: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [async () => { await bustPublicHomeContentCache() }],
+    afterDelete: [async () => { await bustPublicHomeContentCache() }],
   },
 }

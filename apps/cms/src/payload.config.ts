@@ -28,6 +28,8 @@ import { merchantViewHandler } from './endpoints/merchantView'
 import { PAYMONGO_STATEMENT_DESCRIPTOR } from './services/paymongo'
 import { sendOrderHelp } from './endpoints/sendOrderHelp'
 import { websiteContactHandler } from './endpoints/websiteContact'
+import { publicCommentsHandler } from './endpoints/publicComments'
+import { publicHomeContentHandler } from './endpoints/publicHomeContent'
 import { paymongoWebhook } from './endpoints/paymongoWebhook'
 import { couponsValidateHandler } from './endpoints/couponsValidate'
 import { couponsAttachHandler } from './endpoints/couponsAttach'
@@ -50,6 +52,7 @@ import { Addresses } from './collections/Addresses'
 import { Media } from './collections/Media'
 import { AuditAttachments } from './collections/AuditAttachments'
 import { Posts } from './collections/Posts'
+import { Comments } from './collections/Comments'
 import { PostCategories } from './collections/PostCategories'
 import { PostTags } from './collections/PostTags'
 import { Services } from './collections/Services'
@@ -161,6 +164,7 @@ export default buildConfig({
     ServiceDiscussionRequests,
     Tools,
     Posts,
+    Comments,
 
     // Notifications
     NotificationTemplates,
@@ -274,6 +278,16 @@ export default buildConfig({
   // ENTERPRISE-GRADE AUTHENTICATION ENDPOINTS
   // ========================================
   endpoints: [
+    {
+      path: '/public-home-content',
+      method: 'get',
+      handler: publicHomeContentHandler,
+    },
+    {
+      path: '/public-comments',
+      method: 'get',
+      handler: publicCommentsHandler,
+    },
     {
       path: '/refresh-token',
       method: 'post',

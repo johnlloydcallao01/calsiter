@@ -38,6 +38,7 @@ export function SearchResults({
   onClearRecent,
   onRemoveRecent,
   onViewAll,
+  layout = 'dropdown',
 }: {
   suggestions: SearchSuggestion[];
   results: SearchResult[];
@@ -51,9 +52,16 @@ export function SearchResults({
   onClearRecent: () => void;
   onRemoveRecent: (query: string) => void;
   onViewAll: () => void;
+  layout?: 'dropdown' | 'fullScreen';
 }) {
   return (
-    <div className="absolute left-0 right-0 top-full mt-1 z-50 max-h-[420px] overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+    <div
+      className={
+        layout === 'fullScreen'
+          ? 'w-full bg-white'
+          : 'absolute left-0 right-0 top-full z-50 mt-1 max-h-[420px] overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg'
+      }
+    >
       {isLoading && (
         <div className="flex items-center justify-center py-6">
           <div
@@ -76,7 +84,7 @@ export function SearchResults({
                   <Clock className="h-3.5 w-3.5 text-gray-400" />
                   <span>{search}</span>
                 </button>
-                <button type="button" aria-label={`Remove ${search}`} onClick={() => onRemoveRecent(search)} className="p-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <button type="button" aria-label={`Remove ${search}`} onClick={() => onRemoveRecent(search)} className="p-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100">
                   <X className="h-3 w-3 text-gray-400" />
                 </button>
               </div>
@@ -92,7 +100,7 @@ export function SearchResults({
             {suggestions.map((suggestion, index) => (
               <button
                 type="button"
-                key={suggestion.id}
+                key={`${suggestion.type}-${suggestion.id}`}
                 onClick={() => onSelectSuggestion(suggestion.href)}
                 className={`flex w-full items-center gap-3 rounded px-2 py-2 text-left text-sm transition-colors ${activeIndex === index ? 'bg-gray-100' : 'hover:bg-gray-50'}`}
               >
