@@ -9,9 +9,9 @@ export function MainLayoutClient({ children }: { children: React.ReactNode }) {
   const toggleSidebar = () => setSidebarOpen((open) => !open);
   const pathname = usePathname();
   const isDedicatedDetailPage =
-    /^\/(?:blog|case-studies|portfolios|services)\/[^/]+\/?$/.test(pathname);
+    /^\/(?:blog|case-studies|portfolios|services|tools)\/[^/]+\/?$/.test(pathname);
   const hasMobileDetailHeader =
-    /^\/(?:blog|case-studies|portfolios|services)\/[^/]+\/?$/.test(pathname);
+    /^\/(?:blog|case-studies|portfolios|services|tools)\/[^/]+\/?$/.test(pathname);
 
   return (
     <div className="min-h-screen bg-gray-50">

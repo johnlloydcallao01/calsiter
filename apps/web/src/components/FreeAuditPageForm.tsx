@@ -108,6 +108,7 @@ export function FreeAuditPageForm() {
   if (isSubmitted) {
     return (
       <div
+        data-theme-surface="form-success"
         className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:p-6"
         role="status"
         aria-live="polite"

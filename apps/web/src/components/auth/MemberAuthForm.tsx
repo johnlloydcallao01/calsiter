@@ -238,6 +238,17 @@ export function MemberAuthForm({ mode, redirectTo }: MemberAuthFormProps) {
               </div>
             )}
 
+            {!isSignup && (
+            <div className="-mt-1 text-right">
+              <Link
+                href="/signin/forgot-password"
+                className="text-sm font-medium text-rose-700 hover:text-rose-800"
+              >
+                Forgot password?
+              </Link>
+            </div>
+            )}
+
             <button
               type="submit"
               disabled={isSubmitting}

@@ -30,11 +30,38 @@ export function ChartView({
   const [mapLoading, setMapLoading] = useState(visualization.type === 'map');
   const [mapError, setMapError] = useState<string | null>(null);
   const [darkMode, setDarkMode] = useState(false);
+  const [isCompact, setIsCompact] = useState(false);
+  const resolvedHeight = isCompact ? Math.min(height, 360) : height;
   const option = buildChartOption(dataset, visualization, darkMode);
   const onChartReady = useCallback((chart: EChartsInstance) => {
     chartRef.current = chart;
     onReady?.(chart);
   }, [onReady]);
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 639px)');
+    const update = () => setIsCompact(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    let frame: number | undefined;
+    const observer = new ResizeObserver(() => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        chartRef.current?.resize();
+      });
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -84,11 +111,11 @@ export function ChartView({
   return (
     <div
       ref={containerRef}
-      className="min-w-0"
-      style={{ minHeight: Math.max(height, 300) + (showToolbar ? 40 : 0) }}
+      className="min-w-0 max-w-full"
+      style={{ minHeight: Math.max(resolvedHeight, 300) + (showToolbar ? 40 : 0) }}
     >
       {showToolbar && (
-        <div className="mb-2 flex justify-end gap-2">
+        <div className="mb-2 flex flex-wrap justify-end gap-2">
           <button
             type="button"
             onClick={() => exportChart('png')}
@@ -121,9 +148,9 @@ export function ChartView({
         </div>
       )}
       {mapLoading ? (
-        <div role="status" className="grid place-items-center text-sm text-gray-500" style={{ height }}>Loading local geographic data…</div>
+        <div role="status" className="grid place-items-center text-sm text-gray-500" style={{ height: resolvedHeight }}>Loading local geographic data…</div>
       ) : mapError ? (
-        <div role="alert" className="grid place-items-center rounded-lg bg-rose-50 px-5 text-center text-sm text-rose-800" style={{ height }}>Could not load the bundled world map: {mapError}</div>
+        <div role="alert" className="grid place-items-center rounded-lg bg-rose-50 px-5 text-center text-sm text-rose-800" style={{ height: resolvedHeight }}>Could not load the bundled world map: {mapError}</div>
       ) : (
         <ReactECharts
           option={option}
@@ -131,7 +158,7 @@ export function ChartView({
           lazyUpdate
           onChartReady={onChartReady}
           opts={{ renderer: 'svg' }}
-          style={{ height, width: '100%' }}
+          style={{ height: resolvedHeight, width: '100%' }}
         />
       )}
     </div>

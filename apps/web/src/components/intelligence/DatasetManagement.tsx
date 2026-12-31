@@ -49,10 +49,10 @@ function DatasetCard({ dataset }: { dataset: Dataset }) {
   }
 
   return (
-    <article className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+    <article className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <Link href={appPath(`datasets/${dataset.id}`)} className="text-base font-semibold text-gray-900 hover:text-rose-700">
+          <Link href={appPath(`datasets/${dataset.id}`)} className="break-words text-base font-semibold text-gray-900 hover:text-rose-700">
             {dataset.name}
           </Link>
           <p className="mt-1 line-clamp-2 text-sm text-gray-500">
@@ -62,7 +62,7 @@ function DatasetCard({ dataset }: { dataset: Dataset }) {
             {dataset.rows.length.toLocaleString()} records · {dataset.columns.length} fields · Updated {formatDate(dataset.updatedAt)}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 sm:shrink-0">
           <LinkButton href={appPath(`datasets/${dataset.id}/analytics`)} variant="secondary" className="min-h-9 px-3 py-1 text-xs">
             Analyze
           </LinkButton>
@@ -78,7 +78,7 @@ function DatasetCard({ dataset }: { dataset: Dataset }) {
           value={dataset.projectId ?? ''}
           disabled={busy}
           onChange={(event) => void run(() => assignDatasetToProject(dataset.id, event.target.value || undefined))}
-          className="min-h-9 max-w-56 rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-700"
+          className="min-h-9 w-full min-w-0 rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-700 sm:w-auto sm:max-w-56"
         >
           <option value="">No project</option>
           {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
@@ -223,7 +223,7 @@ export function NewDatasetPage() {
               <p className="mt-1.5 text-xs text-gray-500">Separate field names with commas or line breaks. You can change names and types later.</p>
             </div>
             {error && <ErrorNotice>{error}</ErrorNotice>}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create dataset'}</Button>
               <LinkButton href={appPath('datasets')} variant="secondary">Cancel</LinkButton>
             </div>
@@ -358,8 +358,8 @@ export function ImportDatasetPage() {
               placeholder={'Date\\tDistance\\tDuration\\n2026-06-01\\t5.2\\t00:28:40'}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-xs focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-100"
             />
-            <div className="mt-3 flex flex-wrap gap-2">
-              <input value={name} onChange={(event) => setName(event.target.value)} aria-label="Pasted dataset name" placeholder="Dataset name" className="min-h-10 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-sm focus:border-rose-500 focus:outline-none" />
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <input value={name} onChange={(event) => setName(event.target.value)} aria-label="Pasted dataset name" placeholder="Dataset name" className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 text-sm focus:border-rose-500 focus:outline-none sm:flex-1" />
               <Button variant="secondary" onClick={createFromPaste}>Preview pasted data</Button>
             </div>
           </Panel>
@@ -467,8 +467,8 @@ export function DatasetDetailPage({ datasetId }: { datasetId: string }) {
             <div className="divide-y divide-gray-100">
               {dataset.columns.map((column) => (
                 <div key={column.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                  <span className="truncate text-sm font-medium text-gray-800">{column.name}</span>
-                  <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">
+                  <span className="min-w-0 truncate text-sm font-medium text-gray-800">{column.name}</span>
+                  <span className="max-w-[55%] shrink-0 truncate rounded-full bg-gray-100 px-2.5 py-1 text-right text-xs text-gray-600">
                     {fieldTypeLabels[column.type]}{column.unit ? ` · ${column.unit}` : ''}
                   </span>
                 </div>

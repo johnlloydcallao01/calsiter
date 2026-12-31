@@ -134,6 +134,7 @@ import * as migration_20261229_130148 from './20261229_130148';
 import * as migration_20261230_104900_add_member_role from './20261230_104900_add_member_role';
 import * as migration_20261230_111900_add_post_comments from './20261230_111900_add_post_comments';
 import * as migration_20261230_154000_generalize_post_comments from './20261230_154000_generalize_post_comments';
+import * as migration_20261231_020755 from './20261231_020755';
 
 export const migrations = [
   {
@@ -815,5 +816,10 @@ export const migrations = [
     up: migration_20261230_154000_generalize_post_comments.up,
     down: migration_20261230_154000_generalize_post_comments.down,
     name: '20261230_154000_generalize_post_comments',
+  },
+  {
+    up: migration_20261231_020755.up,
+    down: migration_20261231_020755.down,
+    name: '20261231_020755'
   },
 ];

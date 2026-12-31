@@ -345,7 +345,7 @@ export function DatasetExplorerPage({
               <span className="sr-only">Search records</span>
               <input type="search" value={globalFilter} onChange={(event) => setGlobalFilter(event.target.value)} placeholder="Search all fields…" className="min-h-10 w-full rounded-lg border border-gray-300 px-3 text-sm focus:border-rose-500 focus:outline-none" />
             </label>
-            <select value={columnFilterId} onChange={(event) => { setColumnFilterId(event.target.value); setColumnFilterValue(''); table.getColumn(event.target.value)?.setFilterValue(''); }} aria-label="Filter field" className="min-h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm">
+            <select value={columnFilterId} onChange={(event) => { setColumnFilterId(event.target.value); setColumnFilterValue(''); table.getColumn(event.target.value)?.setFilterValue(''); }} aria-label="Filter field" className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 text-sm md:w-auto md:max-w-56">
               <option value="">Filter by field…</option>
               {dataset.columns.map((column) => <option key={column.id} value={column.id}>{column.name}</option>)}
             </select>
@@ -358,9 +358,9 @@ export function DatasetExplorerPage({
               disabled={!columnFilterId}
               placeholder="Contains…"
               aria-label="Filter value"
-              className="min-h-10 rounded-lg border border-gray-300 px-3 text-sm disabled:bg-gray-100"
+              className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 text-sm disabled:bg-gray-100 md:w-44 lg:w-56"
             />
-            <Button variant="secondary" disabled={busy} onClick={() => void run(() => addRecord(dataset.id), 'A new record was added.')}>Add record</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => void run(() => addRecord(dataset.id), 'A new record was added.')} className="w-full md:w-auto">Add record</Button>
           </div>
           <div ref={scrollRef} className="max-h-[62vh] min-h-64 overflow-auto rounded-lg border border-gray-200">
             <table className="grid min-w-full border-collapse text-left text-sm" style={{ minWidth: `${dataset.columns.length * 180 + 92}px` }}>
@@ -420,51 +420,51 @@ export function DatasetExplorerPage({
             </div>
             <form onSubmit={(event) => void submitFill(event)} className="rounded-lg border border-gray-200 p-4">
               <h3 className="text-sm font-semibold text-gray-900">Fill missing values</h3>
-              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                <select name="fill-field" required defaultValue={firstColumnId} className="min-h-10 rounded-lg border border-gray-300 bg-white px-2 text-sm">
+              <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <select name="fill-field" required defaultValue={firstColumnId} className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-2 text-sm">
                   {dataset.columns.map((column) => <option key={column.id} value={column.id}>{column.name}</option>)}
                 </select>
-                <input name="fill-value" required placeholder="Fill with…" className="min-h-10 rounded-lg border border-gray-300 px-3 text-sm" />
-                <Button variant="secondary" disabled={busy}>Fill</Button>
+                <input name="fill-value" required placeholder="Fill with…" className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 text-sm" />
+                <Button variant="secondary" disabled={busy} className="w-full sm:w-auto">Fill</Button>
               </div>
             </form>
             <form onSubmit={(event) => void submitReplace(event)} className="rounded-lg border border-gray-200 p-4">
               <h3 className="text-sm font-semibold text-gray-900">Correct inconsistent values</h3>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <select name="replace-field" required defaultValue={firstColumnId} className="min-h-10 rounded-lg border border-gray-300 bg-white px-2 text-sm">
+                <select name="replace-field" required defaultValue={firstColumnId} className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-2 text-sm">
                   {dataset.columns.map((column) => <option key={column.id} value={column.id}>{column.name}</option>)}
                 </select>
-                <input name="find" required placeholder="Find exact value" className="min-h-10 rounded-lg border border-gray-300 px-3 text-sm" />
-                <input name="replacement" placeholder="Replace with (blank allowed)" className="min-h-10 rounded-lg border border-gray-300 px-3 text-sm" />
-                <Button variant="secondary" disabled={busy}>Replace values</Button>
+                <input name="find" required placeholder="Find exact value" className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 text-sm" />
+                <input name="replacement" placeholder="Replace with (blank allowed)" className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 text-sm" />
+                <Button variant="secondary" disabled={busy} className="w-full sm:w-auto">Replace values</Button>
               </div>
             </form>
             <form onSubmit={(event) => void submitSplit(event)} className="rounded-lg border border-gray-200 p-4">
               <h3 className="text-sm font-semibold text-gray-900">Split a field</h3>
               <p className="mt-1 text-xs text-gray-500">Creates two new text fields; the original field is retained.</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <select name="split-field" required defaultValue={firstColumnId} className="min-h-10 rounded-lg border border-gray-300 bg-white px-2 text-sm">
+                <select name="split-field" required defaultValue={firstColumnId} className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-2 text-sm">
                   {dataset.columns.map((column) => <option key={column.id} value={column.id}>{column.name}</option>)}
                 </select>
-                <input name="delimiter" required placeholder="Delimiter, e.g. comma" className="min-h-10 rounded-lg border border-gray-300 px-3 text-sm" />
-                <input name="first-name" required placeholder="First new field" className="min-h-10 rounded-lg border border-gray-300 px-3 text-sm" />
-                <input name="second-name" required placeholder="Second new field" className="min-h-10 rounded-lg border border-gray-300 px-3 text-sm" />
-                <Button variant="secondary" disabled={busy} className="sm:col-span-2">Split field</Button>
+                <input name="delimiter" required placeholder="Delimiter, e.g. comma" className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 text-sm" />
+                <input name="first-name" required placeholder="First new field" className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 text-sm" />
+                <input name="second-name" required placeholder="Second new field" className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 text-sm" />
+                <Button variant="secondary" disabled={busy} className="w-full sm:col-span-2">Split field</Button>
               </div>
             </form>
             <form onSubmit={(event) => void submitMerge(event)} className="rounded-lg border border-gray-200 p-4">
               <h3 className="text-sm font-semibold text-gray-900">Merge two fields</h3>
               <p className="mt-1 text-xs text-gray-500">Creates a new text field and keeps both source fields.</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <select name="merge-first" required defaultValue={firstColumnId} className="min-h-10 rounded-lg border border-gray-300 bg-white px-2 text-sm">
+                <select name="merge-first" required defaultValue={firstColumnId} className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-2 text-sm">
                   {dataset.columns.map((column) => <option key={column.id} value={column.id}>{column.name}</option>)}
                 </select>
-                <select name="merge-second" required defaultValue={dataset.columns[1]?.id ?? firstColumnId} className="min-h-10 rounded-lg border border-gray-300 bg-white px-2 text-sm">
+                <select name="merge-second" required defaultValue={dataset.columns[1]?.id ?? firstColumnId} className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-2 text-sm">
                   {dataset.columns.map((column) => <option key={column.id} value={column.id}>{column.name}</option>)}
                 </select>
-                <input name="merge-name" required placeholder="New field name" className="min-h-10 rounded-lg border border-gray-300 px-3 text-sm" />
-                <input name="separator" placeholder="Separator (space by default)" className="min-h-10 rounded-lg border border-gray-300 px-3 text-sm" />
-                <Button variant="secondary" disabled={busy} className="sm:col-span-2">Merge fields</Button>
+                <input name="merge-name" required placeholder="New field name" className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 text-sm" />
+                <input name="separator" placeholder="Separator (space by default)" className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 px-3 text-sm" />
+                <Button variant="secondary" disabled={busy} className="w-full sm:col-span-2">Merge fields</Button>
               </div>
             </form>
           </div>

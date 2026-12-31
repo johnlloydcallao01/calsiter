@@ -23,6 +23,7 @@ import {
   ToolsPage,
   UnitConverterPage,
 } from './ToolsPages';
+import { IntelligenceMenuPage } from './IntelligenceMenuPage';
 import { EmptyState } from './ui';
 
 function WorkspaceUnavailable() {
@@ -73,6 +74,10 @@ export function IntelligenceRouter({ segments }: { segments: string[] }) {
   if (!segments.length) return <IntelligenceHomePage />;
 
   const [section, identity, view] = segments;
+
+  if (section === 'menu') {
+    return segments.length === 1 ? <IntelligenceMenuPage /> : <NotFound segments={segments} />;
+  }
 
   if (section === 'datasets') {
     if (!identity) return <DatasetListPage />;

@@ -2,6 +2,7 @@ import type { CollectionConfig, Field } from 'payload'
 import { adminOnly } from '../access'
 import { bustPublicHomeContentCache } from '../utils/dashboardCache'
 import {
+  contentField,
   htmlLexicalEditor,
   publishedAtField,
   seoFields,
@@ -74,6 +75,7 @@ export const Tools: CollectionConfig = {
         description: 'Concise overview used in directory listings.',
       },
     },
+    contentField,
     {
       name: 'description',
       type: 'richText',

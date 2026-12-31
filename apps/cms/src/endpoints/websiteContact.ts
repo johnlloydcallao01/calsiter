@@ -200,6 +200,163 @@ function escapeHtml(value: string): string {
   })
 }
 
+async function sendConsultationConfirmation({
+  requestId,
+  apiKey,
+  fromEmail,
+  fromName,
+  toEmail,
+  replyToEmail,
+  name,
+  serviceInterest,
+  timeframeLabel,
+}: {
+  requestId: string
+  apiKey: string
+  fromEmail: string
+  fromName: string
+  toEmail: string
+  replyToEmail: string
+  name: string
+  serviceInterest: string
+  timeframeLabel: string
+}): Promise<boolean> {
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      signal: AbortSignal.timeout(10_000),
+      body: JSON.stringify({
+        from: `${fromName} <${fromEmail}>`,
+        to: [toEmail],
+        reply_to: replyToEmail,
+        subject: 'We received your free consultation request',
+        text: [
+          `Hi ${name},`,
+          '',
+          'Thank you for reaching out to Calsiter. We have received your free consultation request.',
+          'Our team will review the details and follow up using the contact information you provided.',
+          '',
+          `Service of interest: ${serviceInterest || 'Not sure yet'}`,
+          `Preferred timeframe: ${timeframeLabel}`,
+          '',
+          'If you have any questions or additional details, reply to this email.',
+          '',
+          'Best,',
+          'Calsiter',
+        ].join('\n'),
+        html: [
+          '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2937;max-width:600px;margin:0 auto">',
+          `<p>Hi ${escapeHtml(name)},</p>`,
+          '<p>Thank you for reaching out to Calsiter. We have received your free consultation request.</p>',
+          '<p>Our team will review the details and follow up using the contact information you provided.</p>',
+          '<p><strong>Service of interest:</strong> ',
+          `${escapeHtml(serviceInterest || 'Not sure yet')}</p>`,
+          `<p><strong>Preferred timeframe:</strong> ${escapeHtml(timeframeLabel)}</p>`,
+          '<p>If you have any questions or additional details, reply to this email.</p>',
+          '<p>Best,<br>Calsiter</p>',
+          '</div>',
+        ].join(''),
+      }),
+    })
+
+    if (!response.ok) {
+      console.error(
+        `[website-contact:${requestId}] Consultation confirmation email returned status ${response.status}.`,
+      )
+      return false
+    }
+    return true
+  } catch (error) {
+    console.error(
+      `[website-contact:${requestId}] Consultation confirmation email failed:`,
+      error instanceof Error ? error.message : 'Unknown error',
+    )
+    return false
+  }
+}
+
+async function sendFreeAuditConfirmation({
+  requestId,
+  apiKey,
+  fromEmail,
+  fromName,
+  toEmail,
+  replyToEmail,
+  name,
+  focusLabel,
+  goalLabel,
+}: {
+  requestId: string
+  apiKey: string
+  fromEmail: string
+  fromName: string
+  toEmail: string
+  replyToEmail: string
+  name: string
+  focusLabel: string
+  goalLabel: string
+}): Promise<boolean> {
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      signal: AbortSignal.timeout(10_000),
+      body: JSON.stringify({
+        from: `${fromName} <${fromEmail}>`,
+        to: [toEmail],
+        reply_to: replyToEmail,
+        subject: 'We received your free digital marketing audit request',
+        text: [
+          `Hi ${name},`,
+          '',
+          'Thank you for requesting a free digital marketing audit from Calsiter.',
+          'We received your request. Our team will review it and follow up by email.',
+          '',
+          `Review focus: ${focusLabel}`,
+          `Primary goal: ${goalLabel}`,
+          '',
+          'If you have additional context to share, reply to this email.',
+          '',
+          'Best,',
+          'Calsiter',
+        ].join('\n'),
+        html: [
+          '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2937;max-width:600px;margin:0 auto">',
+          `<p>Hi ${escapeHtml(name)},</p>`,
+          '<p>Thank you for requesting a free digital marketing audit from Calsiter.</p>',
+          '<p>We received your request. Our team will review it and follow up by email.</p>',
+          `<p><strong>Review focus:</strong> ${escapeHtml(focusLabel)}</p>`,
+          `<p><strong>Primary goal:</strong> ${escapeHtml(goalLabel)}</p>`,
+          '<p>If you have additional context to share, reply to this email.</p>',
+          '<p>Best,<br>Calsiter</p>',
+          '</div>',
+        ].join(''),
+      }),
+    })
+
+    if (!response.ok) {
+      console.error(
+        `[website-contact:${requestId}] Free audit confirmation email returned status ${response.status}.`,
+      )
+      return false
+    }
+    return true
+  } catch (error) {
+    console.error(
+      `[website-contact:${requestId}] Free audit confirmation email failed:`,
+      error instanceof Error ? error.message : 'Unknown error',
+    )
+    return false
+  }
+}
+
 function isEmail(value: string): boolean {
   return value.length <= MAX_EMAIL_LENGTH && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
@@ -668,6 +825,84 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
     const timeframeLabel = isConsultationTimeframe(timeframe)
       ? consultationTimeframeLabels[timeframe]
       : consultationTimeframeLabels.no_fixed_timeline
+    const sendCustomerConfirmation = () => sendConsultationConfirmation({
+      requestId,
+      apiKey,
+      fromEmail,
+      fromName,
+      toEmail: email,
+      replyToEmail: toEmail,
+      name,
+      serviceInterest,
+      timeframeLabel,
+    })
+    const getEmailFailureMessage = (
+      statusUpdated: boolean,
+      confirmationSent: boolean,
+    ): string => {
+      if (consultationRequest) {
+        if (confirmationSent) {
+          return statusUpdated
+            ? 'Your request was saved and a confirmation email was sent. The team can still review your request.'
+            : 'Your request was saved and a confirmation email was sent. We could not confirm the email notification status.'
+        }
+        return statusUpdated
+          ? 'Your consultation request was saved, but we could not send a confirmation email. The team can still review your request.'
+          : 'Your consultation request was saved, but we could not send a confirmation email or confirm the email notification status.'
+      }
+      if (auditRequest) {
+        if (confirmationSent) {
+          return statusUpdated
+            ? 'Your free audit request was saved and a confirmation email was sent. Our team notification could not be sent, but the team can still review your request.'
+            : 'Your free audit request was saved and a confirmation email was sent. We could not confirm the team notification status.'
+        }
+        return statusUpdated
+          ? 'Your free audit request was saved, but we could not send the team notification or a confirmation email. The team can still review your request.'
+          : 'Your free audit request was saved, but we could not confirm whether the team notification or confirmation email was sent.'
+      }
+      if (topic === 'audit') {
+        return statusUpdated
+          ? 'Your free audit request was saved, but we could not send the email notification. The team can still review your request.'
+          : 'Your free audit request was saved, but we could not confirm the email notification status. The team can still review your request.'
+      }
+      if (topic === 'service-discussion') {
+        return statusUpdated
+          ? 'Your service discussion request was saved, but we could not send the email notification. The team can still review your request.'
+          : 'Your service discussion request was saved, but we could not confirm the email notification status. The team can still review your request.'
+      }
+      return statusUpdated
+        ? 'Your request was saved, but we could not send the email notification. The team can still review your request.'
+        : 'Your request was saved, but we could not confirm the email notification status. The team can still review your request.'
+    }
+    const getEmailSuccessMessage = (
+      statusUpdated: boolean,
+      confirmationSent: boolean,
+    ): string => {
+      if (consultationRequest && !confirmationSent) {
+        return statusUpdated
+          ? 'Your consultation request was saved and sent to our team, but we could not send a confirmation email. The team can still review your request.'
+          : 'Your consultation request was saved and sent to our team, but we could not send a confirmation email or confirm its status.'
+      }
+      if (auditRequest && !confirmationSent) {
+        return statusUpdated
+          ? 'Your free audit request was sent to our team, but we could not send a confirmation email. The team can still review your request.'
+          : 'Your free audit request was sent to our team, but we could not send a confirmation email or confirm its status.'
+      }
+      if (auditRequest) {
+        return statusUpdated
+          ? 'Your free audit request has been saved. We’ll review it and follow up by email.'
+          : 'Your free audit request was saved and sent. We could not confirm the email notification status.'
+      }
+      if (topic === 'service-discussion') {
+        return statusUpdated
+          ? 'Your service discussion request has been saved. We’ll review it and follow up by email.'
+          : 'Your service discussion request was saved and sent. We could not confirm the email notification status.'
+      }
+      return statusUpdated
+        ? 'Your consultation request has been saved. We’ll review it and follow up by email.'
+        : 'Your consultation request was saved and sent. We could not confirm the email notification status.'
+    }
+
     const consultationDetails = topic === 'consultation'
       ? [
           `Company: ${company || 'Not provided'}`,
@@ -784,6 +1019,23 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
           '<p><strong>Contact consent:</strong> Yes</p>',
         ]
       : []
+    const sendSavedLeadConfirmation = () => {
+      if (consultationRequest) return sendCustomerConfirmation()
+      if (auditRequest) {
+        return sendFreeAuditConfirmation({
+          requestId,
+          apiKey,
+          fromEmail,
+          fromName,
+          toEmail: email,
+          replyToEmail: toEmail,
+          name,
+          focusLabel: auditFocusLabel || 'Not sure yet',
+          goalLabel: auditGoalLabel || 'Not sure yet',
+        })
+      }
+      return Promise.resolve(false)
+    }
 
     let resendResponse: Response
     try {
@@ -834,20 +1086,13 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
           `[website-contact:${requestId}] Resend request failed:`,
           error instanceof Error ? error.message : 'Unknown error',
         )
+        const confirmationSent = hasSavedLead
+          ? await sendSavedLeadConfirmation()
+          : false
         const statusUpdated = await updateNotificationStatus('failed')
         return Response.json({
           success: true,
-          message: statusUpdated
-            ? topic === 'audit'
-              ? 'Your free audit request was saved, but we could not send the email notification. The team can still review your request.'
-              : topic === 'service-discussion'
-                ? 'Your service discussion request was saved, but we could not send the email notification. The team can still review your request.'
-                : 'Your request was saved, but we could not send the email notification. The team can still review your request.'
-            : topic === 'audit'
-              ? 'Your free audit request was saved, but we could not confirm the email notification status. The team can still review your request.'
-              : topic === 'service-discussion'
-                ? 'Your service discussion request was saved, but we could not confirm the email notification status. The team can still review your request.'
-                : 'Your request was saved, but we could not confirm the email notification status. The team can still review your request.',
+          message: getEmailFailureMessage(statusUpdated, confirmationSent),
         })
       }
       throw error
@@ -856,20 +1101,13 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
     if (!resendResponse.ok) {
       console.error(`[website-contact:${requestId}] Resend returned status ${resendResponse.status}.`)
       if (hasSavedLead) {
+        const confirmationSent = hasSavedLead
+          ? await sendSavedLeadConfirmation()
+          : false
         const statusUpdated = await updateNotificationStatus('failed')
         return Response.json({
           success: true,
-          message: statusUpdated
-            ? topic === 'audit'
-              ? 'Your free audit request was saved, but we could not send the email notification. The team can still review your request.'
-              : topic === 'service-discussion'
-                ? 'Your service discussion request was saved, but we could not send the email notification. The team can still review your request.'
-                : 'Your request was saved, but we could not send the email notification. The team can still review your request.'
-            : topic === 'audit'
-              ? 'Your free audit request was saved, but we could not confirm the email notification status. The team can still review your request.'
-              : topic === 'service-discussion'
-                ? 'Your service discussion request was saved, but we could not confirm the email notification status. The team can still review your request.'
-                : 'Your request was saved, but we could not confirm the email notification status. The team can still review your request.',
+          message: getEmailFailureMessage(statusUpdated, confirmationSent),
         })
       }
       return Response.json(
@@ -879,20 +1117,13 @@ export const websiteContactHandler: PayloadHandler = async (req: PayloadRequest)
     }
 
     if (hasSavedLead) {
-      const statusUpdated = await updateNotificationStatus('sent')
+      const confirmationSent = consultationRequest || auditRequest
+        ? await sendSavedLeadConfirmation()
+        : true
+      const statusUpdated = await updateNotificationStatus(confirmationSent ? 'sent' : 'failed')
       return Response.json({
         success: true,
-        message: statusUpdated
-          ? topic === 'audit'
-            ? 'Your free audit request has been saved. We’ll review it and follow up by email.'
-            : topic === 'service-discussion'
-              ? 'Your service discussion request has been saved. We’ll review it and follow up by email.'
-              : 'Your consultation request has been saved. We’ll review it and follow up by email.'
-          : topic === 'audit'
-            ? 'Your free audit request was saved and sent. We could not confirm the email notification status.'
-            : topic === 'service-discussion'
-              ? 'Your service discussion request was saved and sent. We could not confirm the email notification status.'
-              : 'Your consultation request was saved and sent. We could not confirm the email notification status.',
+        message: getEmailSuccessMessage(statusUpdated, confirmationSent),
       })
     }
 

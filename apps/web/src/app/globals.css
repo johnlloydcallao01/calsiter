@@ -191,6 +191,27 @@ html[data-theme="dark"] [data-theme-surface="dialog"] .text-emerald-700 {
   color: #6ee7b7;
 }
 
+html[data-theme="dark"] [data-theme-surface="form-success"] {
+  border-color: #3f3f3f;
+  background-color: #212121;
+}
+
+html[data-theme="dark"] [data-theme-surface="form-success"] .bg-white {
+  background-color: #123a2a;
+}
+
+html[data-theme="dark"] [data-theme-surface="form-success"] .text-emerald-700 {
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] [data-theme-surface="form-success"] .text-rose-800 {
+  color: #fda4af;
+}
+
+html[data-theme="dark"] [data-theme-surface="form-success"] .hover\:text-rose-950:hover {
+  color: #fecdd3;
+}
+
 html[data-theme="dark"] button.bg-red-50,
 html[data-theme="dark"] button.bg-rose-50,
 html[data-theme="dark"] button.bg-red-100,

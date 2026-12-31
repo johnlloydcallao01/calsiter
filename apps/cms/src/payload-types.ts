@@ -1359,6 +1359,24 @@ export interface Tool {
    */
   summary: string;
   /**
+   * Main content body with rich text formatting
+   */
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: string;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
    * Detailed tool description.
    */
   description?: {
@@ -4590,6 +4608,7 @@ export interface ToolsSelect<T extends boolean = true> {
   vendorName?: T;
   tagline?: T;
   summary?: T;
+  content?: T;
   description?: T;
   websiteUrl?: T;
   documentationUrl?: T;

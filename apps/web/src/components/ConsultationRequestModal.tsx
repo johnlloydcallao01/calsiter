@@ -163,7 +163,10 @@ export function ConsultationRequestModal({
       }
 
       const target = event.target;
-      if (target instanceof Element && target.closest('button, a, [contenteditable="true"]')) {
+      if (
+        target instanceof Element &&
+        target.closest('button, a, input, select, textarea, label, [contenteditable="true"]')
+      ) {
         touchDrag = null;
         return;
       }
@@ -324,7 +327,7 @@ export function ConsultationRequestModal({
     if (canScrollUpFromTarget(event.target, event.currentTarget)) return;
     if (
       event.target instanceof Element &&
-      event.target.closest('button, a, [contenteditable="true"]')
+      event.target.closest('button, a, input, select, textarea, label, [contenteditable="true"]')
     ) {
       return;
     }

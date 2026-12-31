@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MessageCircle, X } from 'lucide-react';
 import Image from 'next/image';
 
@@ -81,7 +82,7 @@ export function MarketingAssistantChat({ isOpen, onClose }: MarketingAssistantCh
     }
   }, [messages, busy, isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   function addMessage(message: Omit<ChatTurn, 'id'>) {
     nextMessageId.current += 1;
@@ -152,7 +153,7 @@ export function MarketingAssistantChat({ isOpen, onClose }: MarketingAssistantCh
     }
   }
 
-  return (
+  return createPortal(
     <section
       id={dialogId}
       role="dialog"
@@ -281,6 +282,7 @@ export function MarketingAssistantChat({ isOpen, onClose }: MarketingAssistantCh
           Shift+Enter for a new line · {question.length}/2000
         </p>
       </div>
-    </section>
+    </section>,
+    document.body,
   );
 }

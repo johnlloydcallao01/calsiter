@@ -84,7 +84,7 @@ describe('website contact endpoint', () => {
       company: '<Studio & Co>',
       businessWebsite: 'https://example.com',
       phone: '+1 (555) 123-4567',
-      serviceInterest: 'Website Creation',
+      serviceInterest: '<Website & SEO>',
       timeframe: 'within_1_to_3_months',
       message: 'We want to make our website easier for customers to use.',
       consent: true,
@@ -96,7 +96,7 @@ describe('website contact endpoint', () => {
       success: true,
       message: 'Your consultation request has been saved. We’ll review it and follow up by email.',
     })
-    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(payload.create).toHaveBeenCalledWith(expect.objectContaining({
       collection: 'consultation-requests',
       data: expect.objectContaining({
@@ -105,7 +105,7 @@ describe('website contact endpoint', () => {
         company: '<Studio & Co>',
         businessWebsite: 'https://example.com',
         phone: '+1 (555) 123-4567',
-        serviceInterest: 'Website Creation',
+        serviceInterest: '<Website & SEO>',
         timeframe: 'within_1_to_3_months',
         message: 'We want to make our website easier for customers to use.',
         consent: true,
@@ -124,18 +124,36 @@ describe('website contact endpoint', () => {
       overrideAccess: true,
     }))
 
-    const [, options] = fetchMock.mock.calls[0] as [string, RequestInit]
-    const email = JSON.parse(String(options.body)) as {
+    const [, notificationOptions] = fetchMock.mock.calls[0] as [string, RequestInit]
+    const notificationEmail = JSON.parse(String(notificationOptions.body)) as {
       subject: string
       text: string
       html: string
     }
-    expect(email.subject).toContain('Free consultation request')
-    expect(email.text).toContain('Company: <Studio & Co>')
-    expect(email.text).toContain('Service of interest: Website Creation')
-    expect(email.text).toContain('Preferred timeframe: In 1–3 months')
-    expect(email.html).toContain('&lt;Studio &amp; Co&gt;')
-    expect(email.html).not.toContain('<Studio & Co>')
+    expect(notificationEmail.subject).toContain('Free consultation request')
+    expect(notificationEmail.text).toContain('Company: <Studio & Co>')
+    expect(notificationEmail.text).toContain('Service of interest: <Website & SEO>')
+    expect(notificationEmail.text).toContain('Preferred timeframe: In 1–3 months')
+    expect(notificationEmail.html).toContain('&lt;Studio &amp; Co&gt;')
+    expect(notificationEmail.html).not.toContain('<Studio & Co>')
+
+    const [, confirmationOptions] = fetchMock.mock.calls[1] as [string, RequestInit]
+    const confirmationEmail = JSON.parse(String(confirmationOptions.body)) as {
+      from: string
+      to: string[]
+      reply_to: string
+      subject: string
+      text: string
+      html: string
+    }
+    expect(confirmationEmail.from).toBe('Calsiter <website@example.com>')
+    expect(confirmationEmail.to).toEqual(['taylor@example.com'])
+    expect(confirmationEmail.reply_to).toBe('support@example.com')
+    expect(confirmationEmail.subject).toBe('We received your free consultation request')
+    expect(confirmationEmail.text).toContain('Hi Taylor Example,')
+    expect(confirmationEmail.html).toContain('Hi Taylor Example,')
+    expect(confirmationEmail.html).toContain('&lt;Website &amp; SEO&gt;')
+    expect(confirmationEmail.html).not.toContain('<Website & SEO>')
   })
 
   it('stores service discussion requests against the published service that opened the modal', async () => {
@@ -269,6 +287,7 @@ describe('website contact endpoint', () => {
       success: true,
       message: 'Your free audit request has been saved. We’ll review it and follow up by email.',
     })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(payload.create).toHaveBeenCalledWith(expect.objectContaining({
       collection: 'free-audit-requests',
       data: expect.objectContaining({
@@ -310,6 +329,64 @@ describe('website contact endpoint', () => {
     expect(email.text).toContain('No additional context provided.')
     expect(email.html).toContain('&lt;Studio &amp; Co&gt;')
     expect(email.html).not.toContain('<Studio & Co>')
+
+    const [, confirmationOptions] = fetchMock.mock.calls[1] as [string, RequestInit]
+    const confirmationEmail = JSON.parse(String(confirmationOptions.body)) as {
+      to: string[]
+      reply_to: string
+      subject: string
+      text: string
+      html: string
+    }
+    expect(confirmationEmail.to).toEqual(['taylor@example.com'])
+    expect(confirmationEmail.reply_to).toBe('support@example.com')
+    expect(confirmationEmail.subject).toBe('We received your free digital marketing audit request')
+    expect(confirmationEmail.text).toContain('Hi Taylor Example,')
+    expect(confirmationEmail.text).toContain('Review focus: SEO & search visibility')
+    expect(confirmationEmail.text).toContain('Primary goal: Get more qualified leads')
+    expect(confirmationEmail.html).toContain('Hi Taylor Example,')
+  })
+
+  it('keeps a free audit request when its confirmation email fails', async () => {
+    vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_URL', '')
+    vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_TOKEN', '')
+    vi.stubEnv('CALSITER_RESEND_API_KEY', 'test-resend-key')
+    vi.stubEnv('CALSITER_RESEND_FROM_EMAIL', 'website@example.com')
+    vi.stubEnv('CALSITER_CONTACT_TO_EMAIL', 'support@example.com')
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const payload = {
+      create: vi.fn().mockResolvedValue({ id: 52 }),
+      update: vi.fn().mockResolvedValue({ id: 52 }),
+    }
+
+    const response = await websiteContactHandler(createRequest({
+      name: 'Taylor Example',
+      email: 'taylor@example.com',
+      topic: 'audit',
+      auditFocus: 'seo',
+      primaryGoal: 'more_qualified_leads',
+      consent: true,
+      website: '',
+    }, '198.51.100.37', payload))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      success: true,
+      message: 'Your free audit request was sent to our team, but we could not send a confirmation email. The team can still review your request.',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(payload.create).toHaveBeenCalledOnce()
+    expect(payload.update).toHaveBeenCalledWith(expect.objectContaining({
+      collection: 'free-audit-requests',
+      id: 52,
+      data: { notificationStatus: 'failed' },
+      overrideAccess: true,
+    }))
   })
 
   it('stores a paid-campaign audit without a website and links uploaded files', async () => {
@@ -467,14 +544,17 @@ describe('website contact endpoint', () => {
     expect(payload.create).not.toHaveBeenCalled()
   })
 
-  it('keeps a consultation request when the email notification fails', async () => {
+  it('confirms contact-page receipt even when the team notification fails', async () => {
     vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_URL', '')
     vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_TOKEN', '')
     vi.stubEnv('CALSITER_RESEND_API_KEY', 'test-resend-key')
     vi.stubEnv('CALSITER_RESEND_FROM_EMAIL', 'website@example.com')
     vi.stubEnv('CALSITER_CONTACT_TO_EMAIL', 'support@example.com')
 
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 500 })))
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
     const payload = {
       create: vi.fn().mockResolvedValue({ id: 43 }),
       update: vi.fn().mockResolvedValue({ id: 43 }),
@@ -493,8 +573,16 @@ describe('website contact endpoint', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({
       success: true,
-      message: 'Your request was saved, but we could not send the email notification. The team can still review your request.',
+      message: 'Your request was saved and a confirmation email was sent. The team can still review your request.',
     })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    const [, confirmationOptions] = fetchMock.mock.calls[1] as [string, RequestInit]
+    const confirmationEmail = JSON.parse(String(confirmationOptions.body)) as {
+      to: string[]
+      subject: string
+    }
+    expect(confirmationEmail.to).toEqual(['taylor@example.com'])
+    expect(confirmationEmail.subject).toBe('We received your free consultation request')
     expect(payload.create).toHaveBeenCalledOnce()
     expect(payload.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
@@ -503,6 +591,43 @@ describe('website contact endpoint', () => {
         timeframe: 'no_fixed_timeline',
       }),
     }))
+    expect(payload.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: { notificationStatus: 'failed' },
+    }))
+  })
+
+  it('keeps a consultation request when the visitor confirmation email fails', async () => {
+    vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_URL', '')
+    vi.stubEnv('CALSITER_UPSTASH_REDIS_REST_TOKEN', '')
+    vi.stubEnv('CALSITER_RESEND_API_KEY', 'test-resend-key')
+    vi.stubEnv('CALSITER_RESEND_FROM_EMAIL', 'website@example.com')
+    vi.stubEnv('CALSITER_CONTACT_TO_EMAIL', 'support@example.com')
+
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const payload = {
+      create: vi.fn().mockResolvedValue({ id: 44 }),
+      update: vi.fn().mockResolvedValue({ id: 44 }),
+    }
+
+    const response = await websiteContactHandler(createRequest({
+      name: 'Taylor Example',
+      email: 'taylor@example.com',
+      topic: 'consultation',
+      message: 'We want to discuss a new website.',
+      consent: true,
+      website: '',
+    }, '198.51.100.35', payload))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      success: true,
+      message: 'Your consultation request was saved and sent to our team, but we could not send a confirmation email. The team can still review your request.',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(payload.create).toHaveBeenCalledOnce()
     expect(payload.update).toHaveBeenCalledWith(expect.objectContaining({
       data: { notificationStatus: 'failed' },
     }))

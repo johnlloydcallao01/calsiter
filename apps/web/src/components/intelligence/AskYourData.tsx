@@ -463,14 +463,14 @@ export function AskYourData({
     !question.trim().length;
 
   return (
-    <div className="fixed bottom-[calc(55px+1rem)] right-4 z-[70] flex flex-col items-end gap-3 md:bottom-6">
+    <div className="fixed bottom-4 right-3 z-[70] flex flex-col items-end gap-3 sm:right-4 md:bottom-6">
       <section
         id={chatId}
         data-ask-data-chat
         role="dialog"
         aria-hidden={!open}
         aria-labelledby={`${chatId}-title`}
-        className={`${open ? 'flex' : 'hidden'} h-[min(42rem,calc(100dvh-7rem))] max-h-[calc(100dvh-7rem)] w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-rose-200 bg-white shadow-2xl`}
+        className={`${open ? 'flex' : 'hidden'} h-[min(42rem,calc(100dvh-11rem))] max-h-[calc(100dvh-11rem)] w-[min(26rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-rose-200 bg-white shadow-2xl`}
       >
           <header className="flex shrink-0 items-center justify-between gap-3 bg-rose-700 px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-3">

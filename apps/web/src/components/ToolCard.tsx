@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import type { PublishedTool } from '@/lib/tools';
 
 export function ToolCard({
@@ -67,17 +68,15 @@ export function ToolCard({
           isRow ? 'mt-1' : 'mt-auto'
         }`}
       >
-        Visit website
+        View details
       </span>
     </>
   );
 
   return (
-    <a
-      href={tool.websiteUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Visit ${tool.name} website (opens in a new tab)`}
+    <Link
+      href={`/tools/${encodeURIComponent(tool.slug)}`}
+      aria-label={`View ${tool.name} details`}
       className="block h-full rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
     >
       <article
@@ -95,6 +94,6 @@ export function ToolCard({
         </div>
         {!isRow && supportingContent}
       </article>
-    </a>
+    </Link>
   );
 }

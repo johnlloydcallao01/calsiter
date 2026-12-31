@@ -77,16 +77,16 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
+      <div className="min-w-0">
         {eyebrow && (
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-rose-600">
             {eyebrow}
           </p>
         )}
-        <h1 className="text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-3xl text-sm leading-6 text-gray-600">{subtitle}</p>}
+        <h1 className="break-words text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">{title}</h1>
+        {subtitle && <p className="mt-2 max-w-3xl break-words text-sm leading-6 text-gray-600">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
     </div>
   );
 }
@@ -105,17 +105,17 @@ export function Panel({
   actions?: ReactNode;
 }) {
   return (
-    <section className={`rounded-xl border border-gray-200 bg-white shadow-sm ${className}`}>
+    <section className={`min-w-0 rounded-xl border border-gray-200 bg-white shadow-sm ${className}`}>
       {(title || description || actions) && (
-        <div className="flex flex-col gap-2 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            {title && <h2 className="text-sm font-semibold text-gray-900">{title}</h2>}
-            {description && <p className="mt-1 text-sm text-gray-500">{description}</p>}
+        <div className="flex flex-col gap-2 border-b border-gray-100 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
+          <div className="min-w-0">
+            {title && <h2 className="break-words text-sm font-semibold text-gray-900">{title}</h2>}
+            {description && <p className="mt-1 break-words text-sm text-gray-500">{description}</p>}
           </div>
-          {actions}
+          {actions && <div className="shrink-0">{actions}</div>}
         </div>
       )}
-      <div className="p-5">{children}</div>
+      <div className="min-w-0 p-4 sm:p-5">{children}</div>
     </section>
   );
 }
@@ -130,9 +130,9 @@ export function StatCard({
   detail?: string;
 }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+    <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
       <p className="text-sm font-medium text-gray-500">{label}</p>
-      <p className="mt-2 text-2xl font-bold tracking-tight text-gray-950">{value}</p>
+      <p className="mt-2 break-words text-2xl font-bold tracking-tight text-gray-950">{value}</p>
       {detail && <p className="mt-1 text-xs text-gray-500">{detail}</p>}
     </div>
   );
@@ -148,7 +148,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center">
+    <div className="rounded-xl border border-dashed border-gray-300 bg-white px-4 py-10 text-center sm:px-6 sm:py-12">
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-6 w-6">
           <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13Z" stroke="currentColor" strokeWidth="1.7" />

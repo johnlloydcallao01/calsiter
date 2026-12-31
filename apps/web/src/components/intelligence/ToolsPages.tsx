@@ -14,7 +14,7 @@ function appPath(path: string): string {
 }
 
 function NumberResult({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-lg bg-gray-50 px-3 py-3"><p className="text-xs text-gray-500">{label}</p><p className="mt-1 text-lg font-semibold text-gray-900">{value}</p></div>;
+  return <div className="min-w-0 rounded-lg bg-gray-50 px-3 py-3"><p className="break-words text-xs text-gray-500">{label}</p><p className="mt-1 break-words text-lg font-semibold text-gray-900">{value}</p></div>;
 }
 
 export function PercentageCalculatorPage() {
@@ -43,21 +43,21 @@ export function PercentageCalculatorPage() {
       <PageHeader eyebrow="Data tools" title="Percentage calculator" subtitle="Calculate a percentage of a value, compare percentage change, and estimate profit margin." actions={<LinkButton href={appPath('tools')} variant="secondary">All tools</LinkButton>} />
       <div className="grid gap-5 xl:grid-cols-3">
         <Panel title="Percentage of a value">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="text-sm text-gray-600">Percent<input type="number" value={part} onChange={(event) => setPart(event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 text-gray-900" /></label>
             <label className="text-sm text-gray-600">Value<input type="number" value={whole} onChange={(event) => setWhole(event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 text-gray-900" /></label>
           </div>
           <div className="mt-4"><NumberResult label={`${p || 0}% of ${w || 0}`} value={percentOf === null ? '—' : formatNumber(percentOf, 4)} /></div>
         </Panel>
         <Panel title="Percentage change">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="text-sm text-gray-600">Starting value<input type="number" value={original} onChange={(event) => setOriginal(event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 text-gray-900" /></label>
             <label className="text-sm text-gray-600">Ending value<input type="number" value={current} onChange={(event) => setCurrent(event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 text-gray-900" /></label>
           </div>
           <div className="mt-4"><NumberResult label="Change" value={change === null ? 'Cannot calculate from zero' : `${change > 0 ? '+' : ''}${formatNumber(change, 2)}%`} /></div>
         </Panel>
         <Panel title="Profit margin">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="text-sm text-gray-600">Revenue<input type="number" value={revenue} onChange={(event) => setRevenue(event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 text-gray-900" /></label>
             <label className="text-sm text-gray-600">Cost<input type="number" value={cost} onChange={(event) => setCost(event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 text-gray-900" /></label>
           </div>
@@ -234,7 +234,7 @@ export function UnitConverterPage() {
           </div>
           <div className="mt-5 rounded-xl bg-rose-50 p-5">
             <p className="text-sm text-rose-700">Converted value</p>
-            <p className="mt-1 text-3xl font-bold text-rose-950">{Number.isFinite(result) ? formatNumber(convertUnit(result, group, from, to), 8) : '—'}</p>
+            <p className="mt-1 break-words text-2xl font-bold text-rose-950 sm:text-3xl">{Number.isFinite(result) ? formatNumber(convertUnit(result, group, from, to), 8) : '—'}</p>
             <p className="mt-1 text-sm text-rose-800">{unitChoices[group].find((unit) => unit.id === from)?.label} → {unitChoices[group].find((unit) => unit.id === to)?.label}</p>
           </div>
         </Panel>
@@ -399,9 +399,9 @@ function DataTableGeneratorTool() {
       </div>
       <p className="mt-2 text-xs text-gray-500">Previewing {Math.min(3, count)} of {count.toLocaleString()} generated records.</p>
       {error && <div className="mt-3"><ErrorNotice>{error}</ErrorNotice></div>}
-      <div className="mt-4 flex gap-2">
-        <Button onClick={() => void save()} disabled={busy || !columnNames.length || !name.trim()}>{busy ? 'Saving…' : 'Save as dataset'}</Button>
-        <Button variant="secondary" onClick={() => downloadBlob(`${name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'table'}.csv`, new Blob([serializeDatasetCsv(generated)], { type: 'text/csv;charset=utf-8' }))}>Download blank CSV</Button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button onClick={() => void save()} disabled={busy || !columnNames.length || !name.trim()} className="w-full sm:w-auto">{busy ? 'Saving…' : 'Save as dataset'}</Button>
+        <Button variant="secondary" onClick={() => downloadBlob(`${name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'table'}.csv`, new Blob([serializeDatasetCsv(generated)], { type: 'text/csv;charset=utf-8' }))} className="w-full sm:w-auto">Download blank CSV</Button>
       </div>
     </Panel>
   );

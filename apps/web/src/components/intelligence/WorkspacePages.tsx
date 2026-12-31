@@ -34,23 +34,21 @@ export function IntelligenceHomePage() {
           priority
           unoptimized
           sizes="100vw"
-          className="-z-10 object-contain object-right"
+          className="-z-10 object-contain object-right opacity-80 sm:opacity-100"
         />
-        <div className="max-w-[200px] sm:max-w-[40%] lg:max-w-[22rem]">
+        <div className="min-w-0 max-w-full sm:max-w-[55%] lg:max-w-[22rem]">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-rose-200 sm:text-sm">OpenMetric · browser analytics</p>
-          <h1 className="mt-2 text-xl font-bold leading-tight sm:text-2xl lg:text-3xl">Your data. Your insights. Your decisions.</h1>
+          <h1 className="mt-2 break-words text-2xl font-bold leading-tight sm:text-2xl lg:text-3xl">Your data. Your insights. Your decisions.</h1>
           <p className="mt-2 hidden text-sm text-gray-200 sm:block">
             Bring any structured data into one private workspace. Explore patterns, build charts, and export useful results — no account or industry selection required.
           </p>
-          <div className="mt-3 flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap">
-            <LinkButton href={appPath('import')}>Import data</LinkButton>
-            <LinkButton href={appPath('datasets/new')} variant="inverse">Create dataset</LinkButton>
-            <LinkButton href={appPath('explore')} variant="inverse">Explore sample data</LinkButton>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-start">
+            <LinkButton href={appPath('import')} className="w-full sm:w-auto">Import data</LinkButton>
+            <LinkButton href={appPath('datasets/new')} variant="inverse" className="w-full sm:w-auto">Create dataset</LinkButton>
+            <LinkButton href={appPath('explore')} variant="inverse" className="col-span-2 w-full sm:col-span-1 sm:w-auto">Explore sample data</LinkButton>
           </div>
         </div>
       </section>
-
-      <LocalDataNotice />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Your datasets" value={datasets.length} detail="Saved on this device" />
@@ -59,12 +57,12 @@ export function IntelligenceHomePage() {
       </div>
 
       <section>
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
+        <div className="mb-4 flex flex-col items-start gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
+          <div className="min-w-0">
             <h2 className="text-lg font-semibold text-gray-950">Start with a workflow</h2>
             <p className="mt-1 text-sm text-gray-500">Import, organize, analyze, discover, and export.</p>
           </div>
-          <Link href={appPath('tools')} className="text-sm font-semibold text-rose-700 hover:underline">Explore tools</Link>
+          <Link href={appPath('tools')} className="shrink-0 text-sm font-semibold text-rose-700 hover:underline">Explore tools</Link>
         </div>
         <div className="grid gap-3 md:grid-cols-3">
           {[
@@ -82,23 +80,23 @@ export function IntelligenceHomePage() {
       </section>
 
       <section>
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
+        <div className="mb-4 flex flex-col items-start gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
+          <div className="min-w-0">
             <h2 className="text-lg font-semibold text-gray-950">Recently updated</h2>
             <p className="mt-1 text-sm text-gray-500">Pick up where you left off.</p>
           </div>
-          <Link href={appPath('datasets')} className="text-sm font-semibold text-rose-700 hover:underline">All datasets</Link>
+          <Link href={appPath('datasets')} className="shrink-0 text-sm font-semibold text-rose-700 hover:underline">All datasets</Link>
         </div>
         {latest.length ? (
           <div className="grid gap-3 md:grid-cols-2">
             {latest.map((dataset) => (
-              <Link key={dataset.id} href={appPath(`datasets/${dataset.id}/analytics`)} className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm hover:border-rose-200">
+              <Link key={dataset.id} href={appPath(`datasets/${dataset.id}/analytics`)} className="min-w-0 rounded-xl border border-gray-200 bg-white p-5 shadow-sm hover:border-rose-200">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-semibold text-gray-900">{dataset.name}</h3>
+                  <div className="min-w-0">
+                    <h3 title={dataset.name} className="truncate font-semibold text-gray-900">{dataset.name}</h3>
                     <p className="mt-1 line-clamp-1 text-sm text-gray-500">{dataset.description || 'No description added.'}</p>
                   </div>
-                  <span className="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700">{dataset.rows.length.toLocaleString()} rows</span>
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700">{dataset.rows.length.toLocaleString()} rows</span>
                 </div>
                 <p className="mt-4 text-xs text-gray-500">{dataset.columns.length} fields · Updated {formatDate(dataset.updatedAt)}</p>
               </Link>
@@ -240,8 +238,8 @@ export function ProjectsPage() {
             return (
               <Link key={project.id} href={appPath(`projects/${project.id}`)} className="block rounded-xl border border-gray-200 bg-white p-5 shadow-sm hover:border-rose-200">
                 <div className="flex items-start justify-between gap-3">
-                  <div><h2 className="font-semibold text-gray-900">{project.name}</h2><p className="mt-1 text-sm text-gray-500">{project.description || 'No description added.'}</p></div>
-                  <span className="shrink-0 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700">{count} datasets</span>
+                  <div className="min-w-0"><h2 className="break-words font-semibold text-gray-900">{project.name}</h2><p className="mt-1 break-words text-sm text-gray-500">{project.description || 'No description added.'}</p></div>
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700">{count} datasets</span>
                 </div>
               </Link>
             );
@@ -293,7 +291,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
         </div>
         <Panel title="Add a dataset" description="A dataset belongs to one project at a time. Adding it here moves it from its current project.">
           <div className="flex flex-col gap-2 sm:flex-row">
-            <select value={selectedDatasetId} onChange={(event) => setSelectedDatasetId(event.target.value)} aria-label="Select dataset to add" className="min-h-10 flex-1 rounded-lg border border-gray-300 bg-white px-3 text-sm">
+            <select value={selectedDatasetId} onChange={(event) => setSelectedDatasetId(event.target.value)} aria-label="Select dataset to add" className="min-h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 text-sm sm:flex-1">
               <option value="">Choose a dataset…</option>
               {available.map((dataset) => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}
             </select>
@@ -308,8 +306,8 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
             <div className="divide-y divide-gray-100">
               {projectDatasets.map((dataset) => (
                 <div key={dataset.id} className="flex flex-col gap-3 py-3 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
-                  <div><Link href={appPath(`datasets/${dataset.id}`)} className="font-medium text-gray-900 hover:text-rose-700">{dataset.name}</Link><p className="mt-1 text-xs text-gray-500">{dataset.rows.length.toLocaleString()} records · {dataset.columns.length} fields</p></div>
-                  <div className="flex gap-2">
+                  <div className="min-w-0"><Link href={appPath(`datasets/${dataset.id}`)} className="break-words font-medium text-gray-900 hover:text-rose-700">{dataset.name}</Link><p className="mt-1 text-xs text-gray-500">{dataset.rows.length.toLocaleString()} records · {dataset.columns.length} fields</p></div>
+                  <div className="flex flex-wrap gap-2">
                     <Link href={appPath(`datasets/${dataset.id}/analytics`)} className="inline-flex min-h-9 items-center rounded-lg border border-gray-200 px-3 text-xs font-semibold text-gray-700">Analyze</Link>
                     <Button variant="secondary" disabled={busy} onClick={() => void update(() => assignDatasetToProject(dataset.id, undefined))}>Remove</Button>
                   </div>
@@ -472,8 +470,8 @@ export function ReportsPage() {
                 const source = datasets.find((item) => item.id === report.datasetId);
                 return (
                   <div key={report.id} className="flex flex-col gap-3 py-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
-                    <div><h3 className="text-sm font-semibold text-gray-900">{report.name}</h3><p className="mt-1 text-xs text-gray-500">{source?.name ?? 'Dataset removed'} · {report.sections.length} sections · Created {formatDate(report.createdAt)}</p></div>
-                    <div className="flex gap-2">
+                    <div className="min-w-0"><h3 className="break-words text-sm font-semibold text-gray-900">{report.name}</h3><p className="mt-1 break-words text-xs text-gray-500">{source?.name ?? 'Dataset removed'} · {report.sections.length} sections · Created {formatDate(report.createdAt)}</p></div>
+                    <div className="flex flex-wrap gap-2">
                       <Button variant="secondary" disabled={busy || !source} onClick={() => void regenerate(report)}>Download PDF</Button>
                       <Button variant="danger" disabled={busy} onClick={() => void removeSavedReport(report)}>Delete</Button>
                     </div>

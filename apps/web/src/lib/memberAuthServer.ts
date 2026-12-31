@@ -100,7 +100,7 @@ export async function getMemberSession(options?: {
   const response = await fetch(`${getCmsApiUrl()}/users/me?depth=1`, {
     headers: { Authorization: `JWT ${token}` },
     cache: 'no-store',
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(15000),
   });
 
   if (response.status === 401 || response.status === 403) {
@@ -119,6 +119,49 @@ export async function getMemberSession(options?: {
   }
 
   return { token, user };
+}
+
+export async function refreshMemberSession(options?: {
+  clearInvalidCookie?: boolean;
+}): Promise<{
+  token: string;
+  user: MemberIdentity;
+} | null> {
+  const clearInvalidCookie = options?.clearInvalidCookie ?? true;
+  const cookieStore = await cookies();
+  const token = cookieStore.get(MEMBER_AUTH_COOKIE)?.value;
+  if (!token) return null;
+
+  const response = await fetch(`${getCmsApiUrl()}/users/refresh-token`, {
+    method: 'POST',
+    headers: { Authorization: `JWT ${token}` },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
+  });
+
+  if (response.status === 401 || response.status === 403) {
+    if (clearInvalidCookie) cookieStore.delete(MEMBER_AUTH_COOKIE);
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`CMS member session refresh failed (${response.status}).`);
+  }
+
+  const body = asRecord(await readCmsJson(response));
+  const user = toActiveMemberIdentity(body?.user);
+  if (!user) {
+    if (clearInvalidCookie) cookieStore.delete(MEMBER_AUTH_COOKIE);
+    return null;
+  }
+
+  const refreshedToken = typeof body?.refreshedToken === 'string'
+    ? body.refreshedToken
+    : '';
+  if (!refreshedToken) {
+    throw new Error('CMS returned an invalid refreshed member session.');
+  }
+
+  return { token: refreshedToken, user };
 }
 
 export function setMemberAuthCookie(response: NextResponse, token: string): void {

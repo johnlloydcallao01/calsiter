@@ -52,27 +52,29 @@ export function DatasetAnalyticsHeader({
 }) {
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/intelligence/datasets" className="text-xs font-medium text-gray-500 hover:text-rose-700">My datasets</Link>
-          <span className="mx-2 text-xs text-gray-300">/</span>
-          <Link href={`/intelligence/datasets/${dataset.id}`} className="text-xs font-medium text-gray-500 hover:text-rose-700">{dataset.name}</Link>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-gray-950">{dataset.name}</h1>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+            <Link href="/intelligence/datasets" className="font-medium text-gray-500 hover:text-rose-700">My datasets</Link>
+            <span className="text-gray-300">/</span>
+            <Link href={`/intelligence/datasets/${dataset.id}`} className="min-w-0 break-words font-medium text-gray-500 hover:text-rose-700">{dataset.name}</Link>
+          </div>
+          <h1 className="mt-2 break-words text-xl font-bold tracking-tight text-gray-950 sm:text-2xl">{dataset.name}</h1>
           <p className="mt-1 text-sm text-gray-500">{dataset.rows.length.toLocaleString()} records · {dataset.columns.length} fields</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 sm:justify-end">
           {onExportReport && (
-            <Button variant="secondary" onClick={onExportReport} disabled={exportingReport}>
+            <Button variant="secondary" onClick={onExportReport} disabled={exportingReport} className="w-full sm:w-auto">
               {exportingReport ? 'Generating PDF…' : 'Export full analysis PDF'}
             </Button>
           )}
-          <LinkButton href={`/intelligence/datasets/${dataset.id}`} variant="secondary">Dataset details</LinkButton>
-          <LinkButton href={`/intelligence/datasets/${dataset.id}/schema`} variant="secondary">Edit fields</LinkButton>
+          <LinkButton href={`/intelligence/datasets/${dataset.id}`} variant="secondary" className="flex-1 sm:flex-none">Dataset details</LinkButton>
+          <LinkButton href={`/intelligence/datasets/${dataset.id}/schema`} variant="secondary" className="flex-1 sm:flex-none">Edit fields</LinkButton>
         </div>
       </div>
       <nav
         aria-label="Dataset dashboard sections"
-        className="sticky top-14 z-30 -mx-[10px] mb-6 flex gap-1 overflow-x-auto border-y border-gray-200 bg-white px-[10px] py-2 shadow-sm lg:top-[65px]"
+        className="-mx-[10px] mb-6 flex gap-1 overflow-x-auto border-y border-gray-200 bg-white px-[10px] py-2 shadow-sm"
       >
         {dashboardSections.map((section) => (
           <Link
@@ -179,8 +181,8 @@ export function AnalyticsOverviewPage({
                     aggregation: recommendation.yColumnId ? 'sum' : 'count',
                   });
                   return (
-                    <div key={`${recommendation.type}-${recommendation.xColumnId}-${recommendation.yColumnId ?? ''}`} className="min-w-0 rounded-xl border border-gray-200 p-4">
-                      <div className="mb-2">
+                    <div key={`${recommendation.type}-${recommendation.xColumnId}-${recommendation.yColumnId ?? ''}`} className="min-w-0 rounded-xl border border-gray-200 p-3 sm:p-4">
+                      <div className="mb-2 min-w-0">
                         <h3 className="text-sm font-semibold text-gray-900">{recommendation.title}</h3>
                         <p className="mt-1 text-xs text-gray-500">{recommendation.description}</p>
                       </div>
@@ -460,10 +462,10 @@ export function VisualizationsPage({
                 return (
                   <div
                     key={`${recommendation.type}-${recommendation.xColumnId}-${recommendation.yColumnId ?? ''}`}
-                    className="min-w-0 rounded-xl border border-gray-200 p-4"
+                    className="min-w-0 rounded-xl border border-gray-200 p-3 sm:p-4"
                   >
                     <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="text-sm font-semibold text-gray-900">{recommendation.title}</h3>
                         <p className="mt-1 text-xs text-gray-500">{recommendation.description}</p>
                       </div>
@@ -488,7 +490,7 @@ export function VisualizationsPage({
             />
           )}
           <div className="grid gap-5 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
-          <section aria-labelledby="chart-builder-title" className="min-w-0 rounded-xl border border-gray-200 p-4">
+          <section aria-labelledby="chart-builder-title" className="min-w-0 rounded-xl border border-gray-200 p-3 sm:p-4">
             <div className="mb-4">
               <h3 id="chart-builder-title" className="text-base font-semibold text-gray-900">Chart builder</h3>
               <p className="mt-1 text-sm text-gray-500">Choose fields, aggregation, grouping, filters, sorting, and appearance.</p>
@@ -540,22 +542,22 @@ export function VisualizationsPage({
                   {dataset.columns.map((column) => <option key={column.id} value={column.id}>{column.name} · {column.type}</option>)}
                 </select>
               </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block min-w-0">
                   <span className="mb-1 block text-xs font-medium text-gray-600">Aggregation</span>
                   <select value={config.aggregation} onChange={(event) => setValue('aggregation', event.target.value as Visualization['aggregation'])} className="min-h-10 w-full rounded-lg border border-gray-300 bg-white px-2 text-sm">
                     <option value="sum">Sum</option><option value="average">Average</option><option value="count">Count</option><option value="minimum">Minimum</option><option value="maximum">Maximum</option>
                   </select>
                 </label>
-                <label className="block">
+                <label className="block min-w-0">
                   <span className="mb-1 block text-xs font-medium text-gray-600">Sort categories</span>
                   <select value={config.sort} onChange={(event) => setValue('sort', event.target.value as Visualization['sort'])} className="min-h-10 w-full rounded-lg border border-gray-300 bg-white px-2 text-sm">
                     <option value="none">Original order</option><option value="ascending">Value: low to high</option><option value="descending">Value: high to low</option>
                   </select>
                 </label>
               </div>
-              <div className="grid grid-cols-[1fr_auto] gap-3">
-                <label className="block">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+                <label className="block min-w-0">
                   <span className="mb-1 block text-xs font-medium text-gray-600">Filter field</span>
                   <select value={config.filterFieldId ?? ''} onChange={(event) => setValue('filterFieldId', event.target.value || undefined)} className="min-h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm">
                     <option value="">No filter</option>
@@ -592,7 +594,7 @@ export function VisualizationsPage({
               </div>
             </div>
           </section>
-          <section aria-labelledby="chart-preview-title" className="min-w-0 rounded-xl border border-gray-200 p-4">
+          <section aria-labelledby="chart-preview-title" className="min-w-0 rounded-xl border border-gray-200 p-3 sm:p-4">
             <div className="mb-4">
               <h3 id="chart-preview-title" className="text-base font-semibold text-gray-900">Chart preview</h3>
               <p className="mt-1 text-sm text-gray-500">
@@ -608,7 +610,7 @@ export function VisualizationsPage({
             <p className="mt-1 text-sm text-gray-500">Saved with this dataset in the current browser.</p>
             <div className="flex flex-wrap gap-2">
               {saved.map((item) => (
-                <Button key={item.id} variant="secondary" onClick={() => setConfig(item)}>{item.name} <span className="text-xs text-gray-400">{chartTypeLabels[item.type]}</span></Button>
+                <Button key={item.id} variant="secondary" onClick={() => setConfig(item)} className="max-w-full text-left">{item.name} <span className="shrink-0 text-xs text-gray-400">{chartTypeLabels[item.type]}</span></Button>
               ))}
             </div>
           </section>
